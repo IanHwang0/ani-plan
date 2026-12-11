@@ -18,6 +18,27 @@ if let i = CommandLine.arguments.firstIndex(of: "--analyze-photo"), i + 1 < Comm
     }
 }
 
+/// Quits any older copy of this app that is still running, so only one pet is ever on screen.
+/// Two copies happen when an update is opened while the old one runs, or when a copy in
+/// Downloads and one in Applications are both opened. The newest launch wins, which is what an
+/// update needs. A dev build has its own bundle id, so it never quits the installed app.
+@MainActor func retireOlderCopies() {
+    guard let id = Bundle.main.bundleIdentifier else { return } // `swift run`: no bundle
+    let me = ProcessInfo.processInfo.processIdentifier
+    let others = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+        .filter { $0.processIdentifier != me }
+    guard !others.isEmpty else { return }
+    others.forEach { $0.terminate() } // a normal quit, so the old copy saves as usual
+    let deadline = Date().addingTimeInterval(3)
+    while others.contains(where: { !$0.isTerminated }), Date() < deadline {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+    }
+    for other in others where !other.isTerminated {
+        NSLog("StreakWidget: older copy (pid %d) did not quit", other.processIdentifier)
+    }
+}
+MainActor.assumeIsolated { retireOlderCopies() }
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
