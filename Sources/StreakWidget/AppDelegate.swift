@@ -51,11 +51,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                                  showHistory: { history.show() }))
         hosting.sizingOptions = []
         panel.contentView = Self.glassContainer(around: hosting, cornerRadius: 18)
-        if ProcessInfo.processInfo.environment["STREAK_DEBUG"] != nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [panel] in
-                FileHandle.standardError.write("fitting \(hosting.fittingSize) frame \(panel!.frame)\n".data(using: .utf8)!)
-            }
-        }
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(relayout), name: NSApplication.didChangeScreenParametersNotification, object: nil)

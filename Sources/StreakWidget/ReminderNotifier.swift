@@ -8,6 +8,8 @@ final class ReminderNotifier {
     private let reminder: Reminder?
     private let defaults = UserDefaults.standard
     private let key = "reminderLastFired"
+    private var checking = false
+    private var warnedOff = false
     /// UNUserNotificationCenter needs a real app bundle; `swift run` has none.
     private let available = Bundle.main.bundleIdentifier != nil
 
@@ -25,11 +27,34 @@ final class ReminderNotifier {
         let lastFired = defaults.string(forKey: key).flatMap { Day($0) }
         guard reminder.shouldFire(now: now, clock: clock, allDone: !items.isEmpty && open.isEmpty,
                                   itemCount: items.count, lastFired: lastFired) else { return }
-        defaults.set(clock.day(for: now).description, forKey: key)
+        guard !checking else { return }
+        checking = true
+        let today = clock.day(for: now).description
+        let title = "\(open.count) left today"
+        let body = open.map(\.text).prefix(3).joined(separator: " · ")
+        // Only count the day as reminded once the alert can actually be shown;
+        // until notifications are allowed, keep trying on later ticks.
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let status = settings.authorizationStatus
+            let allowed = status == .authorized || status == .provisional
+            DispatchQueue.main.async {
+                self.checking = false
+                guard allowed else {
+                    if self.warnedOff { return }
+                    self.warnedOff = true
+                    NSLog("StreakWidget: reminder due but notifications are off (status \(status.rawValue))")
+                    return
+                }
+                self.defaults.set(today, forKey: self.key)
+                Self.post(title: title, body: body)
+            }
+        }
+    }
 
+    private nonisolated static func post(title: String, body: String) {
         let content = UNMutableNotificationContent()
-        content.title = "\(open.count) left today"
-        content.body = open.map(\.text).prefix(3).joined(separator: " · ")
+        content.title = title
+        content.body = body
         content.sound = .default
         let request = UNNotificationRequest(identifier: "streak-reminder", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { error in

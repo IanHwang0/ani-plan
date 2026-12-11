@@ -59,6 +59,13 @@ final class EdgePanelController {
             .sink { [weak self] editing in
                 MainActor.assumeIsolated { self?.setKeyboardFocus(editing) }
             }
+        // Clicking into another app ends typing, so the panel can hide again.
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                if self?.state.editing == true { self?.state.editing = false }
+            }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }

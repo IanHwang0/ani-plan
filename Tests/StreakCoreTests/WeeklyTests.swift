@@ -51,3 +51,12 @@ import Testing
         #expect(doc.weeklyItems.first?.done == true)
     }
 }
+
+@Suite struct BulletTests {
+    @Test func starBulletIsKept() throws {
+        var doc = try GoalsDocument(text: "<!-- daily:start -->\n* [ ] a\n<!-- daily:end -->\n## 이번 주\n* [ ] b")
+        try doc.setDone(true, at: 0)
+        try doc.setWeeklyDone(true, at: 0)
+        #expect(doc.text == "<!-- daily:start -->\n* [x] a\n<!-- daily:end -->\n## 이번 주\n* [x] b")
+    }
+}

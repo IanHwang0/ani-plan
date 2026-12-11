@@ -60,6 +60,9 @@ struct WidgetView: View {
         })
         .frame(maxHeight: .infinity, alignment: .top)
         .onChange(of: adding) { _, value in panel.editing = value }
+        .onChange(of: panel.editing) { _, value in
+            if !value && adding { adding = false; newItem = "" }
+        }
     }
 
     /// Orange within 4 hours of the reset, red within 1 hour, while items are still open.

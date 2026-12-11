@@ -35,7 +35,7 @@ public struct GoalsDocument: Equatable, Sendable {
 
     private static var startPattern: Regex<(Substring, date: Substring?)> { #/^\s*<!--\s*daily:start(?:\s+date=(?<date>\d{4}-\d{2}-\d{2}))?\s*-->\s*$/# }
     private static var endPattern: Regex<Substring> { #/^\s*<!--\s*daily:end\s*-->\s*$/# }
-    private static var itemPattern: Regex<(Substring, indent: Substring, mark: Substring, text: Substring)> { #/^(?<indent>\s*)[-*] \[(?<mark>[ xX])\] (?<text>.*)$/# }
+    private static var itemPattern: Regex<(Substring, indent: Substring, bullet: Substring, mark: Substring, text: Substring)> { #/^(?<indent>\s*)(?<bullet>[-*]) \[(?<mark>[ xX])\] (?<text>.*)$/# }
     private static var streakPattern: Regex<(Substring, current: Substring, best: Substring)> { #/^current:\s*(?<current>\d+)\s*·\s*best:\s*(?<best>\d+)\s*$/# }
 
     /// `## 이번 주` or `## This week` (any heading level) starts the weekly list.
@@ -125,7 +125,7 @@ public struct GoalsDocument: Equatable, Sendable {
         guard indices.indices.contains(index) else { throw GoalsError.itemIndexOutOfRange(index) }
         let i = indices[index]
         guard let m = lines[i].wholeMatch(of: Self.itemPattern) else { return }
-        lines[i] = "\(m.output.indent)- [\(done ? "x" : " ")] \(m.output.text)"
+        lines[i] = "\(m.output.indent)\(m.output.bullet) [\(done ? "x" : " ")] \(m.output.text)"
     }
 
     public mutating func setWeeklyDone(_ done: Bool, at index: Int) throws {
@@ -133,7 +133,7 @@ public struct GoalsDocument: Equatable, Sendable {
         guard indices.indices.contains(index) else { throw GoalsError.itemIndexOutOfRange(index) }
         let i = indices[index]
         guard let m = lines[i].wholeMatch(of: Self.itemPattern) else { return }
-        lines[i] = "\(m.output.indent)- [\(done ? "x" : " ")] \(m.output.text)"
+        lines[i] = "\(m.output.indent)\(m.output.bullet) [\(done ? "x" : " ")] \(m.output.text)"
     }
 
     public mutating func uncheckAll() {
