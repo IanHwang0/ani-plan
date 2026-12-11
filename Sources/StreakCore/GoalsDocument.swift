@@ -1,0 +1,133 @@
+import Foundation
+
+public struct DailyItem: Equatable, Sendable {
+    public var text: String
+    public var done: Bool
+
+    public init(text: String, done: Bool) {
+        self.text = text
+        self.done = done
+    }
+}
+
+public enum GoalsError: Error, Equatable, CustomStringConvertible {
+    case missingDailyBlock
+    case itemIndexOutOfRange(Int)
+    case emptyItemText
+
+    public var description: String {
+        switch self {
+        case .missingDailyBlock:
+            return "GOALS.md has no <!-- daily:start --> ... <!-- daily:end --> block."
+        case .itemIndexOutOfRange(let i):
+            return "No daily item at index \(i)."
+        case .emptyItemText:
+            return "Item text is empty."
+        }
+    }
+}
+
+/// A GOALS.md file seen as lines. Only the daily block's checkbox lines, its date
+/// attribute and the `current: N · best: M` streak line are ever rewritten;
+/// every other line is kept byte for byte.
+public struct GoalsDocument: Equatable, Sendable {
+    public private(set) var lines: [String]
+
+    private static var startPattern: Regex<(Substring, date: Substring?)> { #/^\s*<!--\s*daily:start(?:\s+date=(?<date>\d{4}-\d{2}-\d{2}))?\s*-->\s*$/# }
+    private static var endPattern: Regex<Substring> { #/^\s*<!--\s*daily:end\s*-->\s*$/# }
+    private static var itemPattern: Regex<(Substring, indent: Substring, mark: Substring, text: Substring)> { #/^(?<indent>\s*)[-*] \[(?<mark>[ xX])\] (?<text>.*)$/# }
+    private static var streakPattern: Regex<(Substring, current: Substring, best: Substring)> { #/^current:\s*(?<current>\d+)\s*·\s*best:\s*(?<best>\d+)\s*$/# }
+
+    public init(text: String) throws {
+        lines = text.components(separatedBy: "\n")
+        _ = try blockRange()
+    }
+
+    public var text: String { lines.joined(separator: "\n") }
+
+    // MARK: - Reading
+
+    private func blockRange() throws -> (start: Int, end: Int) {
+        guard let start = lines.firstIndex(where: { $0.wholeMatch(of: Self.startPattern) != nil }),
+              let end = lines[(start + 1)...].firstIndex(where: { $0.wholeMatch(of: Self.endPattern) != nil })
+        else { throw GoalsError.missingDailyBlock }
+        return (start, end)
+    }
+
+    private var itemLineIndices: [Int] {
+        guard let r = try? blockRange() else { return [] }
+        return ((r.start + 1)..<r.end).filter { lines[$0].wholeMatch(of: Self.itemPattern) != nil }
+    }
+
+    public var blockDate: Day? {
+        guard let r = try? blockRange(),
+              let m = lines[r.start].wholeMatch(of: Self.startPattern),
+              let d = m.output.date else { return nil }
+        return Day(String(d))
+    }
+
+    public var items: [DailyItem] {
+        itemLineIndices.compactMap { i in
+            guard let m = lines[i].wholeMatch(of: Self.itemPattern) else { return nil }
+            return DailyItem(text: String(m.output.text), done: m.output.mark != " ")
+        }
+    }
+
+    /// True only when there is at least one item and every item is checked.
+    public var allDone: Bool {
+        let all = items
+        return !all.isEmpty && all.allSatisfy(\.done)
+    }
+
+    public var streak: (current: Int, best: Int)? {
+        for line in lines {
+            if let m = line.wholeMatch(of: Self.streakPattern),
+               let c = Int(m.output.current), let b = Int(m.output.best) {
+                return (c, b)
+            }
+        }
+        return nil
+    }
+
+    // MARK: - Writing
+
+    public mutating func setDone(_ done: Bool, at index: Int) throws {
+        let indices = itemLineIndices
+        guard indices.indices.contains(index) else { throw GoalsError.itemIndexOutOfRange(index) }
+        let i = indices[index]
+        guard let m = lines[i].wholeMatch(of: Self.itemPattern) else { return }
+        lines[i] = "\(m.output.indent)- [\(done ? "x" : " ")] \(m.output.text)"
+    }
+
+    public mutating func uncheckAll() {
+        for (n, item) in items.enumerated() where item.done {
+            try? setDone(false, at: n)
+        }
+    }
+
+    public mutating func setBlockDate(_ day: Day) {
+        guard let r = try? blockRange() else { return }
+        let indent = lines[r.start].prefix(while: { $0 == " " || $0 == "\t" })
+        lines[r.start] = "\(indent)<!-- daily:start date=\(day) -->"
+    }
+
+    public mutating func addItem(_ text: String) throws {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw GoalsError.emptyItemText }
+        let r = try blockRange()
+        let insertAt = (itemLineIndices.last.map { $0 + 1 }) ?? r.end
+        lines.insert("- [ ] \(trimmed)", at: insertAt)
+    }
+
+    public mutating func removeItem(at index: Int) throws {
+        let indices = itemLineIndices
+        guard indices.indices.contains(index) else { throw GoalsError.itemIndexOutOfRange(index) }
+        lines.remove(at: indices[index])
+    }
+
+    /// Rewrites the first `current: N · best: M` line. Does nothing if there is none.
+    public mutating func setStreak(current: Int, best: Int) {
+        guard let i = lines.firstIndex(where: { $0.wholeMatch(of: Self.streakPattern) != nil }) else { return }
+        lines[i] = "current: \(current) · best: \(best)"
+    }
+}
