@@ -121,3 +121,52 @@ public struct PetBrain: Sendable {
         return (PetPose(action: .walk, position: position, facingRight: distance > 0), target)
     }
 }
+
+/// How a cut-out photo of the user's own pet is moved for each action. A photo has no
+/// frames of its own, so every action is a small squash, bob or tilt of the same picture.
+public struct PhotoMotion: Equatable, Sendable {
+    /// Points to move up (negative) or down.
+    public var offsetY: Double = 0
+    /// Degrees, clockwise.
+    public var rotation: Double = 0
+    public var scaleX: Double = 1
+    public var scaleY: Double = 1
+    /// Rotate and scale around the top edge (hanging) instead of the feet.
+    public var anchorTop = false
+    /// How much of the photo shows, from the top: 1 is all of it.
+    public var visibleTop: Double = 1
+
+    public init() {}
+
+    public static func of(_ action: PetAction, frame: Int) -> PhotoMotion {
+        var m = PhotoMotion()
+        let odd = frame % 2 == 1
+        switch action {
+        case .peek:
+            m.offsetY = odd ? -1 : 0
+        case .walk:
+            m.offsetY = odd ? -3 : 0
+            m.rotation = odd ? 4 : -4
+        case .idle:
+            m.scaleY = odd ? 1.03 : 1
+        case .groom:
+            m.rotation = odd ? -8 : 0
+            m.scaleY = odd ? 0.97 : 1
+        case .stretch:
+            let x = [1.0, 1.12, 1.16, 1.06][frame % 4]
+            m.scaleX = x
+            m.scaleY = 2 - x
+        case .hang:
+            m.anchorTop = true
+            m.rotation = odd ? 5 : -5
+        case .done:
+            m.visibleTop = 0.55
+            m.scaleY = odd ? 1.02 : 1
+        case .drowsy:
+            m.rotation = odd ? 6 : 0
+        case .sleep:
+            m.scaleY = odd ? 0.95 : 0.92
+        }
+        return m
+    }
+}

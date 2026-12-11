@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let options = LaunchOptions.parse(CommandLine.arguments)
         store = WidgetStore(options: options)
+        PetPhoto.directory = options.stateDirectory ?? StateStore.defaultDirectory
+        if let photo = options.petPhoto { PetPhoto.use(photo) }
 
         panel = PinnedPanel(
             contentRect: NSRect(x: 0, y: 0, width: 280, height: 200),
@@ -125,6 +127,7 @@ struct LaunchOptions {
     var stateDirectory: URL?
     var showHistory = false
     var petMood: PetMood?
+    var petPhoto: URL?
 
     /// `--goals <path>` overrides the GOALS.md path from config.json.
     /// `--state-dir <dir>` keeps config and history somewhere else (handy for trying it out).
@@ -148,6 +151,10 @@ struct LaunchOptions {
                 case "asleep": o.petMood = .asleep
                 default: break
                 }
+                i += 1
+            case "--pet-photo" where i + 1 < args.count:
+                // Cuts the pet out of this photo at launch, as if picked from the menu.
+                o.petPhoto = URL(fileURLWithPath: NSString(string: args[i + 1]).expandingTildeInPath)
                 i += 1
             case "--show-history":
                 o.showHistory = true

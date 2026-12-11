@@ -46,6 +46,8 @@ enum SpriteSheets {
 struct PetView: View {
     @ObservedObject var state: PetState
     @AppStorage(PetController.kindKey) private var kindRaw = PetKind.cat.rawValue
+    @AppStorage(PetPhoto.enabledKey) private var photoOn = false
+    @AppStorage(PetPhoto.versionKey) private var photoVersion = 0
     var onTap: () -> Void
 
     private var kind: PetKind { PetKind(rawValue: kindRaw) ?? .cat }
@@ -60,13 +62,7 @@ struct PetView: View {
                 .background(Color.black.opacity(0.01))
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onTap)
-                .contextMenu {
-                    ForEach(PetKind.allCases, id: \.self) { k in
-                        Button { kindRaw = k.rawValue } label: {
-                            Text(k == kind ? "✓ \(k.label)" : k.label)
-                        }
-                    }
-                }
+                .contextMenu { PetMenuItems() }
             if state.pose.action == .drowsy || state.pose.action == .sleep {
                 zzz.offset(x: PetController.spriteSide - 16, y: -PetController.spriteSide + 14)
             }
@@ -76,6 +72,36 @@ struct PetView: View {
     }
 
     @ViewBuilder private var sprite: some View {
+        if photoOn, let photo = PetPhoto.image(version: photoVersion) {
+            photoSprite(photo)
+        } else {
+            pixelSprite
+        }
+    }
+
+    /// The user's own pet: one cut-out picture, squashed, bobbed and tilted per action.
+    private func photoSprite(_ photo: CGImage) -> some View {
+        let side = PetController.spriteSide
+        let m = PhotoMotion.of(state.pose.action, frame: state.frame)
+        let anchor: UnitPoint = m.anchorTop ? .top : .bottom
+        // Height the picture takes up once fitted into the square.
+        let shownHeight = side * min(1, CGFloat(photo.height) / CGFloat(max(1, photo.width)))
+        return Image(decorative: photo, scale: 1)
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: side, height: side, alignment: m.anchorTop ? .top : .bottom)
+            // Only the top part shows, pushed down so it rests on the bottom edge.
+            .offset(y: shownHeight * (1 - m.visibleTop))
+            .frame(width: side, height: side)
+            .clipped()
+            .scaleEffect(x: m.scaleX, y: m.scaleY, anchor: anchor)
+            .rotationEffect(.degrees(m.rotation), anchor: anchor)
+            .offset(y: m.offsetY)
+            .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
+    }
+
+    @ViewBuilder private var pixelSprite: some View {
         let frames = SpriteSheets.frames(kind: kind, action: state.pose.action)
         if frames.isEmpty {
             Text(kind.emoji)

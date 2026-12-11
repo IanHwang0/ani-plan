@@ -9,7 +9,6 @@ struct WidgetView: View {
     @State private var adding = false
     @FocusState private var fieldFocused: Bool
     @AppStorage("weeklyExpanded") private var weeklyExpanded = true
-    @AppStorage(PetController.kindKey) private var petKind = PetKind.cat.rawValue
 
     private var doneCount: Int { store.items.filter(\.done).count }
 
@@ -239,12 +238,7 @@ struct WidgetView: View {
             Button { store.openGoals() } label: { Image(systemName: "doc.text") }
                 .help("Open \(store.goalsPath)")
             Menu {
-                Picker("Pet", selection: $petKind) {
-                    ForEach(PetKind.allCases, id: \.self) { k in
-                        Text("\(k.emoji) \(k.label)").tag(k.rawValue)
-                    }
-                }
-                .pickerStyle(.inline)
+                Section("Pet") { PetMenuItems() }
             } label: { Image(systemName: "gearshape") }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)

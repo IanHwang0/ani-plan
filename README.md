@@ -16,7 +16,9 @@ A day counts toward your streak only if **every** daily item is checked. Check a
 
 ### Choosing your pet
 
-On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anytime using the gear button in the panel footer.
+On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anytime using the gear button in the panel footer, or by right-clicking the pet.
+
+**Your own pet:** choose **Use a photo of my pet…** from the same menu and pick a photo. ani-plan cuts your pet out of the background with Apple's Vision framework, on your Mac (macOS 14 or later). The photo is never uploaded; only the cut-out is kept, as `pet-photo.png` in the app's state folder. Your pet then bobs, tilts, stretches and naps in place of the pixel sprite. Photos where the pet stands clear of the background work best.
 
 ## Why another habit app?
 
@@ -56,7 +58,7 @@ To start it at login, add `build/AniPlan.app` under System Settings -> General -
 - **This week:** checkboxes under a `## 이번 주` (or `## This week`) heading in `GOALS.md` show in a collapsible section below the daily items. Clicking one ticks it in the file. They don't count toward the streak and are never unchecked automatically; clear them yourself when the week turns over.
 - **Month history:** the calendar button opens a month view (green = all done, red = missed, ring = today) with the month's completion rate. Use the arrows for earlier months. **Export CSV...** saves every recorded day as `date,status` (done or missed). `--show-history` opens this window at launch.
 - **Evening reminder:** at 20:00, if items are still open, a notification lists them (once a day). Allow notifications on first prompt. Change the time with `"reminder": "21:30"` in `config.json`, or turn it off with `"reminder": "off"`.
-- **Pet settings:** use the gear button in the footer to switch between cat and dog.
+- **Pet settings:** use the gear button in the footer (or right-click the pet) to switch between cat, dog, or a photo of your own pet.
 - The backdrop is see-through glass (Liquid Glass on macOS 26, a translucent blur on older versions).
 
 ## Make your own pet
