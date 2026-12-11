@@ -61,6 +61,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if #available(macOS 26.0, *) {
             let glass = NSGlassEffectView()
             glass.cornerRadius = cornerRadius
+            // Clear glass shows more of what's behind; a faint white tint keeps it bright and the text readable.
+            glass.style = .clear
+            glass.tintColor = NSColor.white.withAlphaComponent(0.10)
             glass.contentView = content
             container = glass
         } else {

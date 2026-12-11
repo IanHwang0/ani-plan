@@ -103,13 +103,26 @@ final class EdgePanelController {
         guard panel.frame != target else { return }
         guard animated else {
             panel.setFrame(target, display: true)
+            panel.alphaValue = revealed ? 1 : 0
             return
         }
         animating = true
+        if revealed {
+            // Start slightly in from the edge and fade in, so it glides rather than snaps.
+            panel.alphaValue = 0
+        }
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = revealed ? 0.22 : 0.18
-            ctx.timingFunction = CAMediaTimingFunction(name: revealed ? .easeOut : .easeIn)
+            ctx.allowsImplicitAnimation = true
+            if revealed {
+                // Long ease-out: quick start, very gentle landing.
+                ctx.duration = 0.42
+                ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+            } else {
+                ctx.duration = 0.28
+                ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.2, 1)
+            }
             panel.animator().setFrame(target, display: true)
+            panel.animator().alphaValue = revealed ? 1 : 0
         }, completionHandler: { [weak self] in
             MainActor.assumeIsolated { self?.animating = false }
         })
