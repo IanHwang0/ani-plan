@@ -48,6 +48,9 @@ swift run StreakWidget
   for a day you finished but didn't check off before the reset. Only yesterday can be changed.
 - **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours
   the border turns orange, within 1 hour red. It's gone once everything is checked.
+- **This week:** checkboxes under a `## 이번 주` (or `## This week`) heading in GOALS.md show in a
+  collapsible section below the daily items. Clicking one ticks it in the file. They don't count toward
+  the streak and are never unchecked automatically; clear them yourself when the week turns over.
 - **Month history:** the calendar button opens a month view (green = all done, red = missed, ring = today)
   with the month's completion rate. Use the arrows for earlier months. **Export CSV…** saves every recorded
   day as `date,status` (done or missed). `--show-history` opens this window at launch.

@@ -38,6 +38,10 @@ public struct GoalsDocument: Equatable, Sendable {
     private static var itemPattern: Regex<(Substring, indent: Substring, mark: Substring, text: Substring)> { #/^(?<indent>\s*)[-*] \[(?<mark>[ xX])\] (?<text>.*)$/# }
     private static var streakPattern: Regex<(Substring, current: Substring, best: Substring)> { #/^current:\s*(?<current>\d+)\s*·\s*best:\s*(?<best>\d+)\s*$/# }
 
+    /// `## 이번 주` or `## This week` (any heading level) starts the weekly list.
+    private static var weeklyHeadingPattern: Regex<Substring> { #/^#{1,6}\s+(?:이번 주|This week)\s*$/# }
+    private static var headingPattern: Regex<Substring> { #/^#{1,6}\s.*$/# }
+
     public init(text: String) throws {
         lines = text.components(separatedBy: "\n")
         _ = try blockRange()
@@ -73,6 +77,31 @@ public struct GoalsDocument: Equatable, Sendable {
         }
     }
 
+    /// Top-level checkbox lines in the weekly section (up to the next heading). Nested lines are left alone.
+    private var weeklyLineIndices: [Int] {
+        guard let h = lines.firstIndex(where: { $0.wholeMatch(of: Self.weeklyHeadingPattern) != nil }) else { return [] }
+        var result: [Int] = []
+        var i = h + 1
+        while i < lines.count, lines[i].wholeMatch(of: Self.headingPattern) == nil {
+            if let m = lines[i].wholeMatch(of: Self.itemPattern), m.output.indent.isEmpty { result.append(i) }
+            i += 1
+        }
+        return result
+    }
+
+    /// Whether the file has a weekly heading at all.
+    public var hasWeeklySection: Bool {
+        lines.contains { $0.wholeMatch(of: Self.weeklyHeadingPattern) != nil }
+    }
+
+    /// This week's items. They don't affect the streak and are never reset automatically.
+    public var weeklyItems: [DailyItem] {
+        weeklyLineIndices.compactMap { i in
+            guard let m = lines[i].wholeMatch(of: Self.itemPattern) else { return nil }
+            return DailyItem(text: String(m.output.text), done: m.output.mark != " ")
+        }
+    }
+
     /// True only when there is at least one item and every item is checked.
     public var allDone: Bool {
         let all = items
@@ -93,6 +122,14 @@ public struct GoalsDocument: Equatable, Sendable {
 
     public mutating func setDone(_ done: Bool, at index: Int) throws {
         let indices = itemLineIndices
+        guard indices.indices.contains(index) else { throw GoalsError.itemIndexOutOfRange(index) }
+        let i = indices[index]
+        guard let m = lines[i].wholeMatch(of: Self.itemPattern) else { return }
+        lines[i] = "\(m.output.indent)- [\(done ? "x" : " ")] \(m.output.text)"
+    }
+
+    public mutating func setWeeklyDone(_ done: Bool, at index: Int) throws {
+        let indices = weeklyLineIndices
         guard indices.indices.contains(index) else { throw GoalsError.itemIndexOutOfRange(index) }
         let i = indices[index]
         guard let m = lines[i].wholeMatch(of: Self.itemPattern) else { return }

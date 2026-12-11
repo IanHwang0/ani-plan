@@ -8,6 +8,7 @@ struct WidgetView: View {
     @State private var newItem = ""
     @State private var adding = false
     @FocusState private var fieldFocused: Bool
+    @AppStorage("weeklyExpanded") private var weeklyExpanded = true
 
     private var doneCount: Int { store.items.filter(\.done).count }
 
@@ -41,6 +42,7 @@ struct WidgetView: View {
                     }
                     .onExitCommand { adding = false; newItem = "" }
             }
+            weeklySection
             footer
         }
         .padding(14)
@@ -166,16 +168,49 @@ struct WidgetView: View {
         }
     }
 
+    /// The `## 이번 주` list: smaller, collapsible, and separate from the streak.
+    @ViewBuilder
+    private var weeklySection: some View {
+        if !store.weekly.isEmpty {
+            Divider().opacity(0.5)
+            Button { weeklyExpanded.toggle() } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: weeklyExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                    Text("This week")
+                        .font(.caption.weight(.semibold))
+                    Spacer(minLength: 0)
+                    Text("\(store.weekly.filter(\.done).count)/\(store.weekly.count)")
+                        .font(.caption.monospacedDigit())
+                }
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Items under \"이번 주\" in GOALS.md. They don't count toward the streak.")
+            if weeklyExpanded {
+                ForEach(Array(store.weekly.enumerated()), id: \.offset) { index, item in
+                    row(item: item, small: true) { store.toggleWeekly(index) }
+                }
+            }
+        }
+    }
+
     private func row(index: Int, item: DailyItem) -> some View {
-        Button {
-            store.toggle(index)
-        } label: {
+        row(item: item, small: false) { store.toggle(index) }
+            .contextMenu {
+                Button("Remove item", role: .destructive) { store.remove(index) }
+            }
+    }
+
+    private func row(item: DailyItem, small: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(item.done ? Color.green : Color.secondary)
-                    .font(.body)
+                    .font(small ? .callout : .body)
                 Text(item.text)
-                    .font(.callout)
+                    .font(small ? .caption : .callout)
                     .strikethrough(item.done, color: .secondary)
                     .foregroundStyle(item.done ? .secondary : .primary)
                     .multilineTextAlignment(.leading)
@@ -185,9 +220,6 @@ struct WidgetView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contextMenu {
-            Button("Remove item", role: .destructive) { store.remove(index) }
-        }
     }
 
     private var footer: some View {

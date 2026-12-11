@@ -6,6 +6,8 @@ import StreakCore
 @MainActor
 final class WidgetStore: ObservableObject {
     @Published private(set) var items: [DailyItem] = []
+    /// Items under `## 이번 주` in GOALS.md. Not part of the streak.
+    @Published private(set) var weekly: [DailyItem] = []
     @Published private(set) var current = 0
     @Published private(set) var best = 0
     @Published private(set) var day: Day?
@@ -91,6 +93,12 @@ final class WidgetStore: ObservableObject {
         perform { try $0.setDone(done, at: index) }
     }
 
+    func toggleWeekly(_ index: Int) {
+        guard weekly.indices.contains(index) else { return }
+        let done = !weekly[index].done
+        perform { try $0.setWeeklyDone(done, at: index) }
+    }
+
     func add(_ text: String) {
         perform { try $0.addItem(text) }
     }
@@ -150,6 +158,7 @@ final class WidgetStore: ObservableObject {
                 try state.saveHistory(history)
             }
             items = result.document.items
+            weekly = result.document.weeklyItems
             current = result.current
             best = result.best
             day = result.day
