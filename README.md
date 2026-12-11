@@ -2,6 +2,8 @@
 
 A tiny cat or dog lives on the edge of your screen. It can only go to sleep when you finish today's checklist.
 
+Most desktop pets are just decoration, and most habit pets live on your phone. `ani-plan` puts a pet that reacts to your to-do list right on the edge of your Mac screen.
+
 <p align="center"><img src="docs/media/demo.gif" width="360" alt="A pixel cat peeks from the screen edge, then walks and hangs inside the open planner"></p>
 
 `ani-plan` (animal plan) is a macOS checklist widget backed by a plain Markdown file (`GOALS.md`).
