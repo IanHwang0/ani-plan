@@ -296,8 +296,9 @@ public struct PhotoMotion: Equatable, Sendable {
 public struct FrameClock: Sendable {
     /// Frames per second for animations that aren't walking.
     public static let fps = 8.0
-    /// Points walked per walk frame: one sprite pixel at the app's 2x scale.
-    public static let walkStride = 2.0
+    /// Points walked per walk frame: the 48px walk cycle moves its feet 15 art pixels
+    /// over 8 frames, shown at 1.5pt per pixel.
+    public static let walkStride = 2.8125
     /// Points per running frame: a gallop covers more ground per stride.
     public static let runStride = 6.0
 

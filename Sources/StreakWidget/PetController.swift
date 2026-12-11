@@ -16,7 +16,7 @@ final class PetState: ObservableObject {
 }
 
 /// Sprite strips loaded from the app bundle: Resources/Sprites/<kind>/<action>.png,
-/// 32x32 frames laid left to right. Missing files fall back to an emoji.
+/// 48x48 frames laid left to right. Missing files fall back to an emoji.
 @MainActor
 enum SpriteSheets {
     private static var cache: [String: [CGImage]] = [:]
@@ -217,16 +217,17 @@ struct PetView: View {
 @MainActor
 final class PetController {
     static let kindKey = "petKind"
-    static let spriteSide: CGFloat = 64
+    /// 48px art at 1.5pt per pixel: 3 device pixels per art pixel on retina.
+    static let spriteSide: CGFloat = 72
     static let windowSize = CGSize(width: 84, height: 96)
     /// How much of the pet shows past the right edge while the planner is hidden.
     static let peekWidth: CGFloat = 40
     /// How far the paws reach above the planner's top edge while hanging.
-    static let hangOverlap: CGFloat = 6
+    static let hangOverlap: CGFloat = 10
     /// Gap between the sprite's feet and the planner's bottom edge.
-    static let floorInset: CGFloat = 4
+    static let floorInset: CGFloat = 0
     /// Height of the strip under the planner's footer that the pet walks on (see WidgetView.sill).
-    static let sillHeight: CGFloat = 46
+    static let sillHeight: CGFloat = 54
 
     private let window: PinnedPanel
     private let planner: NSWindow
