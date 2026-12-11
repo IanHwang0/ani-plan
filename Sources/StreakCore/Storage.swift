@@ -4,11 +4,14 @@ public struct WidgetConfig: Codable, Equatable, Sendable {
     public var goalsPath: String
     public var resetHour: Int
     public var resetMinute: Int
+    /// "HH:MM" for the daily reminder, "off" to disable. Missing means 20:00.
+    public var reminder: String?
 
-    public init(goalsPath: String, resetHour: Int = 4, resetMinute: Int = 0) {
+    public init(goalsPath: String, resetHour: Int = 4, resetMinute: Int = 0, reminder: String? = nil) {
         self.goalsPath = goalsPath
         self.resetHour = resetHour
         self.resetMinute = resetMinute
+        self.reminder = reminder
     }
 
     public static var defaultConfig: WidgetConfig {

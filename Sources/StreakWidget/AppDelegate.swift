@@ -2,11 +2,20 @@ import AppKit
 import StreakCore
 import SwiftUI
 
-/// A panel that floats above normal windows on every Space, can take keyboard
-/// focus for the "add item" field, but never activates the app or steals focus on click.
+/// A panel that floats above normal windows on every Space and never activates the app.
+///
+/// It becomes the key window only while the "add item" field is open. macOS draws a key
+/// window's Liquid Glass much clearer than a non-key one (in the window server, not in our
+/// layers), so a panel that turned key on every click visibly changed its glass.
 final class PinnedPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+    var allowsKey = false
+    override var canBecomeKey: Bool { allowsKey }
     override var canBecomeMain: Bool { false }
+}
+
+/// Delivers the very first click to the controls, even though the panel is not the key window.
+final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 @MainActor
@@ -35,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.title = "StreakWidget"
 
         let panelState = PanelState()
-        let hosting = NSHostingView(rootView: WidgetView(store: store, panel: panelState))
+        let hosting = FirstClickHostingView(rootView: WidgetView(store: store, panel: panelState))
         hosting.sizingOptions = []
         panel.contentView = Self.glassContainer(around: hosting, cornerRadius: 18)
         if ProcessInfo.processInfo.environment["STREAK_DEBUG"] != nil {

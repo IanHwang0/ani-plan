@@ -29,16 +29,17 @@ final class PanelState: ObservableObject {
 /// Accessibility or Input Monitoring permission.
 @MainActor
 final class EdgePanelController {
-    private let panel: NSPanel
+    private let panel: PinnedPanel
     let state: PanelState
     private let reveal = EdgeReveal()
     private var lastHover = Date.distantPast
     private var timer: Timer?
     private var animating = false
     private var sizeObserver: AnyCancellable?
+    private var editObserver: AnyCancellable?
     private let glass = GlassTuner()
 
-    init(panel: NSPanel, state: PanelState) {
+    init(panel: PinnedPanel, state: PanelState) {
         self.panel = panel
         self.state = state
     }
@@ -53,8 +54,24 @@ final class EdgePanelController {
             .sink { [weak self] size in
                 MainActor.assumeIsolated { self?.resize(to: size) }
             }
+        editObserver = state.$editing
+            .removeDuplicates()
+            .sink { [weak self] editing in
+                MainActor.assumeIsolated { self?.setKeyboardFocus(editing) }
+            }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    /// Takes keyboard focus only for typing a new item, and gives it back afterwards.
+    private func setKeyboardFocus(_ editing: Bool) {
+        if editing {
+            panel.allowsKey = true
+            panel.makeKey()
+        } else {
+            panel.allowsKey = false
+            if panel.isKeyWindow { panel.resignKey() }
         }
     }
 

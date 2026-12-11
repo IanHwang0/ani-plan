@@ -17,6 +17,7 @@ final class WidgetStore: ObservableObject {
 
     private let state: StateStore
     private var config: WidgetConfig
+    private let reminder: ReminderNotifier
     private var history: [Day: Bool]
     private let file: GoalsFile
     private var lastSeenModification: Date?
@@ -30,6 +31,7 @@ final class WidgetStore: ObservableObject {
         var config = (try? state.loadConfig()) ?? .defaultConfig
         if let path = options.goalsPath { config.goalsPath = path }
         self.config = config
+        reminder = ReminderNotifier(reminder: Reminder.from(config: config.reminder))
         history = state.loadHistory()
         file = GoalsFile(url: URL(fileURLWithPath: config.goalsPath))
     }
@@ -57,6 +59,7 @@ final class WidgetStore: ObservableObject {
     }
 
     private func updateRisk() {
+        reminder.check(now: Date(), clock: clock, items: items)
         let next = deadline.risk(now: Date(), clock: clock,
                                  allDone: !items.isEmpty && items.allSatisfy(\.done),
                                  itemCount: items.count)

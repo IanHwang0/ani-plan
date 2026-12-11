@@ -6,6 +6,7 @@ struct WidgetView: View {
     @ObservedObject var panel: PanelState
     @State private var newItem = ""
     @State private var adding = false
+    @FocusState private var fieldFocused: Bool
 
     private var doneCount: Int { store.items.filter(\.done).count }
 
@@ -27,6 +28,11 @@ struct WidgetView: View {
                 TextField("New daily item", text: $newItem)
                     .textFieldStyle(.roundedBorder)
                     .font(.callout)
+                    .focused($fieldFocused)
+                    .onAppear {
+                        // The panel turns key a moment after `adding` flips; focus after that.
+                        DispatchQueue.main.async { fieldFocused = true }
+                    }
                     .onSubmit {
                         store.add(newItem)
                         newItem = ""
