@@ -88,6 +88,10 @@ enum PetPhoto {
             let (look, cutout) = try read(url)
             let version = try store(look)
             UserDefaults.standard.set(true, forKey: enabledKey)
+            // A photo answers the first-run question too, so the welcome dialog is not shown.
+            if UserDefaults.standard.string(forKey: PetController.kindKey) == nil {
+                UserDefaults.standard.set(look.kind.rawValue, forKey: PetController.kindKey)
+            }
             guard askClaude else { return }
             let image = UncheckedImage(cutout)
             Task.detached(priority: .userInitiated) {

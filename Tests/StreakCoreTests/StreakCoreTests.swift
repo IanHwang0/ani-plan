@@ -321,7 +321,7 @@ struct FileSyncTests {
         let store = StateStore(directory: try tempDir())
         let config = try store.loadConfig()
         #expect(config.resetHour == 4)
-        #expect(config.goalsPath.hasSuffix("/Dev/GOALS.md"))
+        #expect(config.goalsPath.hasSuffix("/Documents/ani-plan/GOALS.md"))
         let h: [Day: Bool] = [day("2026-12-10"): true, day("2026-12-11"): false]
         try store.saveHistory(h)
         #expect(store.loadHistory() == h)

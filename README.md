@@ -19,7 +19,7 @@ A day counts toward your streak only if **every** daily item is checked. Check a
 
 ### Choosing your pet
 
-On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anytime using the gear button in the panel footer, or by right-clicking the pet.
+On first launch, a welcome window explains where your list lives and asks you to pick a cat, a dog, or a photo of your own pet. You can switch anytime using the gear button in the panel footer, or by right-clicking the pet.
 
 **Your own pet:** choose **Use a photo of my pet…** from the same menu and pick a photo. ani-plan finds your pet in the photo with Apple's Vision framework, on your Mac (macOS 14 or later), reads its fur colours and pattern (solid, two-colour, tabby or patches), and repaints the pixel cat or dog to match. It walks, jumps and naps like the built-in pet. The photo is never uploaded or kept; only the colours are saved, as `pet-look.json` in the app's state folder. Photos where the pet stands clear of the background work best. If you have [Claude Code](https://claude.com/claude-code) installed, you can tick **Also ask Claude to check the coat pattern** in the photo picker: a cut-out of your pet, at most 256 pixels across, is sent to Anthropic with your own Claude Code login, and Claude names the species and pattern (the colours still come from your Mac). It is off unless you tick it.
 
@@ -107,6 +107,8 @@ swift scripts/make-placeholder-sprites.swift
 
 ## GOALS.md format
 
+On first launch the widget creates `~/Documents/ani-plan/GOALS.md` with three example items; change them to your own. To keep the list in another Markdown file (an Obsidian note, for example), use the gear button -> **Use another Markdown file…**. If that file has no daily block yet, the widget offers to add one at the end. **Show in Finder** in the same menu shows where the file is.
+
 The widget reads and writes only three things in the file. Everything else stays exactly as you wrote it.
 
 ```markdown
@@ -139,13 +141,13 @@ To preserve existing streaks and settings across the rename, the app keeps the e
 
 ```json
 {
-  "goalsPath" : "/Users/you/Dev/GOALS.md",
+  "goalsPath" : "/Users/you/Documents/ani-plan/GOALS.md",
   "resetHour" : 4,
   "resetMinute" : 0
 }
 ```
 
-Edit it and restart the app. Day results are kept in `history.json` in the same folder.
+Edit it and restart the app, or change the list file from the gear menu. Day results are kept in `history.json` in the same folder.
 
 Command-line overrides are handy for trying it on a copy:
 

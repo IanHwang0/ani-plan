@@ -18,11 +18,11 @@ public enum GoalsError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .missingDailyBlock:
-            return "GOALS.md has no <!-- daily:start --> ... <!-- daily:end --> block."
+            return "This file has no daily list yet."
         case .itemIndexOutOfRange(let i):
-            return "No daily item at index \(i)."
+            return "That item is no longer in the list (number \(i + 1))."
         case .emptyItemText:
-            return "Item text is empty."
+            return "Type something for the new item first."
         }
     }
 }
@@ -166,5 +166,36 @@ public struct GoalsDocument: Equatable, Sendable {
     public mutating func setStreak(current: Int, best: Int) {
         guard let i = lines.firstIndex(where: { $0.wholeMatch(of: Self.streakPattern) != nil }) else { return }
         lines[i] = "current: \(current) · best: \(best)"
+    }
+}
+
+extension GoalsDocument {
+    /// What a new list file starts with: a few example daily items to edit or remove.
+    public static let starterText = """
+        # My goals
+
+        Check items off in the ani-plan widget or edit them here. The list between the
+        two `daily` markers is your daily checklist: it unchecks itself every morning.
+
+        <!-- daily:start -->
+        - [ ] Drink a glass of water
+        - [ ] Move for 10 minutes
+        - [ ] One small step on something that matters
+        <!-- daily:end -->
+
+        ## This week
+        - [ ] Something to get done by Sunday
+
+        ## Streak
+        current: 0 · best: 0
+
+        """
+
+    /// `text` with an empty daily list added at the end, for a file that has none.
+    public static func addingDailyBlock(to text: String) -> String {
+        var out = text
+        if !out.isEmpty && !out.hasSuffix("\n") { out += "\n" }
+        if !out.isEmpty { out += "\n" }
+        return out + "<!-- daily:start -->\n- [ ] My first daily item\n<!-- daily:end -->\n"
     }
 }

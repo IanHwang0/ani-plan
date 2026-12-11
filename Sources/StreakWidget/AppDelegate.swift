@@ -109,17 +109,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return container
     }
 
-    /// First launch: let the user pick who lives on the edge of their screen.
+    /// First launch: say what the app does and let the user pick who lives on the screen edge.
     private func askForPet() {
         let alert = NSAlert()
-        alert.messageText = "Who should live on your screen?"
-        alert.informativeText = "It peeks from the right edge and only sleeps once today's list is done. "
-            + "You can change it later with the gear button."
+        alert.messageText = "Welcome to ani-plan"
+        alert.informativeText = """
+            Your daily list lives in \((store.goalsPath as NSString).abbreviatingWithTildeInPath). \
+            Edit it here or in any text editor; both stay in sync.
+
+            Click the pet peeking from the right edge, or push the pointer against that edge, \
+            to open the planner. The pet only falls asleep once today's list is done.
+
+            Who should live on your screen? You can change this later with the gear button.
+            """
         alert.addButton(withTitle: "🐱 Cat")
         alert.addButton(withTitle: "🐶 Dog")
+        alert.addButton(withTitle: "My pet's photo…")
         NSApp.activate()
-        let kind: PetKind = alert.runModal() == .alertSecondButtonReturn ? .dog : .cat
-        UserDefaults.standard.set(kind.rawValue, forKey: PetController.kindKey)
+        switch alert.runModal() {
+        case .alertSecondButtonReturn:
+            UserDefaults.standard.set(PetKind.dog.rawValue, forKey: PetController.kindKey)
+        case .alertThirdButtonReturn:
+            PetPhoto.choose()
+            // Cancelled, or the photo could not be read: fall back to the cat.
+            if UserDefaults.standard.string(forKey: PetController.kindKey) == nil {
+                UserDefaults.standard.set(PetKind.cat.rawValue, forKey: PetController.kindKey)
+            }
+        default:
+            UserDefaults.standard.set(PetKind.cat.rawValue, forKey: PetController.kindKey)
+        }
     }
 
     /// Keeps the panel against the right edge (open or hidden) when its size or the screen changes.

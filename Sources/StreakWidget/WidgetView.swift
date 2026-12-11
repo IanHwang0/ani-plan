@@ -23,6 +23,15 @@ struct WidgetView: View {
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if store.needsDailyBlock {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("\(URL(fileURLWithPath: store.goalsPath).lastPathComponent) has no daily list yet.")
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Add a daily list to it") { store.addDailyBlock() }
+                        .controlSize(.small)
+                }
+            }
             ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
                 row(index: index, item: item)
             }
@@ -242,6 +251,10 @@ struct WidgetView: View {
                 .help("Open \(store.goalsPath)")
             Menu {
                 Section("Pet") { PetMenuItems() }
+                Section("List file") {
+                    Button("Use another Markdown file…") { store.chooseGoalsFile() }
+                    Button("Show in Finder") { store.revealGoals() }
+                }
             } label: { Image(systemName: "gearshape") }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)

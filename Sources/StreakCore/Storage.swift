@@ -15,7 +15,7 @@ public struct WidgetConfig: Codable, Equatable, Sendable {
     }
 
     public static var defaultConfig: WidgetConfig {
-        WidgetConfig(goalsPath: NSString(string: "~/Dev/GOALS.md").expandingTildeInPath)
+        WidgetConfig(goalsPath: NSString(string: "~/Documents/ani-plan/GOALS.md").expandingTildeInPath)
     }
 }
 
@@ -43,6 +43,10 @@ public struct StateStore: Sendable {
         let config = WidgetConfig.defaultConfig
         try write(config, to: configURL)
         return config
+    }
+
+    public func saveConfig(_ config: WidgetConfig) throws {
+        try write(config, to: configURL)
     }
 
     public func loadHistory() -> [Day: Bool] {
@@ -81,6 +85,16 @@ public struct GoalsFile: Sendable {
 
     public var modificationDate: Date? {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    }
+
+    /// Writes the starter list if there is no file yet, creating its folder too.
+    /// - Returns: true if the file was created.
+    @discardableResult
+    public func createIfMissing() throws -> Bool {
+        guard !FileManager.default.fileExists(atPath: url.path) else { return false }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try GoalsDocument.starterText.write(to: url, atomically: true, encoding: .utf8)
+        return true
     }
 
     /// Returns true if the file was written.

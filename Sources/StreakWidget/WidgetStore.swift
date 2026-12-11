@@ -14,6 +14,8 @@ final class WidgetStore: ObservableObject {
     @Published private(set) var restDays = 0
     @Published private(set) var day: Day?
     @Published private(set) var error: String?
+    /// The list file exists but has no daily block; the view offers to add one.
+    @Published private(set) var needsDailyBlock = false
     /// How close today is to ending with open items. Updated every tick.
     @Published private(set) var risk: DeadlineRisk = .safe
     /// The last 7 days, oldest first, for the dots row.
@@ -24,7 +26,7 @@ final class WidgetStore: ObservableObject {
     private var config: WidgetConfig
     private let reminder: ReminderNotifier
     @Published private(set) var history: [Day: Bool]
-    private let file: GoalsFile
+    private var file: GoalsFile
     private var lastSeenModification: Date?
     private var lastDay: Day?
     private var timer: Timer?
@@ -39,6 +41,8 @@ final class WidgetStore: ObservableObject {
         reminder = ReminderNotifier(reminder: Reminder.from(config: config.reminder))
         history = state.loadHistory()
         file = GoalsFile(url: URL(fileURLWithPath: config.goalsPath))
+        // First launch (or the file was moved away): start a list with a few examples.
+        _ = try? file.createIfMissing()
     }
 
     private var clock: DayClock {
@@ -149,6 +153,61 @@ final class WidgetStore: ObservableObject {
         NSWorkspace.shared.open(file.url)
     }
 
+    func revealGoals() {
+        NSWorkspace.shared.activateFileViewerSelecting([file.url])
+    }
+
+    /// Switches to another Markdown file for the list, and remembers it.
+    func useGoalsFile(_ url: URL) {
+        config.goalsPath = url.path
+        try? state.saveConfig(config)
+        file = GoalsFile(url: url)
+        _ = try? file.createIfMissing()
+        lastSeenModification = nil
+        refresh()
+    }
+
+    /// Asks for a Markdown file to keep the list in.
+    func chooseGoalsFile() {
+        let open = NSOpenPanel()
+        open.title = "Choose the Markdown file for your list"
+        open.message = "ani-plan reads and checks off the items between the daily markers. If there are none, it offers to add them."
+        open.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText, .plainText]
+        open.directoryURL = file.url.deletingLastPathComponent()
+        NSApp.activate()
+        guard open.runModal() == .OK, let url = open.url else { return }
+        useGoalsFile(url)
+    }
+
+    /// Adds an empty daily list to the end of a file that has none.
+    func addDailyBlock() {
+        do {
+            let original = try file.read()
+            try file.writeIfChanged(GoalsDocument.addingDailyBlock(to: original), original: original)
+            refresh()
+        } catch {
+            self.error = Self.describe(error, file: file.url)
+        }
+    }
+
+    /// Plain words for what went wrong, without Cocoa error codes.
+    static func describe(_ error: Error, file: URL) -> String {
+        if let goals = error as? GoalsError { return goals.description }
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain {
+            switch ns.code {
+            case NSFileReadNoSuchFileError, NSFileNoSuchFileError:
+                return "\(file.lastPathComponent) was not found at \(file.deletingLastPathComponent().path)."
+            case NSFileReadNoPermissionError, NSFileWriteNoPermissionError:
+                return "ani-plan is not allowed to open \(file.lastPathComponent). Choose another file from the gear menu."
+            case NSFileReadInapplicableStringEncodingError:
+                return "\(file.lastPathComponent) is not a plain text file."
+            default: break
+            }
+        }
+        return "Could not use \(file.lastPathComponent): \(ns.localizedDescription)"
+    }
+
     private func perform(_ edit: (inout GoalsDocument) throws -> Void) {
         let today = clock.day(for: Date())
         do {
@@ -167,9 +226,15 @@ final class WidgetStore: ObservableObject {
             recent = Streak.recent(history: history, today: result.day)
             restDays = Streak.restDays(history: history, today: result.day)
             error = nil
+            needsDailyBlock = false
             updateRisk()
+        } catch GoalsError.missingDailyBlock {
+            error = nil
+            needsDailyBlock = true
+            items = []
+            weekly = []
         } catch {
-            self.error = "\(error)"
+            self.error = Self.describe(error, file: file.url)
         }
         lastSeenModification = file.modificationDate
         lastDay = today
