@@ -300,9 +300,11 @@ struct PetMenuItems: View {
     @AppStorage(PetPhoto.versionKey) private var version = 0
 
     var body: some View {
+        // Toggles give the menu its own checkmarks; labels carry line icons instead of emoji.
         ForEach(PetKind.allCases, id: \.self) { k in
-            Button { kindRaw = k.rawValue; photoOn = false } label: {
-                Text(!photoOn && k.rawValue == kindRaw ? "✓ \(k.emoji) \(k.label)" : "\(k.emoji) \(k.label)")
+            Toggle(isOn: Binding(get: { !photoOn && k.rawValue == kindRaw },
+                                 set: { _ in kindRaw = k.rawValue; photoOn = false })) {
+                Label(k.label, systemImage: k.symbol)
             }
         }
         Divider()
@@ -310,30 +312,31 @@ struct PetMenuItems: View {
         ForEach(library.pets) { pet in
             let shown = photoOn && pet.id == library.activeID
             if shown {
-                Menu("✓ 📷 \(pet.name)") {
+                Menu {
                     Button("Rename…") { PetPhoto.rename(pet.id) }
                     Button("Remove…") { PetPhoto.remove(pet.id) }
+                } label: {
+                    Label(pet.name, systemImage: "checkmark")
                 }
             } else {
-                Button("📷 \(pet.name)") { PetPhoto.pick(pet.id) }
+                Button { PetPhoto.pick(pet.id) } label: { Label(pet.name, systemImage: "photo") }
             }
         }
         Button { PetPhoto.choose() } label: {
-            Text(library.pets.isEmpty ? "📷 Use a photo of my pet…" : "➕ Add another pet from a photo…")
+            Label(library.pets.isEmpty ? "Use a photo of my pet…" : "Add another pet from a photo…",
+                  systemImage: library.pets.isEmpty ? "camera" : "plus")
         }
         if photoOn, let build = PetPhoto.look(version: version)?.build {
             Menu("Ears") {
                 ForEach(EarShape.allCases, id: \.self) { ears in
-                    Button { PetPhoto.reshape { $0.ears = ears } } label: {
-                        Text(ears == build.ears ? "✓ \(ears.label)" : ears.label)
-                    }
+                    Toggle(ears.label, isOn: Binding(get: { ears == build.ears },
+                                                     set: { _ in PetPhoto.reshape { $0.ears = ears } }))
                 }
             }
             Menu("Fur") {
                 ForEach(CoatLength.allCases, id: \.self) { coat in
-                    Button { PetPhoto.reshape { $0.coat = coat } } label: {
-                        Text(coat == build.coat ? "✓ \(coat.label)" : coat.label)
-                    }
+                    Toggle(coat.label, isOn: Binding(get: { coat == build.coat },
+                                                     set: { _ in PetPhoto.reshape { $0.coat = coat } }))
                 }
             }
         }

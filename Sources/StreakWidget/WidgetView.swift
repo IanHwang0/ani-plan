@@ -9,18 +9,19 @@ struct WidgetView: View {
     @State private var adding = false
     @FocusState private var fieldFocused: Bool
     @AppStorage("weeklyExpanded") private var weeklyExpanded = true
+    @AppStorage(AppTheme.key) private var themeRaw = AppTheme.paper.rawValue
 
     private var doneCount: Int { store.items.filter(\.done).count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             header
             recentDots
             deadlineLine
             if let error = store.error {
                 Text(error)
                     .font(.caption)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Hum.alarm)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if store.needsDailyBlock {
@@ -32,8 +33,10 @@ struct WidgetView: View {
                         .controlSize(.small)
                 }
             }
-            ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
-                row(index: index, item: item)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
+                    row(index: index, item: item)
+                }
             }
             if adding {
                 TextField("New daily item", text: $newItem)
@@ -53,8 +56,11 @@ struct WidgetView: View {
             }
             weeklySection
             footer
+            sill
         }
-        .padding(14)
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .fontDesign(.rounded)
         .frame(width: 280, alignment: .leading)
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -74,59 +80,76 @@ struct WidgetView: View {
         }
     }
 
-    /// Orange within 4 hours of the reset, red within 1 hour, while items are still open.
+    /// Glass keeps its warning ring (orange within 4 hours, red within 1). Paper is calmer, after
+    /// Finch and Things: no glowing edge, only the deadline line turns red in the last hour.
     private var riskColor: Color? {
         switch store.risk {
-        case .warning: .orange
-        case .urgent: .red
+        case .warning: isPaper ? nil : .orange
+        case .urgent: isPaper ? nil : .red
         case .safe, .open: nil
         }
     }
 
+    /// Hairlines: printed rule on paper, a faint primary line on glass.
+    private var ruleColor: Color { isPaper ? Hum.rule : Color.primary.opacity(0.12) }
+
+    private var isPaper: Bool { (AppTheme(rawValue: themeRaw) ?? .paper) == .paper }
+
     @ViewBuilder
     private var deadlineLine: some View {
         if let remaining = store.risk.remaining {
-            HStack(spacing: 4) {
+            let urgent = if case .urgent = store.risk { true } else { false }
+            HStack(spacing: 5) {
                 Image(systemName: "hourglass")
-                Text("\(Deadline.format(remaining)) left to keep the streak")
+                Text("\(Deadline.format(remaining)) left today")
             }
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(riskColor ?? .secondary)
-            .help("Time until the day resets")
+            .font(.system(size: 11, weight: urgent ? .medium : .regular).monospacedDigit())
+            .foregroundStyle(urgent ? Hum.alarm : Hum.ink3)
+            .help("Time until the day resets. Finish the list before then to keep the streak.")
         }
     }
 
+    /// The last seven days as a row of paw stamps over weekday initials, after the week strip in
+    /// Streaks and Duolingo. Done days get the pear stamp; today is an open ring until it's done.
     private var recentDots: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             ForEach(store.recent, id: \.day) { mark in
-                dot(mark)
+                VStack(spacing: 3) {
+                    dot(mark)
+                    Text(Self.initial(mark.day))
+                        .font(.system(size: 9, weight: isToday(mark) ? .semibold : .regular))
+                        .foregroundStyle(isToday(mark) ? Hum.ink : Hum.ink3)
+                }
+                .frame(maxWidth: .infinity)
             }
-            Spacer(minLength: 0)
-            Text("last 7 days")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
         }
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(isPaper ? Hum.paperDeep : Color.primary.opacity(0.05)))
+    }
+
+    private func isToday(_ mark: DayMark) -> Bool {
+        if case .today = mark.state { true } else { false }
     }
 
     private func dot(_ mark: DayMark) -> some View {
-        let size: CGFloat = 10
+        let size: CGFloat = 16
         let isYesterday = store.day.map { mark.day == $0.adding(days: -1) } ?? false
         let shape = Group {
             switch mark.state {
-            case .done:
-                Circle().fill(Color.green)
+            case .done, .today(done: true):
+                PawCheck(done: true, size: size)
             case .missed:
-                Circle().fill(Color.red.opacity(0.55))
+                Circle().fill(Hum.ink3.opacity(0.28)).frame(width: 6, height: 6)
             case .noRecord:
-                Circle().strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
-            case .today(let done):
-                Circle()
-                    .fill(done ? Color.green : Color.clear)
-                    .overlay(Circle().strokeBorder(done ? Color.green : Color.primary.opacity(0.7), lineWidth: 1.5))
+                Circle().strokeBorder(Hum.ink3.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                    .frame(width: 10, height: 10)
+            case .today:
+                Circle().strokeBorder(Hum.ink, lineWidth: 1.5)
             }
         }
         .frame(width: size, height: size)
-        .help(Self.dotHelp(mark) + (isYesterday ? " — click to change" : ""))
+        .help(Self.dotHelp(mark) + (isYesterday ? ". Click to change." : ""))
 
         return Group {
             if isYesterday {
@@ -141,64 +164,110 @@ struct WidgetView: View {
         }
     }
 
+    private static func date(_ day: Day) -> Date {
+        Calendar.current.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? Date()
+    }
+
+    private static let initialFormat: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "EEEEE"
+        return f
+    }()
+
+    private static let headerFormat: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "EEE, MMM d"
+        return f
+    }()
+
+    private static func initial(_ day: Day) -> String { initialFormat.string(from: date(day)) }
+
     private static func dotHelp(_ mark: DayMark) -> String {
-        switch mark.state {
-        case .done: "\(mark.day): all done"
-        case .missed: "\(mark.day): missed"
-        case .noRecord: "\(mark.day): no record"
-        case .today(let done): "\(mark.day) (today): " + (done ? "all done" : "in progress")
+        let name = headerFormat.string(from: date(mark.day))
+        return switch mark.state {
+        case .done: "\(name): all done"
+        case .missed: "\(name): missed"
+        case .noRecord: "\(name): no record"
+        case .today(let done): "Today: " + (done ? "all done" : "in progress")
         }
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Today")
-                    .font(.headline)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Hum.ink)
                 if let day = store.day {
-                    Text(day.description)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    Text(Self.headerFormat.string(from: Self.date(day)))
+                        .font(.system(size: 11))
+                        .foregroundStyle(Hum.ink3)
+                        .help(day.description)
                 }
             }
             Spacer()
             Button { panel.pinned.toggle() } label: {
                 Image(systemName: panel.pinned ? "pin.fill" : "pin")
+                    .font(.system(size: 12))
                     .rotationEffect(.degrees(45))
-                    .foregroundStyle(panel.pinned ? Color.orange : Color.secondary)
+                    .foregroundStyle(panel.pinned ? Hum.ink : Hum.ink3)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(panel.pinned ? "Unpin: hide at the right edge" : "Pin: keep the panel open")
-            VStack(alignment: .trailing, spacing: 1) {
-                Text("🔥 \(store.current)")
-                    .font(.title3.weight(.semibold).monospacedDigit())
-                Text("best \(store.best)" + (store.restDays > 0 ? " · 🛌\(store.restDays)" : ""))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .help(store.restDays > 0
-                          ? "Rest day saved: miss one day and your streak stays"
-                          : "Finish 7 days to save a rest day")
-            }
-            .help("Days in a row with every item done")
+            streakBadge
         }
+    }
+
+    /// The streak as a stamped card: a paw and the day count, best and rest days underneath.
+    private var streakBadge: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            HStack(spacing: 5) {
+                Image(systemName: "pawprint.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .rotationEffect(.degrees(-14))
+                Text("\(store.current)")
+                    .font(.system(size: 20, weight: .semibold).monospacedDigit())
+                    .contentTransition(.numericText())
+                    .animation(Hum.spring, value: store.current)
+            }
+            .foregroundStyle(Hum.ink)
+            HStack(spacing: 4) {
+                Text("best \(store.best)")
+                if store.restDays > 0 {
+                    Image(systemName: "bed.double")
+                    Text("\(store.restDays)")
+                }
+            }
+            .font(.system(size: 10).monospacedDigit())
+            .foregroundStyle(Hum.ink3)
+            .help(store.restDays > 0
+                  ? "Rest day saved: miss one day and your streak stays"
+                  : "Finish 7 days to save a rest day")
+        }
+        .help("Days in a row with every item done")
     }
 
     /// The `## 이번 주` list: smaller, collapsible, and separate from the streak.
     @ViewBuilder
     private var weeklySection: some View {
         if !store.weekly.isEmpty {
-            Divider().opacity(0.5)
-            Button { weeklyExpanded.toggle() } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: weeklyExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption2.weight(.semibold))
+            Rectangle().fill(ruleColor).frame(height: 1)
+            Button { withAnimation(Hum.spring) { weeklyExpanded.toggle() } } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(weeklyExpanded ? 90 : 0))
                     Text("This week")
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: 12, weight: .medium))
                     Spacer(minLength: 0)
-                    Text("\(store.weekly.filter(\.done).count)/\(store.weekly.count)")
-                        .font(.caption.monospacedDigit())
+                    Text("\(store.weekly.filter(\.done).count) of \(store.weekly.count)")
+                        .font(.system(size: 11).monospacedDigit())
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Hum.ink2)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -219,29 +288,42 @@ struct WidgetView: View {
     }
 
     private func row(item: DailyItem, small: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(item.done ? Color.green : Color.secondary)
-                    .font(small ? .callout : .body)
+        Button { withAnimation(Hum.spring) { action() } } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 9) {
+                PawCheck(done: item.done, size: small ? 14 : 18)
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + (small ? 4 : 5) }
                 Text(item.text)
-                    .font(small ? .caption : .callout)
-                    .strikethrough(item.done, color: .secondary)
-                    .foregroundStyle(item.done ? .secondary : .primary)
+                    .font(.system(size: small ? 12 : 14))
+                    .strikethrough(item.done, color: Hum.ink3)
+                    .foregroundStyle(item.done ? Hum.ink3 : (small ? Hum.ink2 : Hum.ink))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
+            .padding(.vertical, small ? 2 : 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
+    /// The pet's own floor under the footer, so it never walks over the buttons. Finch gives its
+    /// bird a room; this is the planner's windowsill.
+    private var sill: some View {
+        UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20, style: .continuous)
+            .fill(isPaper ? Hum.paperDeep : Color.primary.opacity(0.05))
+            .overlay(alignment: .top) { Rectangle().fill(ruleColor).frame(height: 1) }
+            .frame(height: PetController.sillHeight)
+            .padding(.horizontal, -16)
+            .padding(.top, -4)
+            .accessibilityHidden(true)
+    }
+
     private var footer: some View {
         HStack(spacing: 10) {
-            Text("\(doneCount)/\(store.items.count)")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+            Text(store.items.isEmpty ? "No items yet" : "\(doneCount) of \(store.items.count) done")
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(Hum.ink3)
+                .contentTransition(.numericText())
             Spacer()
             Button { adding.toggle() } label: { Image(systemName: "plus") }
                 .help("Add a daily item")
@@ -251,6 +333,9 @@ struct WidgetView: View {
                 .help("Open \(store.goalsPath)")
             Menu {
                 Section("Pet") { PetMenuItems() }
+                Picker("Look", selection: $themeRaw) {
+                    ForEach(AppTheme.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
+                }
                 Section("List file") {
                     Button("Use another Markdown file…") { store.chooseGoalsFile() }
                     Button("Show in Finder") { store.revealGoals() }
@@ -265,7 +350,8 @@ struct WidgetView: View {
                 .help("Quit")
         }
         .buttonStyle(.borderless)
-        .font(.caption)
+        .font(.system(size: 12))
+        .foregroundStyle(Hum.ink2)
     }
 }
 

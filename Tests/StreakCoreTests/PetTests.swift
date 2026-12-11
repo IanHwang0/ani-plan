@@ -110,9 +110,9 @@ import Testing
     }
 
     @Test func cheerBubbleCountsDoneItemsAndTheStreak() {
-        #expect(Cheer.bubble(.item, done: 2, total: 3, streak: 4) == "2/3")
-        #expect(Cheer.bubble(.all, done: 3, total: 3, streak: 5) == "All done! 🔥 5")
-        #expect(Cheer.bubble(.all, done: 3, total: 3, streak: 0) == "All done!")
+        #expect(Cheer.bubble(.item, done: 2, total: 3, streak: 4) == "2 of 3")
+        #expect(Cheer.bubble(.all, done: 3, total: 3, streak: 5) == "Day 5")
+        #expect(Cheer.bubble(.all, done: 3, total: 3, streak: 0) == "All done")
         #expect(Cheer.all.duration > Cheer.zoomies)
     }
 

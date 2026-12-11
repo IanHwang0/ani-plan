@@ -11,7 +11,7 @@ final class PetState: ObservableObject {
     @Published var mood: PetMood = .awake
     /// The reaction playing right now, if any.
     @Published var cheer: Cheer?
-    /// A few words over the pet's head while it cheers ("2/3", "All done! 🔥 5").
+    /// A few words over the pet's head while it cheers ("2 of 3", "Day 5").
     @Published var bubble: String?
 }
 
@@ -112,12 +112,12 @@ struct PetView: View {
             }
             if let bubble = state.bubble {
                 Text(bubble)
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(.black.opacity(0.8))
-                    .padding(.horizontal, 5)
+                    .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Hum.ink)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Capsule().fill(.white))
-                    .overlay(Capsule().stroke(.black.opacity(0.7), lineWidth: 1))
+                    .background(Capsule().fill(Hum.card))
+                    .overlay(Capsule().strokeBorder(Hum.ink.opacity(0.55), lineWidth: 1))
                     .fixedSize()
                     .frame(width: PetController.windowSize.width)
                     .offset(y: -PetController.spriteSide + 2)
@@ -165,8 +165,8 @@ struct PetView: View {
 
     @ViewBuilder private func spriteFrames(_ frames: [CGImage]) -> some View {
         if frames.isEmpty {
-            Text(kind.emoji)
-                .font(.system(size: 40))
+            Image(systemName: kind.symbol)
+                .font(.system(size: 34))
                 .rotationEffect(.degrees(state.pose.action == .sleep ? 90 : 0))
                 .offset(y: state.pose.action == .walk && state.frame % 2 == 1 ? -3 : 0)
         } else {
@@ -176,15 +176,18 @@ struct PetView: View {
         }
     }
 
-    /// Hearts (and sparkles when everything is done) rising above the pet.
+    /// Paw prints (the app's mark) rising above the pet: one for an item, four when the list is done.
     private func hearts(big: Bool) -> some View {
         let t = CGFloat(state.frame % 8)
-        let symbols = big ? ["❤️", "✨", "💖", "✨"] : ["❤️"]
+        let count = big ? 4 : 1
         return ZStack {
-            ForEach(symbols.indices, id: \.self) { i in
+            ForEach(0..<count, id: \.self) { i in
                 let rise = (t + CGFloat(i * 2)).truncatingRemainder(dividingBy: 8)
-                Text(symbols[i])
-                    .font(.system(size: big ? 13 : 12))
+                Image(systemName: "pawprint.fill")
+                    .font(.system(size: [11, 9, 10, 8][i % 4]))
+                    .foregroundStyle(Hum.pear)
+                    .shadow(color: Hum.ink.opacity(0.7), radius: 0, x: 0.5, y: 0.8)
+                    .rotationEffect(.degrees([-12, 14, -4, 20][i % 4]))
                     .offset(x: CGFloat([0, -16, 14, -4][i % 4]), y: -rise * 2.5)
                     .opacity(1 - Double(rise) / 9)
             }
@@ -197,9 +200,9 @@ struct PetView: View {
         let phase = state.frame % 8
         let sleeping = state.pose.action == .sleep
         return HStack(alignment: .bottom, spacing: 1) {
-            Text("z").font(.system(size: 9, weight: .bold, design: .rounded))
-            Text("Z").font(.system(size: 12, weight: .bold, design: .rounded)).opacity(phase >= 2 ? 1 : 0)
-            Text("Z").font(.system(size: 15, weight: .bold, design: .rounded)).opacity(phase >= 4 ? 1 : 0)
+            Text("z").font(.system(size: 9, weight: .semibold, design: .rounded))
+            Text("Z").font(.system(size: 12, weight: .semibold, design: .rounded)).opacity(phase >= 2 ? 1 : 0)
+            Text("Z").font(.system(size: 15, weight: .semibold, design: .rounded)).opacity(phase >= 4 ? 1 : 0)
         }
         .foregroundStyle(sleeping ? Color.indigo.opacity(0.8) : Color.white)
         .shadow(color: .black.opacity(0.6), radius: 1)
@@ -222,6 +225,8 @@ final class PetController {
     static let hangOverlap: CGFloat = 6
     /// Gap between the sprite's feet and the planner's bottom edge.
     static let floorInset: CGFloat = 4
+    /// Height of the strip under the planner's footer that the pet walks on (see WidgetView.sill).
+    static let sillHeight: CGFloat = 46
 
     private let window: PinnedPanel
     private let planner: NSWindow

@@ -3,8 +3,8 @@ import StreakCore
 import SwiftUI
 
 /// The first-run walkthrough: four short pages, one question each, with the pet on every page.
-/// Warm pastel colours and a talking pet, after Finch and Duolingo; a hands-on first check-off,
-/// after Duolingo's "try it before you sign up". Skippable at any point.
+/// Paper and card stock (the Hum look), a pet that talks in short warm lines (after Finch), and a
+/// hands-on first check-off (after Duolingo's "try it before you sign up"). Skippable at any point.
 @MainActor
 final class OnboardingController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
@@ -26,7 +26,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
-        window.backgroundColor = NSColor(Pastel.cream)
+        window.backgroundColor = NSColor(Hum.paper)
         window.contentView = NSHostingView(rootView: view)
         window.isReleasedWhenClosed = false
         window.delegate = self
@@ -43,16 +43,16 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     }
 }
 
-enum Pastel {
-    static let cream = Color(red: 1.0, green: 0.973, blue: 0.941)
-    static let blush = Color(red: 1.0, green: 0.925, blue: 0.890)
-    static let peach = Color(red: 1.0, green: 0.580, blue: 0.455)
-    static let peachDeep = Color(red: 0.925, green: 0.455, blue: 0.345)
-    static let mint = Color(red: 0.690, green: 0.890, blue: 0.800)
-    static let mintDeep = Color(red: 0.247, green: 0.659, blue: 0.494)
-    static let ink = Color(red: 0.290, green: 0.231, blue: 0.208)
-    static let soft = Color(red: 0.549, green: 0.482, blue: 0.451)
-    static let card = Color.white
+/// Card stock lit from the top left: a short, soft shadow down and to the right.
+private extension View {
+    func stock(_ radius: CGFloat, fill: Color = Hum.card, lifted: Bool = false) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(Hum.rule, lineWidth: 1))
+                .shadow(color: Hum.ink.opacity(lifted ? 0.14 : 0.07), radius: lifted ? 6 : 2, x: 1, y: lifted ? 3 : 1.5)
+        )
+    }
 }
 
 /// Which pet the user picked on the second page.
@@ -104,6 +104,9 @@ final class OnboardingModel: ObservableObject {
             return SpriteSheets.frames(look: look, action: action)
         }
     }
+
+    /// True for the stock cat or dog (needs "the"), false for a named photo pet.
+    var choiceIsKind: Bool { if case .kind = choice { true } else { false } }
 
     var buddyName: String {
         switch choice {
@@ -180,8 +183,8 @@ struct OnboardingView: View {
         .padding(.top, 36)
         .padding(.bottom, 26)
         .frame(width: 480, height: 580)
-        .background(LinearGradient(colors: [Pastel.cream, Pastel.blush], startPoint: .top, endPoint: .bottom))
-        .foregroundStyle(Pastel.ink)
+        .background(LinearGradient(colors: [Hum.paper, Hum.paperDeep], startPoint: .top, endPoint: .bottom))
+        .foregroundStyle(Hum.ink)
         .fontDesign(.rounded)
     }
 
@@ -192,17 +195,17 @@ struct OnboardingView: View {
             HStack(spacing: 6) {
                 ForEach(0...OnboardingModel.lastStep, id: \.self) { i in
                     Capsule()
-                        .fill(i <= model.step ? Pastel.peach : Pastel.peach.opacity(0.22))
+                        .fill(i <= model.step ? Hum.ink : Hum.ink.opacity(0.15))
                         .frame(width: i == model.step ? 22 : 8, height: 8)
                 }
             }
-            .animation(.spring(duration: 0.35), value: model.step)
+            .animation(Hum.spring, value: model.step)
             Spacer()
             if model.step < OnboardingModel.lastStep {
                 Button("Skip", action: close)
                     .buttonStyle(.plain)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Pastel.soft)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Hum.ink2)
             }
         }
     }
@@ -212,24 +215,24 @@ struct OnboardingView: View {
             if model.step > 0 {
                 Button { go(model.step - 1) } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 14, weight: .semibold))
                         .frame(width: 44, height: 44)
-                        .background(Circle().fill(Pastel.card))
-                        .shadow(color: Pastel.peach.opacity(0.18), radius: 6, y: 2)
+                        .stock(22)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Pastel.soft)
+                .buttonStyle(PressDown())
+                .foregroundStyle(Hum.ink2)
+                .help("Back")
             }
             Spacer(minLength: 12)
             Button { next() } label: {
                 Text(primaryTitle)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color(nsColor: NSColor(hex: 0x12161C)))
                     .frame(maxWidth: model.step == 0 ? .infinity : 220)
                     .frame(height: 48)
-                    .background(Capsule().fill(Pastel.peach))
-                    // A darker lip under the button, Duolingo style.
-                    .background(Capsule().fill(Pastel.peachDeep).offset(y: 4))
+                    .background(Capsule().fill(Hum.pear))
+                    // Card stock: a darker lip under the button that it presses down onto.
+                    .background(Capsule().fill(Hum.pearLip).offset(y: 4))
             }
             .buttonStyle(PressDown())
             .keyboardShortcut(.defaultAction)
@@ -239,7 +242,7 @@ struct OnboardingView: View {
     private var primaryTitle: String {
         switch model.step {
         case 0: "Let's begin"
-        case 1: "This one!"
+        case 1: model.choiceIsKind ? "Choose the \(model.buddyName)" : "Choose \(model.buddyName)"
         case 2: model.listIsFresh ? "Save my list" : "Looks good"
         default: "Start my day"
         }
@@ -256,7 +259,7 @@ struct OnboardingView: View {
     }
 
     private func go(_ step: Int) {
-        withAnimation(.spring(duration: 0.4)) { model.step = step }
+        withAnimation(Hum.spring) { model.step = step }
     }
 
     // MARK: Pages
@@ -264,16 +267,17 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            Bubble(text: "Hi! I'll keep you company while you work.")
+            Bubble(text: "I'll keep you company while you work.")
             AnimatedPet(model: model, action: .idle, size: 150)
-                .background(Circle().fill(Pastel.card).frame(width: 190, height: 190)
-                    .shadow(color: Pastel.peach.opacity(0.2), radius: 18, y: 6))
+                .background(Circle().fill(Hum.card).frame(width: 190, height: 190)
+                    .overlay(Circle().strokeBorder(Hum.rule, lineWidth: 1).frame(width: 190, height: 190))
+                    .shadow(color: Hum.ink.opacity(0.08), radius: 4, x: 1, y: 3))
                 .padding(.vertical, 12)
             Text("Meet your desk buddy")
-                .font(.system(size: 28, weight: .heavy))
-            Text("ani-plan is a tiny daily checklist with a pet living at the edge of your screen. Finish today's list and your buddy curls up for a happy nap, and your streak grows.")
+                .font(.system(size: 28, weight: .semibold))
+            Text("A tiny daily checklist with a pet at the edge of your screen. Finish today's list and your buddy curls up for a nap.")
                 .font(.system(size: 15))
-                .foregroundStyle(Pastel.soft)
+                .foregroundStyle(Hum.ink2)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -283,25 +287,25 @@ struct OnboardingView: View {
     private var buddy: some View {
         VStack(spacing: 14) {
             Text("Who's your buddy?")
-                .font(.system(size: 26, weight: .heavy))
+                .font(.system(size: 26, weight: .semibold))
                 .padding(.top, 18)
             AnimatedPet(model: model, action: .walk, size: 104)
                 .frame(height: 108)
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 10)], spacing: 10) {
-                    BuddyCard(title: "Cat", emoji: "🐱", selected: model.choice == .kind(.cat)) {
+                    BuddyCard(title: "Cat", symbol: "cat", selected: model.choice == .kind(.cat)) {
                         model.choice = .kind(.cat)
                     }
-                    BuddyCard(title: "Dog", emoji: "🐶", selected: model.choice == .kind(.dog)) {
+                    BuddyCard(title: "Dog", symbol: "dog", selected: model.choice == .kind(.dog)) {
                         model.choice = .kind(.dog)
                     }
                     ForEach(model.pets) { pet in
                         BuddyCard(title: pet.name, picture: PetPhoto.picture(for: pet.id),
-                                  emoji: pet.look.kind.emoji, selected: model.choice == .saved(pet.id)) {
+                                  symbol: pet.look.kind.symbol, selected: model.choice == .saved(pet.id)) {
                             model.choice = .saved(pet.id)
                         }
                     }
-                    BuddyCard(title: "My own pet", emoji: "📷", subtitle: "from a photo", selected: false, dashed: true) {
+                    BuddyCard(title: "My own pet", symbol: "camera", subtitle: "from a photo", selected: false, dashed: true) {
                         model.addPhotoPet()
                     }
                 }
@@ -309,7 +313,7 @@ struct OnboardingView: View {
             }
             Text("Your photo is read on this Mac and never kept. You can switch anytime from the gear menu.")
                 .font(.system(size: 12))
-                .foregroundStyle(Pastel.soft)
+                .foregroundStyle(Hum.ink2)
                 .multilineTextAlignment(.center)
         }
     }
@@ -317,25 +321,25 @@ struct OnboardingView: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(model.listIsFresh ? "What will you do every day?" : "Your daily list")
-                .font(.system(size: 26, weight: .heavy))
+                .font(.system(size: 26, weight: .semibold))
                 .padding(.top, 18)
             Text(model.listIsFresh
                  ? "Keep it small: two or three things you can finish on a busy day. They uncheck themselves each morning."
                  : "ani-plan found your list. It unchecks itself each morning.")
                 .font(.system(size: 14))
-                .foregroundStyle(Pastel.soft)
+                .foregroundStyle(Hum.ink2)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 ForEach(model.tasks.indices, id: \.self) { i in
                     HStack(spacing: 12) {
-                        Circle().strokeBorder(Pastel.peach, lineWidth: 2.5).frame(width: 22, height: 22)
+                        Circle().strokeBorder(Hum.ink3, lineWidth: 1.5).frame(width: 20, height: 20)
                         if model.listIsFresh {
                             TextField("Something small", text: $model.tasks[i])
                                 .textFieldStyle(.plain)
                                 .font(.system(size: 16, weight: .medium))
                             if model.tasks.count > 1 {
                                 Button { model.tasks.remove(at: i) } label: {
-                                    Image(systemName: "xmark.circle.fill").foregroundStyle(Pastel.soft.opacity(0.5))
+                                    Image(systemName: "xmark.circle.fill").foregroundStyle(Hum.ink3)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -345,15 +349,14 @@ struct OnboardingView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .frame(height: 50)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Pastel.card)
-                        .shadow(color: Pastel.peach.opacity(0.12), radius: 6, y: 2))
+                    .frame(height: 48)
+                    .stock(16)
                 }
                 if model.listIsFresh, model.tasks.count < 5 {
                     Button { model.tasks.append("") } label: {
                         Label("Add one", systemImage: "plus")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Pastel.peachDeep)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Hum.ink2)
                     }
                     .buttonStyle(.plain)
                     .padding(.leading, 4)
@@ -361,10 +364,10 @@ struct OnboardingView: View {
             }
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "doc.text").foregroundStyle(Pastel.soft)
+                Image(systemName: "doc.text").foregroundStyle(Hum.ink3)
                 Text("Saved in \((model.store.goalsPath as NSString).abbreviatingWithTildeInPath), a plain text file you can also edit in any editor.")
                     .font(.system(size: 12))
-                    .foregroundStyle(Pastel.soft)
+                    .foregroundStyle(Hum.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -375,42 +378,33 @@ struct OnboardingView: View {
         let items = practice.isEmpty ? ["Something small"] : practice
         return VStack(spacing: 14) {
             Text("Try it: tick one off")
-                .font(.system(size: 26, weight: .heavy))
+                .font(.system(size: 26, weight: .semibold))
                 .padding(.top, 18)
             ZStack(alignment: .bottom) {
                 VStack(spacing: 8) {
                     ForEach(items.indices, id: \.self) { i in
                         let done = model.tried.contains(i)
-                        Button { withAnimation(.spring(duration: 0.3)) { model.tick(i) } } label: {
+                        Button { withAnimation(Hum.spring) { model.tick(i) } } label: {
                             HStack(spacing: 12) {
-                                ZStack {
-                                    Circle().strokeBorder(done ? Pastel.mintDeep : Pastel.peach, lineWidth: 2.5)
-                                    if done {
-                                        Circle().fill(Pastel.mintDeep)
-                                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy))
-                                            .foregroundStyle(.white)
-                                    }
-                                }
-                                .frame(width: 22, height: 22)
+                                PawCheck(done: done, size: 22)
                                 Text(items[i])
                                     .font(.system(size: 15, weight: .medium))
-                                    .strikethrough(done, color: Pastel.soft)
-                                    .foregroundStyle(done ? Pastel.soft : Pastel.ink)
+                                    .strikethrough(done, color: Hum.ink3)
+                                    .foregroundStyle(done ? Hum.ink3 : Hum.ink)
                                     .lineLimit(1)
                                 Spacer()
                             }
                             .padding(.horizontal, 14)
-                            .frame(height: 42)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(done ? Pastel.mint.opacity(0.35) : Pastel.card))
+                            .frame(height: 44)
+                            .stock(12)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
                     Color.clear.frame(height: 78)
                 }
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: 22).fill(Pastel.card.opacity(0.6))
-                    .shadow(color: Pastel.peach.opacity(0.15), radius: 10, y: 4))
+                .padding(12)
+                .stock(24, fill: Hum.paperDeep)
                 CheerPet(model: model, total: items.count)
                     .padding(.bottom, 4)
             }
@@ -439,7 +433,7 @@ struct AnimatedPet: View {
             let frames = model.frames(action)
             let n = Int(context.date.timeIntervalSinceReferenceDate * FrameClock.fps)
             if frames.isEmpty {
-                Text("🐾").font(.system(size: size * 0.6))
+                Image(systemName: "pawprint.fill").font(.system(size: size * 0.4)).foregroundStyle(Hum.ink3)
             } else {
                 Image(decorative: frames[n % frames.count], scale: 1)
                     .resizable()
@@ -464,12 +458,12 @@ struct CheerPet: View {
             HStack(alignment: .bottom, spacing: 6) {
                 AnimatedPet(model: model, action: cheering ? .cheer : (allDone ? .done : .idle), size: 72)
                 if cheering || allDone {
-                    Bubble(text: allDone ? "All done! See you tomorrow 💖" : "\(model.tried.count)/\(total) ❤️", small: true)
+                    Bubble(text: allDone ? "All done. See you tomorrow." : "\(model.tried.count) of \(total)", small: true)
                         .padding(.bottom, 40)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .animation(.spring(duration: 0.3), value: cheering || allDone)
+            .animation(Hum.spring, value: cheering || allDone)
         }
     }
 }
@@ -480,18 +474,15 @@ struct Bubble: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: small ? 13 : 15, weight: .semibold))
+            .font(.system(size: small ? 13 : 15, weight: .medium))
             .padding(.horizontal, small ? 12 : 16)
-            .padding(.vertical, small ? 7 : 10)
-            .background(
-                RoundedRectangle(cornerRadius: 16).fill(Pastel.card)
-                    .shadow(color: Pastel.peach.opacity(0.22), radius: 8, y: 3)
-            )
+            .padding(.vertical, small ? 8 : 10)
+            .stock(16, lifted: true)
             .overlay(alignment: .bottom) {
                 Image(systemName: "triangle.fill")
                     .font(.system(size: 10))
                     .rotationEffect(.degrees(180))
-                    .foregroundStyle(Pastel.card)
+                    .foregroundStyle(Hum.card)
                     .offset(y: 7)
             }
             .fixedSize()
@@ -501,7 +492,7 @@ struct Bubble: View {
 struct BuddyCard: View {
     var title: String
     var picture: CGImage? = nil
-    var emoji: String
+    var symbol: String
     var subtitle: String? = nil
     var selected: Bool
     var dashed = false
@@ -515,21 +506,27 @@ struct BuddyCard: View {
                         .resizable().aspectRatio(contentMode: .fit)
                         .frame(width: 40, height: 40)
                 } else {
-                    Text(emoji).font(.system(size: 30)).frame(height: 40)
+                    Image(systemName: symbol).font(.system(size: 24, weight: .regular)).frame(height: 40)
+                        .foregroundStyle(Hum.ink2)
                 }
-                Text(title).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(.system(size: 11)).foregroundStyle(Pastel.soft)
+                    Text(subtitle).font(.system(size: 11)).foregroundStyle(Hum.ink2)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 92)
-            .background(RoundedRectangle(cornerRadius: 18).fill(selected ? Pastel.blush : Pastel.card))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(dashed ? Color.clear : Hum.card))
             .overlay(
-                RoundedRectangle(cornerRadius: 18)
-                    .strokeBorder(selected ? Pastel.peach : Pastel.soft.opacity(dashed ? 0.45 : 0.12),
-                                  style: StrokeStyle(lineWidth: selected ? 3 : 1.5, dash: dashed ? [6, 4] : []))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(selected ? Hum.ink : Hum.ink3.opacity(dashed ? 0.8 : 0.35),
+                                  style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: dashed ? [5, 4] : []))
             )
-            .shadow(color: Pastel.peach.opacity(selected ? 0.25 : 0.08), radius: 6, y: 2)
+            // The chosen card gets the paw stamp, the app's one mark.
+            .overlay(alignment: .topTrailing) {
+                if selected { PawCheck(done: true, size: 20).padding(6).transition(.scale.combined(with: .opacity)) }
+            }
+            .shadow(color: Hum.ink.opacity(dashed ? 0 : 0.07), radius: 2, x: 1, y: 1.5)
+            .animation(Hum.spring, value: selected)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressDown())
@@ -543,13 +540,14 @@ struct Tip: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Pastel.peachDeep)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Hum.ink2)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(Pastel.blush))
+                .background(Circle().fill(Hum.paperDeep))
+                .overlay(Circle().strokeBorder(Hum.rule, lineWidth: 1))
             Text(text)
                 .font(.system(size: 13))
-                .foregroundStyle(Pastel.ink)
+                .foregroundStyle(Hum.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
         }
@@ -560,8 +558,32 @@ struct Tip: View {
 struct PressDown: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .offset(y: configuration.isPressed ? 2 : 0)
-            .animation(.spring(duration: 0.15), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .offset(y: configuration.isPressed ? 3 : 0)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+/// The app's mark: ticking an item stamps a paw print on a pear disc. Unticked is an empty ring.
+struct PawCheck: View {
+    var done: Bool
+    var size: CGFloat
+
+    var body: some View {
+        ZStack {
+            if done {
+                Circle().fill(Hum.pear)
+                Circle().strokeBorder(Hum.pearLip, lineWidth: 1)
+                Image(systemName: "pawprint.fill")
+                    .font(.system(size: size * 0.5, weight: .semibold))
+                    .foregroundStyle(Color(nsColor: NSColor(hex: 0x12161C)))
+                    .rotationEffect(.degrees(-14))
+                    .transition(.scale(scale: 1.6).combined(with: .opacity))
+            } else {
+                Circle().strokeBorder(Hum.ink3, lineWidth: 1.5)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityLabel(done ? "Done" : "Not done")
     }
 }

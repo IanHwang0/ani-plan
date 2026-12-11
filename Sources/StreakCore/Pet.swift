@@ -4,7 +4,8 @@ import Foundation
 public enum PetKind: String, CaseIterable, Codable, Sendable {
     case cat, dog
 
-    public var emoji: String { self == .cat ? "🐱" : "🐶" }
+    /// SF Symbol for menus and cards (line icons, not emoji).
+    public var symbol: String { self == .cat ? "cat" : "dog" }
     public var label: String { self == .cat ? "Cat" : "Dog" }
 }
 
@@ -87,8 +88,8 @@ public enum Cheer: Equatable, Sendable {
     /// The words in the little bubble over the pet.
     public static func bubble(_ cheer: Cheer, done: Int, total: Int, streak: Int) -> String {
         switch cheer {
-        case .item: return "\(done)/\(total)"
-        case .all: return streak > 0 ? "All done! 🔥 \(streak)" : "All done!"
+        case .item: return "\(done) of \(total)"
+        case .all: return streak > 1 ? "Day \(streak)" : "All done"
         }
     }
 

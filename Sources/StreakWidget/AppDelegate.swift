@@ -31,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var historyWindow: HistoryWindow?
     private var edge: EdgePanelController!
     private var pet: PetController!
+    private var hosting: NSView!
+    private var shownTheme: AppTheme?
+    private var themeObservation: NSKeyValueObservation?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let options = LaunchOptions.parse(CommandLine.arguments)
@@ -59,7 +62,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let hosting = FirstClickHostingView(rootView: WidgetView(store: store, panel: panelState,
                                                                  showHistory: { history.show() }))
         hosting.sizingOptions = []
-        panel.contentView = Self.glassContainer(around: hosting, cornerRadius: 18)
+        self.hosting = hosting
+        applyTheme()
+        // The gear menu's Look picker writes the theme to user defaults; swap the backdrop live.
+        // KVO rather than didChangeNotification, so a `defaults write` from outside lands too.
+        themeObservation = UserDefaults.standard.observe(\.theme, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.applyTheme() }
+        }
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(relayout), name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -77,6 +86,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edge.companionFrame = { [weak self] in self?.pet?.frame }
         pet.start()
         if options.showHistory { history.show() }
+    }
+
+    /// Puts the planner on paper or on glass, whichever the user picked. Does nothing when the
+    /// theme has not changed, since every user-defaults write lands here.
+    @objc private func applyTheme() {
+        let theme = AppTheme.current
+        guard theme != shownTheme, let hosting else { return }
+        shownTheme = theme
+        hosting.removeFromSuperview()
+        panel.contentView = theme == .paper
+            ? Self.paperContainer(around: hosting, cornerRadius: 20)
+            : Self.glassContainer(around: hosting, cornerRadius: 18)
+        edge?.relayout()
+    }
+
+    private static func paperContainer(around content: NSView, cornerRadius: CGFloat) -> NSView {
+        content.translatesAutoresizingMaskIntoConstraints = false
+        let sheet = PaperBackdrop(cornerRadius: cornerRadius)
+        sheet.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: sheet.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: sheet.trailingAnchor),
+            content.topAnchor.constraint(equalTo: sheet.topAnchor),
+            content.bottomAnchor.constraint(equalTo: sheet.bottomAnchor),
+        ])
+        return sheet
     }
 
     /// Wraps the SwiftUI content in a see-through backdrop that blurs whatever is behind
@@ -178,4 +213,9 @@ struct LaunchOptions {
         }
         return o
     }
+}
+
+extension UserDefaults {
+    /// KVO handle for the "theme" key (see AppTheme.key).
+    @objc dynamic var theme: String? { string(forKey: AppTheme.key) }
 }
