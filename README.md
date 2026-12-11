@@ -1,6 +1,7 @@
 # StreakWidget
 
-A small macOS checklist that stays pinned to the top-right corner of your screen and counts your streak.
+A small macOS checklist that hides at the right edge of your screen, slides in when you touch that edge,
+and counts your streak.
 A day counts toward the streak only if **every** daily item is checked.
 
 Your list lives in a plain Markdown file (`GOALS.md`). Check an item in the widget and the file updates.
@@ -8,8 +9,11 @@ Edit the file in any editor and the widget updates within about 2 seconds.
 
 ## Why another habit app?
 
-- **Always visible.** It floats above normal windows on every Space, so you can't forget it's there.
-  Clicking it doesn't steal focus from the app you're working in.
+- **One flick away, or always on screen.** Push the pointer against the right edge of the screen and the panel
+  slides in. Move the pointer off it and it slides away. Press the pin to keep it open. It floats above normal
+  windows on every Space, and clicking it doesn't steal focus from the app you're working in.
+- **No menu bar icon to lose.** Menu bar apps can disappear behind the notch on a MacBook. This one lives at the
+  screen edge instead.
 - **Your data is a Markdown file.** No account and no database. `GOALS.md` works with git, Obsidian, VS Code
   or an AI agent that reads your goals.
 
@@ -31,6 +35,15 @@ For a quick debug run without bundling:
 ```sh
 swift run StreakWidget
 ```
+
+### Using the panel
+
+- **Open:** push the pointer against the right edge of the screen, near the top. The panel slides in.
+- **Close:** move the pointer off the panel. It slides back out after about a third of a second.
+- **Pin:** the pin button in the header keeps the panel open. Press it again to go back to hiding.
+  The choice is remembered.
+- While you type a new item, the panel stays open.
+- The backdrop is see-through glass (Liquid Glass on macOS 26, a translucent blur on older versions).
 
 To start it at login, add `build/StreakWidget.app` under System Settings → General → Login Items.
 

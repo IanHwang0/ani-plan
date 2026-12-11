@@ -3,6 +3,7 @@ import SwiftUI
 
 struct WidgetView: View {
     @ObservedObject var store: WidgetStore
+    @ObservedObject var panel: PanelState
     @State private var newItem = ""
     @State private var adding = false
 
@@ -33,13 +34,16 @@ struct WidgetView: View {
             }
             footer
         }
-        .padding(12)
+        .padding(14)
         .frame(width: 280, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(.white.opacity(0.12))
-        )
+        .fixedSize(horizontal: false, vertical: true)
+        .background(GeometryReader { proxy in
+            Color.clear
+                .onAppear { panel.contentSize = proxy.size }
+                .onChange(of: proxy.size) { _, size in panel.contentSize = size }
+        })
+        .frame(maxHeight: .infinity, alignment: .top)
+        .onChange(of: adding) { _, value in panel.editing = value }
     }
 
     private var header: some View {
@@ -54,6 +58,13 @@ struct WidgetView: View {
                 }
             }
             Spacer()
+            Button { panel.pinned.toggle() } label: {
+                Image(systemName: panel.pinned ? "pin.fill" : "pin")
+                    .rotationEffect(.degrees(45))
+                    .foregroundStyle(panel.pinned ? Color.orange : Color.secondary)
+            }
+            .buttonStyle(.plain)
+            .help(panel.pinned ? "Unpin: hide at the right edge" : "Pin: keep the panel open")
             VStack(alignment: .trailing, spacing: 1) {
                 Text("🔥 \(store.current)")
                     .font(.title3.weight(.semibold).monospacedDigit())
@@ -106,3 +117,4 @@ struct WidgetView: View {
         .font(.caption)
     }
 }
+

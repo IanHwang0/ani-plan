@@ -13,7 +13,7 @@ final class PinnedPanel: NSPanel {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PinnedPanel!
     private var store: WidgetStore!
-    static let margin: CGFloat = 12
+    private var edge: EdgePanelController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let options = LaunchOptions.parse(CommandLine.arguments)
@@ -34,31 +34,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.hasShadow = true
         panel.title = "StreakWidget"
 
-        let hosting = NSHostingView(rootView: WidgetView(store: store))
-        hosting.sizingOptions = [.preferredContentSize]
-        panel.contentView = hosting
+        let panelState = PanelState()
+        let hosting = NSHostingView(rootView: WidgetView(store: store, panel: panelState))
+        hosting.sizingOptions = []
+        panel.contentView = Self.glassContainer(around: hosting, cornerRadius: 18)
+        if ProcessInfo.processInfo.environment["STREAK_DEBUG"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [panel] in
+                FileHandle.standardError.write("fitting \(hosting.fittingSize) frame \(panel!.frame)\n".data(using: .utf8)!)
+            }
+        }
 
         NotificationCenter.default.addObserver(
-            self, selector: #selector(pin), name: NSWindow.didResizeNotification, object: panel)
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(pin), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+            self, selector: #selector(relayout), name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         store.start()
-        pin()
-        panel.orderFrontRegardless()
+        edge = EdgePanelController(panel: panel, state: panelState)
+        edge.start()
     }
 
-    /// Keeps the panel's top-right corner at the top-right of the main screen's visible area.
-    @objc private func pin() {
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
-        let visible = screen.visibleFrame
-        let size = panel.frame.size
-        let origin = NSPoint(
-            x: visible.maxX - size.width - Self.margin,
-            y: visible.maxY - size.height - Self.margin)
-        if panel.frame.origin != origin {
-            panel.setFrameOrigin(origin)
+    /// Wraps the SwiftUI content in a see-through backdrop that blurs whatever is behind
+    /// the panel: Liquid Glass on macOS 26+, a translucent HUD material before that.
+    /// Auto Layout pins the content to the backdrop, so the panel grows and shrinks with it.
+    private static func glassContainer(around content: NSView, cornerRadius: CGFloat) -> NSView {
+        content.translatesAutoresizingMaskIntoConstraints = false
+        let container: NSView
+        if #available(macOS 26.0, *) {
+            let glass = NSGlassEffectView()
+            glass.cornerRadius = cornerRadius
+            glass.contentView = content
+            container = glass
+        } else {
+            let blur = NSVisualEffectView()
+            blur.material = .hudWindow
+            blur.blendingMode = .behindWindow
+            blur.state = .active
+            blur.wantsLayer = true
+            blur.layer?.cornerRadius = cornerRadius
+            blur.layer?.masksToBounds = true
+            blur.addSubview(content)
+            container = blur
         }
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            content.topAnchor.constraint(equalTo: container.topAnchor),
+            content.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+        return container
+    }
+
+    /// Keeps the panel against the right edge (open or hidden) when its size or the screen changes.
+    @objc private func relayout() {
+        edge?.relayout()
     }
 }
 

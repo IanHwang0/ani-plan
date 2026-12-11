@@ -1,0 +1,117 @@
+import AppKit
+import Combine
+import StreakCore
+
+/// Shared state between the panel controller and the SwiftUI view.
+@MainActor
+final class PanelState: ObservableObject {
+    private static let pinnedKey = "pinned"
+
+    /// A pinned panel stays open; otherwise it hides past the right edge.
+    @Published var pinned: Bool {
+        didSet { UserDefaults.standard.set(pinned, forKey: Self.pinnedKey) }
+    }
+    /// True while the "add item" field is open, so the panel does not slide away mid-typing.
+    @Published var editing = false
+    @Published private(set) var revealed = false
+    /// The size the SwiftUI content wants; the panel is resized to match.
+    @Published var contentSize: CGSize = .zero
+
+    init() {
+        pinned = UserDefaults.standard.bool(forKey: Self.pinnedKey)
+    }
+
+    fileprivate func setRevealed(_ value: Bool) { revealed = value }
+}
+
+/// Slides the panel in when the pointer touches the right screen edge and out again
+/// when the pointer leaves it. Polls the pointer position, so it needs no
+/// Accessibility or Input Monitoring permission.
+@MainActor
+final class EdgePanelController {
+    private let panel: NSPanel
+    let state: PanelState
+    private let reveal = EdgeReveal()
+    private var lastHover = Date.distantPast
+    private var timer: Timer?
+    private var animating = false
+    private var sizeObserver: AnyCancellable?
+
+    init(panel: NSPanel, state: PanelState) {
+        self.panel = panel
+        self.state = state
+    }
+
+    func start() {
+        // Start open if pinned, hidden otherwise.
+        place(revealed: state.pinned, animated: false)
+        panel.orderFrontRegardless()
+        sizeObserver = state.$contentSize
+            .removeDuplicates()
+            .filter { $0.width > 0 && $0.height > 0 }
+            .sink { [weak self] size in
+                MainActor.assumeIsolated { self?.resize(to: size) }
+            }
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    /// Re-places the panel after its size or the screen changes.
+    func relayout() {
+        place(revealed: state.revealed, animated: false)
+    }
+
+    /// Keeps the top edge where it is and grows or shrinks downward.
+    private func resize(to size: CGSize) {
+        let size = CGSize(width: ceil(size.width), height: ceil(size.height))
+        guard panel.frame.size != size else { return }
+        place(revealed: state.revealed, animated: false, size: size)
+    }
+
+    private var screen: NSScreen? { NSScreen.main ?? NSScreen.screens.first }
+
+    private func tick() {
+        guard let screen, !animating else { return }
+        let point = NSEvent.mouseLocation
+        let now = Date()
+
+        if state.revealed {
+            if reveal.isHovering(point, panelFrame: panel.frame,
+                                 visibleFrame: screen.visibleFrame, screenFrame: screen.frame) {
+                lastHover = now
+            }
+            if reveal.shouldHide(now: now, lastHover: lastHover, pinned: state.pinned, editing: state.editing) {
+                place(revealed: false, animated: true)
+            }
+        } else if state.pinned || reveal.isInHotZone(point, panelSize: panel.frame.size,
+                                                     visibleFrame: screen.visibleFrame,
+                                                     screenFrame: screen.frame) {
+            lastHover = now
+            place(revealed: true, animated: true)
+        }
+    }
+
+    private func place(revealed: Bool, animated: Bool, size: CGSize? = nil) {
+        guard let screen else { return }
+        let size = size ?? panel.frame.size
+        let origin = revealed
+            ? reveal.revealedOrigin(panelSize: size, visibleFrame: screen.visibleFrame)
+            : reveal.hiddenOrigin(panelSize: size, visibleFrame: screen.visibleFrame, screenFrame: screen.frame)
+        state.setRevealed(revealed)
+        let target = NSRect(origin: origin, size: size)
+        guard panel.frame != target else { return }
+        guard animated else {
+            panel.setFrame(target, display: true)
+            return
+        }
+        animating = true
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = revealed ? 0.22 : 0.18
+            ctx.timingFunction = CAMediaTimingFunction(name: revealed ? .easeOut : .easeIn)
+            panel.animator().setFrame(target, display: true)
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated { self?.animating = false }
+        })
+    }
+}
