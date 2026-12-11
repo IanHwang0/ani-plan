@@ -10,6 +10,8 @@ final class WidgetStore: ObservableObject {
     @Published private(set) var weekly: [DailyItem] = []
     @Published private(set) var current = 0
     @Published private(set) var best = 0
+    /// Saved rest days: a missed day uses one instead of breaking the streak.
+    @Published private(set) var restDays = 0
     @Published private(set) var day: Day?
     @Published private(set) var error: String?
     /// How close today is to ending with open items. Updated every tick.
@@ -163,6 +165,7 @@ final class WidgetStore: ObservableObject {
             best = result.best
             day = result.day
             recent = Streak.recent(history: history, today: result.day)
+            restDays = Streak.restDays(history: history, today: result.day)
             error = nil
             updateRisk()
         } catch {

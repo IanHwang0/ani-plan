@@ -37,12 +37,32 @@ public enum PetAction: String, CaseIterable, Sendable {
     case stretch
     /// Everything is done: only its head and paws show over the planner's bottom edge.
     case done
+    /// A short happy jump right after an item is checked off.
+    case cheer
 
     /// Hanging happens on the planner's top edge; everything else on its bottom edge.
     public var onTopEdge: Bool { self == .hang }
 
     /// Actions that hold still for a while before the next one is chosen.
     public var isStill: Bool { self == .idle || self == .groom || self == .stretch || self == .hang }
+}
+
+/// How big a reaction a change in the checklist deserves.
+public enum Cheer: Equatable, Sendable {
+    /// One or more items were checked off.
+    case item
+    /// The last open item was checked off: everything is done.
+    case all
+
+    /// Seconds the cheer plays.
+    public var duration: Double { self == .all ? 2.5 : 1.0 }
+
+    /// Compares two checklist snapshots (done count, total). Unchecking, adding or
+    /// removing items, the first load and the daily reset never cheer.
+    public static func between(before: (done: Int, total: Int)?, after: (done: Int, total: Int)) -> Cheer? {
+        guard let before, after.total == before.total, after.done > before.done else { return nil }
+        return after.done == after.total ? .all : .item
+    }
 }
 
 /// What the pet is doing right now and where, along the planner's bottom edge (or top edge while hanging).
@@ -166,6 +186,11 @@ public struct PhotoMotion: Equatable, Sendable {
             m.rotation = odd ? 6 : 0
         case .sleep:
             m.scaleY = odd ? 0.95 : 0.92
+        case .cheer:
+            let f = frame % 4
+            m.offsetY = [0, -8, -12, -3][f]
+            m.scaleY = [0.9, 1.06, 1.04, 0.94][f]
+            m.scaleX = 2 - m.scaleY
         }
         return m
     }

@@ -7,7 +7,8 @@ struct PhotoMotionTests {
         for action in PetAction.allCases {
             for frame in 0..<8 {
                 let m = PhotoMotion.of(action, frame: frame)
-                #expect(abs(m.offsetY) <= 4)
+                // Only the cheer jumps higher, and only upward.
+                #expect(action == .cheer ? (m.offsetY <= 0 && m.offsetY >= -12) : abs(m.offsetY) <= 4)
                 #expect(abs(m.rotation) <= 10)
                 #expect(m.scaleX > 0.8 && m.scaleX < 1.2)
                 #expect(m.scaleY > 0.8 && m.scaleY < 1.2)

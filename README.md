@@ -13,6 +13,7 @@ A day counts toward your streak only if **every** daily item is checked. Check a
 
 - **Peeks from the right edge:** When the planner is hidden, your cat or dog peeks in from the right edge of the screen. Click the pet (or push the pointer against the edge) to open the planner.
 - **Lives inside the open planner:** While the planner is open, the pet picks something at random: walking along the bottom edge, hanging from the top edge, grooming a paw, stretching, or just sitting. Clicks pass through it to the planner.
+- **Cheers when you check something off:** Check an item (in the widget or in `GOALS.md`) and the pet jumps with a heart. Check the last one and it gets a bigger burst of hearts and sparkles before it settles down to rest. If the planner is closed, it pops out of the screen edge to jump.
 - **Gets drowsy before the deadline:** In the last hour before the daily reset, if items are still unchecked, the pet gets drowsy with floating `zZz` and nods off.
 - **Rests when you finish:** Once every daily item is checked, the pet walks to the middle and rests its chin on the planner's bottom edge, eyes closed, until the next daily reset. With the planner closed it sleeps at the screen edge.
 
@@ -27,6 +28,8 @@ On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anyt
 - **One click away, or always on screen.** Click the peeking pet (or push the pointer against the right edge) and the panel slides in. Move the pointer off it and it slides away, or press the pin button to keep it open. It floats above normal windows on every Space, and clicking it doesn't steal focus from the app you're working in.
 - **No menu bar icon to lose.** Menu bar apps can disappear behind the notch on a MacBook. This one lives at the screen edge instead.
 - **Your data is a Markdown file.** No account and no database. `GOALS.md` works with git, Obsidian, VS Code, or an AI agent that reads your goals.
+- **Nothing leaves your Mac.** ani-plan makes no network requests: no account, no analytics, no update checks. Your pet photo is cut out on your Mac and never uploaded. It's a few Swift files you can read and build yourself.
+- **Missing a day isn't the end.** Every 7 finished days save a rest day. Miss a day and the rest day is used up instead of your streak.
 
 ## Requirements
 
@@ -118,6 +121,7 @@ You set your own items. Edit the block in any editor, or in the widget use **+**
 
 - **Reset time.** A new day starts at 04:00 by default, so a late night still counts toward the day before. At the reset the widget records whether yesterday was complete, unchecks every item, and moves `date=` to today.
 - **Streak.** This is the number of consecutive complete days. An unfinished *today* doesn't break it; today is added once its last item is checked. A day the widget never saw (for example, the laptop was off) counts as missed.
+- **Rest days.** Every 7 complete days save one rest day (you can hold one at a time; the footer shows 🛌1). A missed day uses it instead of breaking the streak. The missed day itself doesn't add to the count and still shows as missed in the history.
 - **Best.** This is the longest run ever. It never goes down, and it keeps a higher `best:` you typed by hand.
 
 ## Configuration

@@ -143,6 +143,46 @@ struct StreakTests {
         #expect(Streak.longest(history: h) == 2)
     }
 
+    /// Marks `count` days in a row as done, starting at `start`.
+    private func run(_ start: String, _ count: Int) -> [Day: Bool] {
+        var h: [Day: Bool] = [:]
+        for i in 0..<count { h[day(start).adding(days: i)] = true }
+        return h
+    }
+
+    @Test func sevenDaysEarnARestDay() {
+        // Dec 1-7 done, Dec 8 missed, Dec 9-10 done.
+        var h = run("2026-12-01", 7)
+        h[day("2026-12-08")] = false
+        h.merge(run("2026-12-09", 2)) { $1 }
+        #expect(Streak.current(history: h, today: day("2026-12-10")) == 9)
+        #expect(Streak.longest(history: h) == 9)
+        #expect(Streak.restDays(history: h, today: day("2026-12-10")) == 0)
+    }
+
+    @Test func restDaysDoNotPileUp() {
+        // 14 days done saves only one rest day, so two missed days in a row still break it.
+        var h = run("2026-12-01", 14)
+        #expect(Streak.restDays(history: h, today: day("2026-12-14")) == 1)
+        h[day("2026-12-15")] = false
+        h[day("2026-12-16")] = false
+        h[day("2026-12-17")] = true
+        #expect(Streak.current(history: h, today: day("2026-12-17")) == 1)
+        #expect(Streak.longest(history: h) == 14)
+    }
+
+    @Test func sixDaysEarnNothing() {
+        var h = run("2026-12-01", 6)
+        h[day("2026-12-08")] = true
+        #expect(Streak.current(history: h, today: day("2026-12-08")) == 1)
+    }
+
+    @Test func yesterdayMissedUsesRestDayWhileTodayIsOpen() {
+        var h = run("2026-12-01", 7)
+        h[day("2026-12-09")] = false
+        #expect(Streak.current(history: h, today: day("2026-12-09")) == 7)
+    }
+
     @Test func partialCompletionDoesNotCount() throws {
         var text = sample.replacingOccurrences(of: "date=2026-12-10", with: "date=2026-12-11")
         text = text.replacingOccurrences(of: "- [ ] 자기관리", with: "- [x] 자기관리")

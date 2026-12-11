@@ -9,6 +9,8 @@ final class PetState: ObservableObject {
     @Published var pose = PetPose(action: .peek, position: 1)
     @Published var frame = 0
     @Published var mood: PetMood = .awake
+    /// The reaction playing right now, if any.
+    @Published var cheer: Cheer?
 }
 
 /// Sprite strips loaded from the app bundle: Resources/Sprites/<kind>/<action>.png,
@@ -66,6 +68,9 @@ struct PetView: View {
             if state.pose.action == .drowsy || state.pose.action == .sleep {
                 zzz.offset(x: PetController.spriteSide - 16, y: -PetController.spriteSide + 14)
             }
+            if state.pose.action == .cheer, let cheer = state.cheer {
+                hearts(big: cheer == .all)
+            }
         }
         .frame(width: PetController.windowSize.width, height: PetController.windowSize.height,
                alignment: .bottomLeading)
@@ -115,6 +120,22 @@ struct PetView: View {
         }
     }
 
+    /// Hearts (and sparkles when everything is done) rising above the pet.
+    private func hearts(big: Bool) -> some View {
+        let t = CGFloat(state.frame % 8)
+        let symbols = big ? ["❤️", "✨", "💖", "✨"] : ["❤️"]
+        return ZStack {
+            ForEach(symbols.indices, id: \.self) { i in
+                let rise = (t + CGFloat(i * 2)).truncatingRemainder(dividingBy: 8)
+                Text(symbols[i])
+                    .font(.system(size: big ? 13 : 12))
+                    .offset(x: CGFloat([0, -16, 14, -4][i % 4]), y: -rise * 2.5)
+                    .opacity(1 - Double(rise) / 9)
+            }
+        }
+        .offset(x: PetController.spriteSide / 2 - 8, y: -PetController.spriteSide - 4)
+    }
+
     /// "z Z Z" floating up; it never settles while the pet is drowsy.
     private var zzz: some View {
         let phase = state.frame % 8
@@ -138,7 +159,7 @@ struct PetView: View {
 final class PetController {
     static let kindKey = "petKind"
     static let spriteSide: CGFloat = 64
-    static let windowSize = CGSize(width: 84, height: 72)
+    static let windowSize = CGSize(width: 84, height: 96)
     /// How much of the pet shows past the right edge while the planner is hidden.
     static let peekWidth: CGFloat = 40
     /// How far the paws reach above the planner's top edge while hanging.
@@ -158,6 +179,10 @@ final class PetController {
     private var behaviorUntil = Date.distantPast
     private var timer: Timer?
     private var tickCount = 0
+    private var cheerUntil = Date.distantPast
+    /// Done and total counts at the last tick, daily and weekly; nil before the first load.
+    private var lastDaily: (done: Int, total: Int)?
+    private var lastWeekly: (done: Int, total: Int)?
 
     init(planner: NSWindow, panelState: PanelState, store: WidgetStore, edge: EdgePanelController,
          forcedMood: PetMood?) {
@@ -197,13 +222,34 @@ final class PetController {
         forcedMood ?? PetMood.from(risk: store.risk, itemCount: store.items.count)
     }
 
+    /// Starts a cheer when items were just checked off, in the widget or in GOALS.md.
+    private func watchChecklist(now: Date) {
+        let daily = (done: store.items.filter(\.done).count, total: store.items.count)
+        let weekly = (done: store.weekly.filter(\.done).count, total: store.weekly.count)
+        // Before the first load there is nothing to compare against.
+        let loaded = store.day != nil
+        let cheer = loaded ? (Cheer.between(before: lastDaily, after: daily)
+            ?? Cheer.between(before: lastWeekly, after: weekly).map { _ in Cheer.item }) : nil
+        if loaded { lastDaily = daily; lastWeekly = weekly }
+        if let cheer, forcedMood == nil {
+            state.cheer = cheer
+            cheerUntil = now.addingTimeInterval(cheer.duration)
+            state.frame = 0
+        }
+    }
+
     private func tick() {
         tickCount += 1
+        let now = Date()
+        watchChecklist(now: now)
         let mood = self.mood
         if state.mood != mood { state.mood = mood }
         var pose = state.pose
-        if panelState.revealed {
-            let now = Date()
+        if now < cheerUntil {
+            target = nil
+            pose = PetPose(action: .cheer, position: panelState.revealed ? pose.position : 1,
+                           facingRight: panelState.revealed && pose.facingRight)
+        } else if panelState.revealed {
             let ended = now >= behaviorUntil
             let wasWalking = pose.action == .walk
             (pose, target) = brain.step(pose: pose, target: target, mood: mood, dt: 1.0 / 8.0,
@@ -217,6 +263,7 @@ final class PetController {
             pose = brain.edgePose(mood: mood)
             pose.facingRight = false
         }
+        if pose.action != .cheer, state.cheer != nil { state.cheer = nil }
         if pose != state.pose { state.pose = pose }
         // Sleeping animates slowly; everything else at 8 fps.
         let slow = pose.action == .sleep || pose.action == .drowsy || pose.action == .done
@@ -242,8 +289,10 @@ final class PetController {
                 origin = CGPoint(x: x, y: p.minY + Self.floorInset)
             }
         } else {
-            // Peeking from the right edge, level with the middle of the planner.
-            origin = CGPoint(x: screen.frame.maxX - Self.peekWidth, y: p.midY - size.height / 2)
+            // Peeking from the right edge, level with the middle of the planner. A cheer
+            // pops the whole pet out so the jump is visible.
+            let shown = state.pose.action == .cheer ? Self.spriteSide + 8 : Self.peekWidth
+            origin = CGPoint(x: screen.frame.maxX - shown, y: p.midY - 36)
         }
         var target = NSRect(origin: origin, size: size)
         if animated {

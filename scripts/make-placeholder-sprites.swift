@@ -721,6 +721,132 @@ func catStretchFrames() -> [Grid] {
     return [standing, midBow, deepBow, midBow]
 }
 
+func catCheerFrames() -> [Grid] {
+    // 4 frames (8 fps, loops twice):
+    // 1. Crouch (2px lower than idle, feet on y=31, eyes open)
+    // 2. Jump up (4px higher than idle, both front paws raised up, happy ^ ^ eyes, open smile)
+    // 3. Top of jump (6px higher than idle, paws up high, tail up high, happy ^ ^ eyes, open smile)
+    // 4. Landing (like frame 1 with happy ^ ^ eyes, feet on y=31)
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "........KK..........KK..........", // 9
+        ".......KOPK........KPOK.........", // 10
+        "......KOOPPK......KPPOOK........", // 11
+        "......KOOOPOKKKKKKOPOOOK........", // 12
+        ".....KOOOOOOOOOOOOOOOOOOK.......", // 13
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 14
+        "....KOOOOOWKOOOOOOOWKOOOOK......", // 15
+        "...KOOOOOOKKOOOOOOOKKOOOOOK.....", // 16
+        "...KOOOOOOKKOOOOOOOKKOOOOOK.....", // 17
+        "...KOOBBOOOOCPKCOOOOBBOOOOK.....", // 18
+        "....KOOOOOOCCCCCOOOOOOOOOK......", // 19
+        ".....KDOOOOCCCCCOOOOOOODK.......", // 20
+        "......KKDDOOOOOOOOOOODKK........", // 21
+        ".....KOOOOCCCCCCCCCCCOOOK.......", // 22
+        "....KOOOOOCCCCCCCCCCCOOOOK..KKK.", // 23
+        "....KOOOOOCCCCCCCCCCCOOOOK.KOOOK", // 24
+        "....KOOOOOCCCCCCCCCCCOOOOKKOOOOK", // 25
+        "....KDOOOOCCCCCCCCCCCOODKKKDOOK.", // 26
+        "....KDOOOOCCCCCCCCCCCOODKKDOOK..", // 27
+        ".....KDDKCCKCCCCCCKCCKDDKKOOK...", // 28
+        ".....KCCKCCKCCCCCCKCCKCCKOOK....", // 29
+        ".....KCCKCCKCCCCCCKCCKCCKK......", // 30
+        "......KK.KK.KKKKKK.KK.KK........", // 31
+    ], name: "cat_cheer_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "........KK..........KK..........", // 3
+        ".......KOPK........KPOK.........", // 4
+        "......KOOPPK......KPPOOK........", // 5
+        "......KOOOPOKKKKKKOPOOOK........", // 6
+        ".....KOOOOOOOOOOOOOOOOOOK.......", // 7
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 8
+        ".KK.KOOOOOKKOOOOOOKKOOOOOK.KK...", // 9
+        "KCCKOOOOOKOOKOOOOKOOKOOOOOKCCK..", // 10
+        "KCCKOOOOOOOOOOOOOOOOOOOOOOKCCK..", // 11
+        "KCCKOOBBOOOOKKKKOOOOBBOOOOKCCK..", // 12
+        ".KCCKOOOOOOOKPPKOOOOOOOOOKCCK...", // 13
+        "..KCOKDOOOOOOKKOOOOOOOODKOCK....", // 14
+        "...KOOKKDDOOOOOOOOOODDKKOOK.....", // 15
+        "....KOOOOOCCCCCCCCCCOOOOOK......", // 16
+        ".....KOOOOCCCCCCCCCCOOOOK..KKK..", // 17
+        "......KOOOCCCCCCCCCCOOOK..KOOOK.", // 18
+        "......KOOOCCCCCCCCCCOOOK.KOOOOK.", // 19
+        "......KOOOCCCCCCCCCCOOOK.KDOOOK.", // 20
+        "......KDOOCCCCCCCCCCOODKKDOOK...", // 21
+        "......KDOOCCCCCCCCCCOODKDOOK....", // 22
+        ".......KDDKCCCCCCCCKDDKKOOK.....", // 23
+        ".......KCCK.KKKKKK.KCCKOOK......", // 24
+        ".......KCCK........KCCKK........", // 25
+        ".......KCCK........KCCK.........", // 26
+        "........KK..........KK..........", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "cat_cheer_2")
+
+    let f3 = parseGrid([
+        "................................", // 0
+        "........KK..........KK..........", // 1
+        ".......KOPK........KPOK.........", // 2
+        "......KOOPPK......KPPOOK........", // 3
+        "......KOOOPOKKKKKKOPOOOK........", // 4
+        ".KK..KOOOOOOOOOOOOOOOOOOK..KK...", // 5
+        "KCCKKOOOOOOOOOOOOOOOOOOOOKKCCK..", // 6
+        "KCCKKOOOOOKKOOOOOOKKOOOOOKKCCK..", // 7
+        "KCCKOOOOOKOOKOOOOKOOKOOOOOKCCK..", // 8
+        "KCCKOOOOOOOOOOOOOOOOOOOOOOKCCK..", // 9
+        "KCOKOOBBOOOOKKKKOOOOBBOOOOKOCK..", // 10
+        ".KCOKOOOOOOOKPPKOOOOOOOOOKOCK...", // 11
+        "..KOOKDOOOOOOKKOOOOOOOODKOOK.KKK", // 12
+        "...KOOKKDDOOOOOOOOOODDKKOOK.KOOK", // 13
+        "....KOOOOOCCCCCCCCCCOOOOOK.KOOOK", // 14
+        ".....KOOOOCCCCCCCCCCOOOOK..KOOOK", // 15
+        "......KOOOCCCCCCCCCCOOOK..KDOOOK", // 16
+        "......KOOOCCCCCCCCCCOOOK..KDOOK.", // 17
+        "......KOOOCCCCCCCCCCOOOK.KDOOK..", // 18
+        "......KDOOCCCCCCCCCCOODKKDOOK...", // 19
+        "......KDOOCCCCCCCCCCOODKDOOK....", // 20
+        ".......KDDKCCCCCCCCKDDKKOOK.....", // 21
+        ".......KCCK.KKKKKK.KCCKOOK......", // 22
+        ".......KCCK........KCCKK........", // 23
+        "........KCCK......KCCK..........", // 24
+        ".........KK........KK...........", // 25
+        "................................", // 26
+        "................................", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "cat_cheer_3")
+
+    var f4 = f1
+    stamp(&f4, x: 9, y: 15, [
+        "OKKO",
+        "KOOK",
+        "OOOO",
+    ])
+    stamp(&f4, x: 17, y: 15, [
+        "OKKO",
+        "KOOK",
+        "OOOO",
+    ])
+
+    return [f1, f2, f3, f4]
+}
+
 // ============================================================================
 // CREAM/WHITE SHIBA DOG SPRITES (Chibi, rounded shiba ears, #2B2B2B outline)
 // ============================================================================
@@ -1291,6 +1417,132 @@ func dogStretchFrames() -> [Grid] {
     return [standing, midBow, deepBow, midBow]
 }
 
+func dogCheerFrames() -> [Grid] {
+    // 4 frames (8 fps, loops twice):
+    // 1. Crouch (2px lower than idle, feet on y=31, eyes open)
+    // 2. Jump up (4px higher than idle, both front paws raised up, happy ^ ^ eyes, open smile)
+    // 3. Top of jump (6px higher than idle, paws up high, tail up high, happy ^ ^ eyes, open smile)
+    // 4. Landing (like frame 1 with happy ^ ^ eyes, feet on y=31)
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        ".......KKK..........KKK.........", // 8
+        "......KDDDK........KDDDK........", // 9
+        ".....KDOPODK......KDOPODK.......", // 10
+        ".....KDOOOODKKKKKKDOOOODK.......", // 11
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 12
+        "....KOOOOOCCOOOOOOCCOOOOOK......", // 13
+        "...KOOOOOOOOOOOOOOOOOOOOOOK.....", // 14
+        "...KOOOOOWKOOOOOOOOOWKOOOOK.....", // 15
+        "...KOOOOOKKOOOOOOOOOKKOOOOK.....", // 16
+        "...KOOCCCKKCCCCCCCCCKKCCOOK.....", // 17
+        "...KCBCCCCCCCKKCCCCCCCCBCK......", // 18
+        "....KCCCCCCCCCKCCCCCCCCCK.......", // 19
+        ".....KCCCCCCCCCCCCCCCCCK........", // 20
+        "......KKCCCCCCCCCCCCCKK.........", // 21
+        "......KOOOCCCCCCCCCOOOK.........", // 22
+        ".....KOOOOCCCCCCCCCOOOOK...KK...", // 23
+        ".....KOOOOCCCCCCCCCOOOOK..KCCK..", // 24
+        ".....KOOOOCCCCCCCCCOOOOK.KCOOK..", // 25
+        ".....KOOOOCCCCCCCCCOOOOK.KOOOK..", // 26
+        ".....KOOOKCCCCCCCCKOOOOK.KDOOK..", // 27
+        ".....KOOOKCCKCCKCCKOOOOKKOOK....", // 28
+        ".....KCCCKCCKCCKCCKCCCCKOOK.....", // 29
+        ".....KCCCKCCKCCKCCKCCCCKK.......", // 30
+        "......KKK.KK.KK.KK.KKKK.........", // 31
+    ], name: "dog_cheer_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        ".......KKK..........KKK.........", // 2
+        "......KDDDK........KDDDK........", // 3
+        ".....KDOPODK......KDOPODK.......", // 4
+        ".....KDOOOODKKKKKKDOOOODK.......", // 5
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 6
+        "....KOOOOOCCOOOOOOCCOOOOOK......", // 7
+        "...KOOOOOOOOOOOOOOOOOOOOOOK.....", // 8
+        ".KKKOOOOOOKKOOOOOOKKOOOOOOKKK...", // 9
+        "KCCKOOOOOKOOKOOOOKOOKOOOOOKCCK..", // 10
+        "KCCKOOCCCCCCCCCCCCCCCCCCOOKCCK..", // 11
+        "KOOKCBCCCCCCCKKKKCCCCCCCBCKOOK..", // 12
+        ".KOOKCCCCCCCCKPPKCCCCCCCCKOOK...", // 13
+        "..KOOKCCCCCCCCKKCCCCCCCCKOOK....", // 14
+        "...KOOKKCCCCCCCCCCCCCCKKOOK.....", // 15
+        "....KOOOOOCCCCCCCCCCOOOOOK......", // 16
+        ".....KOOOOCCCCCCCCCCOOOOK...KK..", // 17
+        "......KOOOCCCCCCCCCCOOOK...KCCK.", // 18
+        "......KOOOCCCCCCCCCCOOOK..KCOOK.", // 19
+        "......KOOOCCCCCCCCCCOOOK..KOOOK.", // 20
+        "......KOOOCCCCCCCCCCOOOK..KDOOK.", // 21
+        "......KOOOCCCCCCCCCCOOOK.KOOK...", // 22
+        ".......KOOOKKKKKKKKOOOKKOOK.....", // 23
+        ".......KOOOK......KOOOKKOOK.....", // 24
+        ".......KCCCK......KCCCKOOK......", // 25
+        "........KCCK......KCCKK.........", // 26
+        ".........KK........KK...........", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_cheer_2")
+
+    let f3 = parseGrid([
+        ".......KKK..........KKK.........", // 0
+        "......KDDDK........KDDDK........", // 1
+        ".....KDOPODK......KDOPODK.......", // 2
+        ".....KDOOOODKKKKKKDOOOODK.......", // 3
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 4
+        ".KK.KOOOOOCCOOOOOOCCOOOOOK.KK...", // 5
+        "KCCKKOOOOOOOOOOOOOOOOOOOOKKCCK..", // 6
+        "KCCKKOOOOOKKOOOOOOKKOOOOOKKCCK..", // 7
+        "KOOKOOOOOKOOKOOOOKOOKOOOOOKOOK..", // 8
+        "KOOKOOCCCCCCCCCCCCCCCCCCOOKOOK..", // 9
+        "KOOKCBCCCCCCCKKKKCCCCCCCBCKOOK..", // 10
+        ".KOOKCCCCCCCCKPPKCCCCCCCCKOOK...", // 11
+        "..KOOKCCCCCCCCKKCCCCCCCCKOOK.KK.", // 12
+        "...KOOKKCCCCCCCCCCCCCCKKOOK.KCCK", // 13
+        "....KOOOOOCCCCCCCCCCOOOOOK.KCOOK", // 14
+        ".....KOOOOCCCCCCCCCCOOOOK..KOOOK", // 15
+        "......KOOOCCCCCCCCCCOOOK..KDOOK.", // 16
+        "......KOOOCCCCCCCCCCOOOK.KDOOK..", // 17
+        "......KOOOCCCCCCCCCCOOOK.KOOK...", // 18
+        "......KOOOCCCCCCCCCCOOOKKOOK....", // 19
+        "......KOOOCCCCCCCCCCOOOKKOOK....", // 20
+        ".......KOOOKKKKKKKKOOOKKOOK.....", // 21
+        ".......KOOOK......KOOOK.KK......", // 22
+        ".......KCCCK......KCCCK.........", // 23
+        "........KCCK......KCCK..........", // 24
+        ".........KK........KK...........", // 25
+        "................................", // 26
+        "................................", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_cheer_3")
+
+    var f4 = f1
+    stamp(&f4, x: 9, y: 15, [
+        "OKKO",
+        "KOOK",
+        "CCCC",
+    ])
+    stamp(&f4, x: 17, y: 15, [
+        "OKKO",
+        "KOOK",
+        "CCCC",
+    ])
+
+    return [f1, f2, f3, f4]
+}
+
 // ============================================================================
 // MAIN
 // ============================================================================
@@ -1308,6 +1560,7 @@ let specs: [(pet: String, action: String, frames: [Grid], palette: [Character: R
     ("cat", "done",    catDoneFrames(),    catPalette),
     ("cat", "groom",   catGroomFrames(),   catPalette),
     ("cat", "stretch", catStretchFrames(), catPalette),
+    ("cat", "cheer",   catCheerFrames(),   catPalette),
     ("dog", "peek",    dogPeekFrames(),    dogPalette),
     ("dog", "walk",    dogWalkFrames(),    dogPalette),
     ("dog", "idle",    dogIdleFrames(),    dogPalette),
@@ -1317,6 +1570,7 @@ let specs: [(pet: String, action: String, frames: [Grid], palette: [Character: R
     ("dog", "done",    dogDoneFrames(),    dogPalette),
     ("dog", "groom",   dogGroomFrames(),   dogPalette),
     ("dog", "stretch", dogStretchFrames(), dogPalette),
+    ("dog", "cheer",   dogCheerFrames(),   dogPalette),
 ]
 
 for spec in specs {

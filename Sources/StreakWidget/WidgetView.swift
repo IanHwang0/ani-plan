@@ -163,9 +163,12 @@ struct WidgetView: View {
             VStack(alignment: .trailing, spacing: 1) {
                 Text("🔥 \(store.current)")
                     .font(.title3.weight(.semibold).monospacedDigit())
-                Text("best \(store.best)")
+                Text("best \(store.best)" + (store.restDays > 0 ? " · 🛌\(store.restDays)" : ""))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .help(store.restDays > 0
+                          ? "Rest day saved: miss one day and your streak stays"
+                          : "Finish 7 days to save a rest day")
             }
             .help("Days in a row with every item done")
         }

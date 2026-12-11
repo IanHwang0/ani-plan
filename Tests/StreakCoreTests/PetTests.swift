@@ -95,4 +95,17 @@ import Testing
             }
         }
     }
+
+    @Test func cheersOnlyWhenSomethingGetsChecked() {
+        #expect(Cheer.between(before: (1, 3), after: (2, 3)) == .item)
+        #expect(Cheer.between(before: (2, 3), after: (3, 3)) == .all)
+        #expect(Cheer.between(before: (0, 3), after: (3, 3)) == .all)
+        // First load, unchecking, the daily reset and adding or removing items stay quiet.
+        #expect(Cheer.between(before: nil, after: (3, 3)) == nil)
+        #expect(Cheer.between(before: (2, 3), after: (1, 3)) == nil)
+        #expect(Cheer.between(before: (3, 3), after: (0, 3)) == nil)
+        #expect(Cheer.between(before: (1, 3), after: (2, 4)) == nil)
+        #expect(Cheer.between(before: (2, 3), after: (2, 2)) == nil)
+        #expect(Cheer.all.duration > Cheer.item.duration)
+    }
 }
