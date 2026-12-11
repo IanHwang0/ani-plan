@@ -48,6 +48,9 @@ swift run StreakWidget
   for a day you finished but didn't check off before the reset. Only yesterday can be changed.
 - **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours
   the border turns orange, within 1 hour red. It's gone once everything is checked.
+- **Month history:** the calendar button opens a month view (green = all done, red = missed, ring = today)
+  with the month's completion rate. Use the arrows for earlier months. **Export CSV…** saves every recorded
+  day as `date,status` (done or missed). `--show-history` opens this window at launch.
 - **Evening reminder:** at 20:00, if items are still open, a notification lists them (once a day). Allow
   notifications for StreakWidget the first time. Change the time with `"reminder": "21:30"` in config.json,
   or turn it off with `"reminder": "off"`.

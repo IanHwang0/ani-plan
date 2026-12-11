@@ -22,6 +22,7 @@ final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PinnedPanel!
     private var store: WidgetStore!
+    private var historyWindow: HistoryWindow?
     private var edge: EdgePanelController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -44,7 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.title = "StreakWidget"
 
         let panelState = PanelState()
-        let hosting = FirstClickHostingView(rootView: WidgetView(store: store, panel: panelState))
+        let history = HistoryWindow(store: store)
+        historyWindow = history
+        let hosting = FirstClickHostingView(rootView: WidgetView(store: store, panel: panelState,
+                                                                 showHistory: { history.show() }))
         hosting.sizingOptions = []
         panel.contentView = Self.glassContainer(around: hosting, cornerRadius: 18)
         if ProcessInfo.processInfo.environment["STREAK_DEBUG"] != nil {
@@ -59,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.start()
         edge = EdgePanelController(panel: panel, state: panelState)
         edge.start()
+        if options.showHistory { history.show() }
     }
 
     /// Wraps the SwiftUI content in a see-through backdrop that blurs whatever is behind
@@ -104,9 +109,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct LaunchOptions {
     var goalsPath: String?
     var stateDirectory: URL?
+    var showHistory = false
 
     /// `--goals <path>` overrides the GOALS.md path from config.json.
     /// `--state-dir <dir>` keeps config and history somewhere else (handy for trying it out).
+    /// `--show-history` opens the month history window at launch.
     static func parse(_ args: [String]) -> LaunchOptions {
         var o = LaunchOptions()
         var i = 1
@@ -118,6 +125,8 @@ struct LaunchOptions {
             case "--state-dir" where i + 1 < args.count:
                 o.stateDirectory = URL(fileURLWithPath: NSString(string: args[i + 1]).expandingTildeInPath)
                 i += 1
+            case "--show-history":
+                o.showHistory = true
             default:
                 break
             }

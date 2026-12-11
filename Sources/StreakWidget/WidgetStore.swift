@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import UniformTypeIdentifiers
 import StreakCore
 
 @MainActor
@@ -18,7 +19,7 @@ final class WidgetStore: ObservableObject {
     private let state: StateStore
     private var config: WidgetConfig
     private let reminder: ReminderNotifier
-    private var history: [Day: Bool]
+    @Published private(set) var history: [Day: Bool]
     private let file: GoalsFile
     private var lastSeenModification: Date?
     private var lastDay: Day?
@@ -116,6 +117,22 @@ final class WidgetStore: ObservableObject {
             return
         }
         refresh()
+    }
+
+    /// Asks where to save, then writes every recorded day as CSV.
+    func exportCSV() {
+        let panel = NSSavePanel()
+        panel.title = "Export streak history"
+        panel.nameFieldStringValue = "streak-history-\(day.map(\.description) ?? "export").csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try HistoryCSV.make(history: history).write(to: url, atomically: true, encoding: .utf8)
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } catch {
+            self.error = "Export failed: \(error.localizedDescription)"
+        }
     }
 
     func openGoals() {

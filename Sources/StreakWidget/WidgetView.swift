@@ -4,6 +4,7 @@ import SwiftUI
 struct WidgetView: View {
     @ObservedObject var store: WidgetStore
     @ObservedObject var panel: PanelState
+    var showHistory: () -> Void = {}
     @State private var newItem = ""
     @State private var adding = false
     @FocusState private var fieldFocused: Bool
@@ -197,6 +198,8 @@ struct WidgetView: View {
             Spacer()
             Button { adding.toggle() } label: { Image(systemName: "plus") }
                 .help("Add a daily item")
+            Button(action: showHistory) { Image(systemName: "calendar") }
+                .help("Month history and CSV export")
             Button { store.openGoals() } label: { Image(systemName: "doc.text") }
                 .help("Open \(store.goalsPath)")
             Button { NSApp.terminate(nil) } label: { Image(systemName: "xmark") }
