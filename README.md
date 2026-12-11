@@ -35,7 +35,7 @@ On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anyt
 
 1. Download `AniPlan-<version>.zip` from [Releases](https://github.com/IanHwang0/ani-plan/releases) and unzip it.
 2. Move `AniPlan.app` to Applications.
-3. The app isn't notarized by Apple, so the first launch is blocked. Open it once, then go to System Settings -> Privacy & Security and click **Open Anyway**. (Or run `xattr -dr com.apple.quarantine /Applications/AniPlan.app`.)
+3. The app isn't notarized by Apple, so macOS blocks the first launch. Depending on your macOS version you may see a warning, or the app may just quit without a word. Either way, open System Settings -> Privacy & Security, scroll down to Security, click **Open Anyway** next to "AniPlan was blocked", and confirm with your password or Touch ID. (Or run `xattr -dr com.apple.quarantine /Applications/AniPlan.app`.)
 
 It runs from the menu bar (no Dock icon) and has no network access. To build it yourself instead, see below.
 
