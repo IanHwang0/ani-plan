@@ -11,6 +11,8 @@ final class PetState: ObservableObject {
     @Published var mood: PetMood = .awake
     /// The reaction playing right now, if any.
     @Published var cheer: Cheer?
+    /// A few words over the pet's head while it cheers ("2/3", "All done! 🔥 5").
+    @Published var bubble: String?
 }
 
 /// Sprite strips loaded from the app bundle: Resources/Sprites/<kind>/<action>.png,
@@ -107,6 +109,18 @@ struct PetView: View {
             }
             if state.pose.action == .cheer, let cheer = state.cheer {
                 hearts(big: cheer == .all)
+            }
+            if let bubble = state.bubble {
+                Text(bubble)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(.black.opacity(0.8))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(.white))
+                    .overlay(Capsule().stroke(.black.opacity(0.7), lineWidth: 1))
+                    .fixedSize()
+                    .frame(width: PetController.windowSize.width)
+                    .offset(y: -PetController.spriteSide + 2)
             }
         }
         .frame(width: PetController.windowSize.width, height: PetController.windowSize.height,
@@ -223,6 +237,10 @@ final class PetController {
     private var clock = FrameClock()
     private var lastTick: Date?
     private var cheerUntil = Date.distantPast
+    /// When the current cheer began and where the pet stood, for the zoomies.
+    private var cheerStart = (time: Date.distantPast, position: 0.5)
+    /// No pouncing at the pointer again before this time.
+    private var pointerCooldown = Date.distantPast
     /// A short in-between animation (turning around, jumping up) and what follows it.
     private var transition: (pose: PetPose, start: Date, end: Date, next: PetPose, target: Double?)?
     /// A jump up to the top edge or a drop down from it, at a spot along the planner.
@@ -293,7 +311,9 @@ final class PetController {
         if loaded { lastDaily = daily; lastWeekly = weekly }
         if let cheer, forcedMood == nil {
             state.cheer = cheer
+            state.bubble = Cheer.bubble(cheer, done: daily.done, total: daily.total, streak: store.current)
             cheerUntil = now.addingTimeInterval(cheer.duration)
+            cheerStart = (now, state.pose.position)
             transition = nil
             leap = nil
             clock.reset()
@@ -315,8 +335,14 @@ final class PetController {
         if now < cheerUntil {
             target = nil
             transition = nil
-            pose = PetPose(action: .cheer, position: panelState.revealed ? pose.position : 1,
-                           facingRight: panelState.revealed && pose.facingRight)
+            let elapsed = now.timeIntervalSince(cheerStart.time)
+            if state.cheer == .all, panelState.revealed, elapsed < Cheer.zoomies {
+                // The zoomies: dash back and forth along the bottom edge first.
+                pose = brain.zoomies(from: cheerStart.position, t: elapsed)
+            } else {
+                pose = PetPose(action: .cheer, position: panelState.revealed ? pose.position : 1,
+                               facingRight: panelState.revealed && pose.facingRight)
+            }
         } else if panelState.revealed {
             if let t = transition {
                 if now < t.end {
@@ -333,9 +359,14 @@ final class PetController {
                 var next: PetPose
                 (next, target) = brain.step(pose: pose, target: target, mood: mood, dt: dt,
                                             roll: Double.random(in: 0..<1), behaviorEnded: ended)
-                if next.action.isStill, wasWalking || ended {
-                    let hold: ClosedRange<Double> = next.action == .hang ? 3...6 : 2...5
-                    behaviorUntil = now.addingTimeInterval(Double.random(in: hold))
+                if now >= pointerCooldown,
+                   let pounce = brain.reactToPointer(pose: next, offset: pointerOffset(), mood: mood) {
+                    next = pounce
+                    behaviorUntil = .distantPast
+                    pointerCooldown = now.addingTimeInterval(8)
+                }
+                if next.action.isStill, wasWalking || ended || next.action != pose.action {
+                    behaviorUntil = now.addingTimeInterval(Double.random(in: next.action.holdRange))
                 }
                 next = beginTransition(from: pose, to: next, now: now)
                 pose = next
@@ -347,7 +378,10 @@ final class PetController {
             pose = brain.edgePose(mood: mood)
             pose.facingRight = false
         }
-        if pose.action != .cheer, state.cheer != nil { state.cheer = nil }
+        if now >= cheerUntil, state.cheer != nil || state.bubble != nil {
+            state.cheer = nil
+            state.bubble = nil
+        }
         if pose.action != old.action { clock.reset(); state.frame = 0 }
         let moved = (pose.position - old.position) * span
         if pose != state.pose { state.pose = pose }
@@ -360,6 +394,19 @@ final class PetController {
             state.frame = clock.frame
         }
         place(animated: true, dt: dt, now: now)
+    }
+
+    /// How far right (positive) or left of the pet's middle the pointer is, when it rests
+    /// close to the pet; nil when it is farther away.
+    private func pointerOffset() -> Double? {
+        let mouse = NSEvent.mouseLocation
+        let f = window.frame
+        let mid = f.minX + Self.spriteSide / 2
+        let dx = mouse.x - mid
+        guard abs(dx) < 70, abs(dx) > 8, mouse.y > f.minY - 20, mouse.y < f.minY + Self.spriteSide + 20 else {
+            return nil
+        }
+        return Double(dx)
     }
 
     /// Puts a turn before a walk the other way, and a jump before hanging from the top edge.

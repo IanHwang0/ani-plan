@@ -714,8 +714,41 @@ func catJumpFrames() -> [Grid] {
         "................................", // 31
     ], name: "cat_jump_2")
 
-    // Frame 3: exact same ledge-grab position as hang.png frame 1 for seamless handover
-    let f3 = catHangFrames()[0]
+    // Frame 3: preserved original ledge-grab frame so jump.png stays unchanged.
+    let f3 = parseGrid([
+        "........KKK..........KKK........", // 0
+        ".......KCCCK........KCCCK.......", // 1
+        ".......KCCCK........KCCCK.......", // 2
+        ".......KCOKK........KKOCK.......", // 3
+        ".......KOPK..KKKKKK..KPOK.......", // 4
+        "......KOOPPKOOOOOOOOOKPOOK......", // 5
+        "......KOOOOOOOOOOOOOOOOOOK......", // 6
+        ".....KOOOOOOOOOOOOOOOOOOOOK.....", // 7
+        ".....KOOOOOWKOOOOOOWKOOOOOK.....", // 8
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 9
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 10
+        ".....KOOBBOOOOCPKCOOOBBOOOK.....", // 11
+        "......KOOOOOOCCCCCOOOOOOOK......", // 12
+        ".......KKDDOOOOOOOOOOODKK.......", // 13
+        "........KOOCCCCCCCCCCCOOK.......", // 14
+        "........KOOCCCCCCCCCCCOOK.......", // 15
+        "........KOOCCCCCCCCCCCOOK.......", // 16
+        "........KOOCCCCCCCCCCCOOK.......", // 17
+        "........KOOCCCCCCCCCCCOOK.......", // 18
+        "........KDOCCCCCCCCCCCODK.......", // 19
+        "........KDOCCCCCCCCCCCODK.......", // 20
+        ".........KDOOOOOOOOOOODK..KK....", // 21
+        ".........KCCCKKKKKKKCCCK.KOOK...", // 22
+        ".........KCCCK.....KCCCK.KDOK...", // 23
+        ".........KCCCK.....KCCCK.KDOK...", // 24
+        "..........KKK.......KKK.KOOK....", // 25
+        "........................KOOK....", // 26
+        ".........................KK.....", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "cat_jump_3")
     return [f0, f1, f2, f3]
 }
 
@@ -820,10 +853,10 @@ func catHangFrames() -> [Grid] {
         "........KOOCCCCCCCCCCCOOK.......", // 18
         "........KDOCCCCCCCCCCCODK.......", // 19
         "........KDOCCCCCCCCCCCODK.......", // 20
-        ".........KDOOOOOOOOOOODK..KK....", // 21
-        ".........KCCCKKKKKKKCCCK.KOOK...", // 22
-        ".........KCCCK.....KCCCK.KDOK...", // 23
-        ".........KCCCK.....KCCCK.KDOK...", // 24
+        ".........KDOOOOOOOOOOODKKK......", // 21
+        ".........KCCCKKKKKKKCCCKOOK.....", // 22
+        ".........KCCCK.....KCCCKDOK.....", // 23
+        ".........KCCCK.....KCCCKDOOK....", // 24
         "..........KKK.......KKK.KOOK....", // 25
         "........................KOOK....", // 26
         ".........................KK.....", // 27
@@ -833,7 +866,7 @@ func catHangFrames() -> [Grid] {
         "................................", // 31
     ], name: "cat_hang_1")
 
-    // Frame 2: little legs kick/swing slightly right & tail sways
+    // Frame 2: little legs kick/swing slightly right & tail hangs from rump swaying between legs
     var f2 = makeEmptyGrid()
     for y in 0..<21 {
         f2[y] = f1[y]
@@ -841,13 +874,11 @@ func catHangFrames() -> [Grid] {
     stamp(&f2, x: 0, y: 21, [
         ".........KDOOOOOOOOOOODK........", // 21
         "..........KCCCKKKKKKKCCCK.......", // 22
-        "...........KCCCK.....KCCCK......", // 23
-        "...........KCCCK.....KCCCK......", // 24
-        "............KKK...KK..KKK.......", // 25
-        ".................KOOK...........", // 26
-        "................KDOOK...........", // 27
-        "................KOOK............", // 28
-        ".................KK.............", // 29
+        "...........KCCCK.KDK.KCCCK......", // 23
+        "...........KCCCKKDOK.KCCCK......", // 24
+        "............KKK.KOOK..KKK.......", // 25
+        "................KOOK............", // 26
+        ".................KK.............", // 27
     ])
     return [f1, f2]
 }
@@ -1178,6 +1209,635 @@ func catCheerFrames() -> [Grid] {
     ])
 
     return [f1, f2, f3, f4]
+}
+
+func catRunFrames() -> [Grid] {
+    // 6-frame zoomies gallop facing LEFT, 4 legs, ears laid back, streaming tail, bob <= 2px.
+    // F1: gathered hind contact (bob 0) -> F2: hind drive (bob -1) -> F3: extended airborne (bob -2)
+    // -> F4: front strike (bob -1) -> F5: front support (bob 0) -> F6: gathered tuck (bob -1) -> loops to F1.
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        ".......KK.....KK................", // 13
+        ".....KKOPK..KKPOK...............", // 14
+        "....KOOOPPKKKPOOK...............", // 15
+        "...KOOOOOOOOOOOOK...............", // 16
+        "..KOOOOOOOOOOOOOOK..............", // 17
+        "..KOOOWKOOOOOWKOOK..............", // 18
+        "..KOOOKKOOOOOKKOOK..............", // 19
+        "..KOBBCPKOOOBBOOOK..............", // 20
+        "...KOOCCCOOOOOOOOKKKKK..........", // 21
+        "....KKDDDOOOOOOOOOOOOOKK..KKKK..", // 22
+        ".....KOOOOOOOOOOOOOOOOOOKKOOOOK.", // 23
+        ".....KOOCCCCCCCCOOOOOOODKKDOOOK.", // 24
+        ".....KOOCCCCCCCCOOOOOODDKDOOK...", // 25
+        "......KKCCCCCCCCDDDDDDDDKKKK....", // 26
+        ".......KDDKKCCK.KCCKKDDK........", // 27
+        "........KDDKKCCKKCCK.KDDK.......", // 28
+        ".........KK..KCCKKCK..KDDK......", // 29
+        "..............KKKCCK...KDK......", // 30
+        ".................KK.....KK......", // 31
+    ], name: "cat_run_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "......KK.....KK.................", // 12
+        "....KKOPK..KKPOK................", // 13
+        "...KOOOPPKKKPOOK................", // 14
+        "..KOOOOOOOOOOOOK................", // 15
+        ".KOOOOOOOOOOOOOOK...............", // 16
+        ".KOOOWKOOOOOWKOOK...............", // 17
+        ".KOOOKKOOOOOKKOOK...............", // 18
+        ".KOBBCPKOOOBBOOOK...............", // 19
+        "..KOOCCCOOOOOOOOKKKKKKK.........", // 20
+        "...KKDDDOOOOOOOOOOOOOOOKK..KKKK.", // 21
+        "....KOOOOOOOOOOOOOOOOOOOOKKOOOOK", // 22
+        "....KOOCCCCCCCCOOOOOOOOODKKDOOOK", // 23
+        "....KOOCCCCCCCCOOOOOOODDDKDOOK..", // 24
+        ".....KKCCCCCCCCDDDDDDDDDDKKKK...", // 25
+        "....KDDKCCCK.......KDDKCCK......", // 26
+        "...KDDKCCCK.........KDDKCCK.....", // 27
+        "..KDDKCCCK...........KDDKCCK....", // 28
+        "...KK.KCCK............KDDKCCK...", // 29
+        ".......KK..............KDK.KCK..", // 30
+        "........................KK..KK..", // 31
+    ], name: "cat_run_2")
+
+    let f3 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        ".....KK.....KK..................", // 11
+        "...KKOPK..KKPOK.................", // 12
+        "..KOOOPPKKKPOOK.................", // 13
+        ".KOOOOOOOOOOOOK.................", // 14
+        "KOOOOOOOOOOOOOOK................", // 15
+        "KOOOWKOOOOOWKOOK................", // 16
+        "KOOOKKOOOOOKKOOK................", // 17
+        "KOBBCPKOOOBBOOOK................", // 18
+        ".KOOCCCOOOOOOOOKKKKKKKKK........", // 19
+        "..KKDDDOOOOOOOOOOOOOOOOOOKKKKK..", // 20
+        "...KOOOOOOOOOOOOOOOOOOOOOOKOOOK.", // 21
+        "...KOOCCCCCCCCOOOOOOOOOODKKDOOOK", // 22
+        "...KOOCCCCCCCCOOOOOOOODDDKKDOOK.", // 23
+        ".KK.KKCCCCCCCCDDDDDDDDDDDKKKKK..", // 24
+        "KDDKKCCCK...............KDDKKCK.", // 25
+        "KDDKCCCK.................KDDKCCK", // 26
+        ".KKKCCK...................KDDKCK", // 27
+        "...KCCK....................KK.KK", // 28
+        "....KK..........................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "cat_run_3")
+
+    let f4 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "......KK.....KK.................", // 12
+        "....KKOPK..KKPOK................", // 13
+        "...KOOOPPKKKPOOK................", // 14
+        "..KOOOOOOOOOOOOK................", // 15
+        ".KOOOOOOOOOOOOOOK...............", // 16
+        ".KOOOWKOOOOOWKOOK...............", // 17
+        ".KOOOKKOOOOOKKOOK...............", // 18
+        ".KOBBCPKOOOBBOOOK...........KKK.", // 19
+        "..KOOCCCOOOOOOOOKKKKKKK....KOOOK", // 20
+        "...KKDDDOOOOOOOOOOOOOOOKK.KOOOOK", // 21
+        "....KOOOOOOOOOOOOOOOOOOOOKKDOOK.", // 22
+        "....KOOCCCCCCCCOOOOOOOOODKKDOK..", // 23
+        "....KOOCCCCCCCCOOOOOOODDDKKKK...", // 24
+        ".....KKCCCCCCCCDDDDDDDDDDKK.....", // 25
+        "....KDDKCCCK........KCCKKDDK....", // 26
+        "...KDDK.KCCK........KCCK.KDDK...", // 27
+        "...KDDK.KCCK.........KCCK.KDDK..", // 28
+        "...KDDK..KCCK.........KK...KK...", // 29
+        "...KDK...KCCK...................", // 30
+        "....KK....KK....................", // 31
+    ], name: "cat_run_4")
+
+    let f5 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        ".......KK.....KK................", // 13
+        ".....KKOPK..KKPOK...............", // 14
+        "....KOOOPPKKKPOOK...............", // 15
+        "...KOOOOOOOOOOOOK...............", // 16
+        "..KOOOOOOOOOOOOOOK..............", // 17
+        "..KOOOWKOOOOOWKOOK..............", // 18
+        "..KOOOKKOOOOOKKOOK..............", // 19
+        "..KOBBCPKOOOBBOOOK..........KKK.", // 20
+        "...KOOCCCOOOOOOOOKKKKK.....KOOOK", // 21
+        "....KKDDDOOOOOOOOOOOOOKK..KOOOOK", // 22
+        ".....KOOOOOOOOOOOOOOOOOOKKKDOOK.", // 23
+        ".....KOOCCCCCCCCOOOOOOODKKDOOK..", // 24
+        ".....KOOCCCCCCCCOOOOOODDKDOK....", // 25
+        "......KKCCCCCCCCDDDDDDDDKKKK....", // 26
+        "......KDDKKCCK...KDDKKCCK.......", // 27
+        "......KDDK.KCCK.KDDK.KCCK.......", // 28
+        "......KDDK.KCCK.KDDK.KCCK.......", // 29
+        "......KDK..KCCK..KK...KK........", // 30
+        ".......KK...KK..................", // 31
+    ], name: "cat_run_5")
+
+    let f6 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        ".......KK.....KK................", // 12
+        ".....KKOPK..KKPOK...............", // 13
+        "....KOOOPPKKKPOOK...............", // 14
+        "...KOOOOOOOOOOOOK...............", // 15
+        "..KOOOOOOOOOOOOOOK..............", // 16
+        "..KOOOWKOOOOOWKOOK..............", // 17
+        "..KOOOKKOOOOOKKOOK..............", // 18
+        "..KOBBCPKOOOBBOOOK..............", // 19
+        "...KOOCCCOOOOOOOOKKKKK..........", // 20
+        "....KKDDDOOOOOOOOOOOOOKK........", // 21
+        ".....KOOOOOOOOOOOOOOOOOOKKKKK...", // 22
+        ".....KOOCCCCCCCCOOOOOOODKKOOOK..", // 23
+        ".....KOOCCCCCCCCOOOOOODDKDOOOK..", // 24
+        "......KKCCCCCCCCDDDDDDDDKKDOOK..", // 25
+        "........KDDKKCCKKCCKKDDK..KKK...", // 26
+        ".........KDDKCCKKCCKKDDK........", // 27
+        "..........KKKCCKKCCK.KK.........", // 28
+        ".............KK..KK.............", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "cat_run_6")
+
+    return [f1, f2, f3, f4, f5, f6]
+}
+
+func catPounceFrames() -> [Grid] {
+    // 6-frame playful pounce facing LEFT:
+    // 1-2: crouch low, rump up, wide eyes (W highlights), tail tip up.
+    // 3: butt wiggle (rump shifted 1px).
+    // 4: leap forward-left, airborne, stretched, front paws reaching.
+    // 5: land with front paws together on ground at left, body still low.
+    // 6: sit up proud (like idle, facing left/three-quarter).
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        ".........................KKK....", // 10
+        "........................KOOOK...", // 11
+        "........................KOOOK...", // 12
+        "........................KDOOK...", // 13
+        ".......................KDOOK....", // 14
+        "......KK....KK.......KKDOOK.....", // 15
+        ".....KOPK..KPOK....KKOOOOOK.....", // 16
+        "....KOOPPKKPOOK...KOOOOOOOOK....", // 17
+        "....KOOOPOKOOOK..KOOOOOOOOOOK...", // 18
+        "...KOOOOOOOOOOOKKOOOOOOOOOOOK...", // 19
+        "..KOOOOOOOOOOOOOKOOOOOOOOOOOOK..", // 20
+        "..KOOOWKOOOOWKOOKOOOOOOOOOOOOK..", // 21
+        "..KOOOKKOOOOKKOOKOOOOOOOOOOOOK..", // 22
+        "..KOOOKKOOOOKKOOKOOOOOOOOOODDK..", // 23
+        "..KOBBCPKOOOBBOOOCCCCCCCCDDDK...", // 24
+        "...KOOCCCOOOOOOOOCCCCCCCCDDOK...", // 25
+        "....KKDDDOOOOOOOOCCCCCCCCKCCK...", // 26
+        "...KCCCCCKOOOOOOOKKKKKKKKCCCK...", // 27
+        "..KCCCCCCK..KKKKK....KDDKCCCK...", // 28
+        "..KCCCCKK............KDDKCCK....", // 29
+        "..KCCCK...............KDKCCK....", // 30
+        "...KKK.................KKKK.....", // 31
+    ], name: "cat_pounce_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "........................KKK.....", // 10
+        ".......................KOOOK....", // 11
+        ".......................KOOOK....", // 12
+        ".......................KDOOK....", // 13
+        ".......................KDOOK....", // 14
+        ".....................KKDOOK.....", // 15
+        ".....KK....KK......KKOOOOOK.....", // 16
+        "....KOPK..KPOK....KOOOOOOOOK....", // 17
+        "...KOOPPKKPOOK...KOOOOOOOOOOK...", // 18
+        "...KOOOPOKOOOK..KOOOOOOOOOOOOK..", // 19
+        "..KOOOOOOOOOOOKKOOOOOOOOOOOOOK..", // 20
+        ".KOOOOOOOOOOOOOKOOOOOOOOOOOOOK..", // 21
+        ".KOOOWKOOOOWKOOKOOOOOOOOOOOOOK..", // 22
+        ".KOOOKKOOOOKKOOKOOOOOOOOOOODDK..", // 23
+        ".KOOOKKOOOOKKOOKOOOOOOOOODDDK...", // 24
+        ".KOBBCPKOOOBBOOOCCCCCCCCCDDOK...", // 25
+        "..KOOCCCOOOOOOOOCCCCCCCCCKCCK...", // 26
+        "...KKDDDOOOOOOOOOKKKKKKKKCCCK...", // 27
+        "..KCCCCCK..KKKKKK....KDDKCCCK...", // 28
+        ".KCCCCCCK............KDDKCCK....", // 29
+        ".KCCCCKK..............KDKCCK....", // 30
+        "..KKKK.................KKKK.....", // 31
+    ], name: "cat_pounce_2")
+
+    // Frame 3: butt wiggle — head locked steady on bug, rump + hind legs + tail shifted 1px right/up
+    let f3 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "..........................KKK...", // 9
+        ".........................KOOOK..", // 10
+        ".........................KOOOK..", // 11
+        ".........................KDOOK..", // 12
+        "........................KDOOK...", // 13
+        "......................KKDOOK....", // 14
+        "....................KKOOOOOK....", // 15
+        ".....KK....KK......KOOOOOOOOOK..", // 16
+        "....KOPK..KPOK....KOOOOOOOOOOK..", // 17
+        "...KOOPPKKPOOK...KOOOOOOOOOOOOK.", // 18
+        "...KOOOPOKOOOK..KOOOOOOOOOOOOOK.", // 19
+        "..KOOOOOOOOOOOKKOOOOOOOOOOOOOOK.", // 20
+        ".KOOOOOOOOOOOOOKOOOOOOOOOOOOOOK.", // 21
+        ".KOOOWKOOOOWKOOKOOOOOOOOOOOODDK.", // 22
+        ".KOOOKKOOOOKKOOKOOOOOOOOOODDDK..", // 23
+        ".KOOOKKOOOOKKOOKOOOOOOOOODDDK...", // 24
+        ".KOBBCPKOOOBBOOOCCCCCCCCCDDOK...", // 25
+        "..KOOCCCOOOOOOOOCCCCCCCCCKCCCK..", // 26
+        "...KKDDDOOOOOOOOOKKKKKKKK.KCCK..", // 27
+        "..KCCCCCK..KKKKKK.....KDDKKCCK..", // 28
+        ".KCCCCCCK.............KDDK.KCCK.", // 29
+        ".KCCCCKK...............KDK.KCCK.", // 30
+        "..KKKK..................KK..KK..", // 31
+    ], name: "cat_pounce_3")
+
+    // Frame 4: leap forward-left! Airborne, stretched, both front paws reaching forward-left
+    let f4 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "......KK....KK..................", // 9
+        ".....KOPK..KPOK.................", // 10
+        "....KOOPPKKPOOK.................", // 11
+        "....KOOOPOKOOOK.................", // 12
+        "...KOOOOOOOOOOOK................", // 13
+        "..KOOOOOOOOOOOOOK...............", // 14
+        "..KOOOWKOOOOWKOOK...............", // 15
+        "..KOOOKKOOOOKKOOK...............", // 16
+        "..KOOOKKOOOOKKOOK...............", // 17
+        "..KOBBCPKOOOBBOOOOKKKKK.........", // 18
+        ".KKKKOCCCOOOOOOOOOOOOOOKK..KKKK.", // 19
+        "KDDKKKDDDOOOOOOOOOOOOOOOOKKOOOOK", // 20
+        "KDDKCCKOOCCCCCCCCOOOOOOODKKDOOOK", // 21
+        ".KKCCCKOOCCCCCCCCOOOOOODDKDOOK..", // 22
+        ".KCCCCKOOCCCCCCCCDDDDDDDDKKKK...", // 23
+        "..KKKK..KKKKKKKKKK.....KDDKKCCK.", // 24
+        "........................KDDKCCCK", // 25
+        ".........................KDDKCCK", // 26
+        "..........................KKKCCK", // 27
+        ".............................KK.", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "cat_pounce_4")
+
+    // Frame 5: land with front paws together on the ground at left, body still low
+    let f5 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "..........................KKK...", // 13
+        ".........................KOOOK..", // 14
+        ".........................KOOOK..", // 15
+        "........................KDOOK...", // 16
+        ".....KK....KK..........KDOOK....", // 17
+        "....KOPK..KPOK........KDOOK.....", // 18
+        "...KOOPPKKPOOK.......KDOOK......", // 19
+        "...KOOOPOKOOOKKKKKKKKOOOK.......", // 20
+        "..KOOOOOOOOOOOOKOOOOOOOOK.......", // 21
+        ".KOOOOOOOOOOOOOOKOOOOOOOOK......", // 22
+        ".KOOOWKOOOOWKOOKOOOOOOOOOOK.....", // 23
+        ".KOOOKKOOOOKKOOKOOOOOOOOOOK.....", // 24
+        ".KOBBCPKOOOBBOOOCCCCCCCCODK.....", // 25
+        "..KOOCCCOOOOOOOOCCCCCCCCDDK.....", // 26
+        "...KKDDDOOOOOOOOCCCCCCCCDDK.....", // 27
+        "..KKKKCCKOOOOOOOKKKKKKKKCCK.....", // 28
+        ".KCCCCKCCK.KKKKK....KDDKCCK.....", // 29
+        ".KCCCCKCCK..........KDDKCCK.....", // 30
+        "..KKKK.KK............KK.KK......", // 31
+    ], name: "cat_pounce_5")
+
+    // Frame 6: sit up proud (like idle, facing left/three-quarter)
+    let f6 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "......KK........KK..............", // 8
+        ".....KOPK......KPOK.............", // 9
+        "....KOOPPK....KPPOOK............", // 10
+        "....KOOOPOKKKKOPOOOK............", // 11
+        "...KOOOOOOOOOOOOOOOOOK..........", // 12
+        "..KOOOOOOOOOOOOOOOOOOOK.........", // 13
+        "..KOOOWKOOOOOOOWKOOOOOK.........", // 14
+        "..KOOOKKOOOOOOOKKOOOOOK.........", // 15
+        "..KOOOKKOOOOOOOKKOOOOOK.........", // 16
+        "..KOBBOOOOCPKCOOOBBOOOK.........", // 17
+        "...KOOOOOCCCCCOOOOOOOOK.........", // 18
+        "....KDOOOCCCCCOOOOOODKK....KKK..", // 19
+        ".....KKDDOOOOOOOOOOODKKK..KOOOK.", // 20
+        ".....KOOOCCCCCCCCCCOOOOOKKOOOOK.", // 21
+        "....KOOOOCCCCCCCCCCOOOOOKKDOOOK.", // 22
+        "....KOOOOCCCCCCCCCCOOODOKKDOOK..", // 23
+        "....KOOOOCCCCCCCCCCOOODOKDOOK...", // 24
+        ".....KOOOCCCCCCCCCCODDDDKOOK....", // 25
+        ".....KDOOCCCCCCCCCCODDDDKOK.....", // 26
+        ".....KDDKCCKCCKCCCCODDDDK.......", // 27
+        "......KCCKCCKCCKCCCOOOOK........", // 28
+        "......KCCKCCKCCKCCCKOOK.........", // 29
+        "......KCCKCCKCCKCCCKKK..........", // 30
+        ".......KK.KK.KK.KKKK............", // 31
+    ], name: "cat_pounce_6")
+
+    return [f1, f2, f3, f4, f5, f6]
+}
+
+func catRollFrames() -> [Grid] {
+    // 6-frame happy roll onto the back:
+    // 1: lying down on its side facing left.
+    // 2: half-rolled, belly (C) showing.
+    // 3-4: on its back, all four paws up and bent, wiggling 1px between 3 and 4, closed happy eyes.
+    // 5: rolling back.
+    // 6: lying on its side again (same as frame 1).
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "................................", // 15
+        ".....KK....KK...................", // 16
+        "....KOPK..KPOK..................", // 17
+        "...KOOPPKKPOOK..................", // 18
+        "...KOOOPOKOOOK..................", // 19
+        "..KOOOOOOOOOOOK.................", // 20
+        ".KOOOOOOOOOOOOOKKKKKKKKK........", // 21
+        ".KOOOWKOOOOWKOOKOOOOOOOOKK......", // 22
+        ".KOOOKKOOOOKKOOKOOOOOOOOOOK..KK.", // 23
+        ".KOBBCPKOOOBBOOOOOOOOOOOOOOKKOOK", // 24
+        "..KOOCCCOOOOOOCCCCCCCCOOOOOKKDOK", // 25
+        "...KKDDDOOOOOOCCCCCCCCOOOODKKDOK", // 26
+        "..KKKCCCOOOOOOCCCCCCCCOOODDKOOK.", // 27
+        ".KCCCCKCKOOOOOCCCCCCCCOODDDKOK..", // 28
+        ".KCCCCKCCKOOOOCCCCCCCCKCCKDDK...", // 29
+        "..KKKKKCCKDDDDCCCCCCCCKCCKKK....", // 30
+        ".......KKKKKKKKKKKKKKKKKK.......", // 31
+    ], name: "cat_roll_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "................................", // 15
+        "................................", // 16
+        "....KK....KK....................", // 17
+        "...KOPK..KPOK.....KK......KK....", // 18
+        "..KOOPPKKPOOK....KCCK....KCCK...", // 19
+        "..KOOOPOKOOOK...KCCCK...KCCCK...", // 20
+        ".KOOOOOOOOOOOKKKKCCCKKKKKCCCK...", // 21
+        ".KOOOKKOOOKKOOKOOCCCCCCCCCCOK...", // 22
+        ".KOBBCPKOBBOOOKOOCCCCCCCCCCOK...", // 23
+        "..KOOCCCOOOOOOOKCCCCCCCCCCCCOK..", // 24
+        "...KKDDDOOOOOOOCCCCCCCCCCCCOOK..", // 25
+        "...KCCCKOOOOOOOCCCCCCCCCCCCOOK..", // 26
+        "..KCCCCKOOOOOOOCCCCCCCCCCCOODKK.", // 27
+        "..KCCCCKOOOOOOOCCCCCODDDDDDDOOOK", // 28
+        "...KKKK.KOOOOOODDDDDDKCCKDDDOOK.", // 29
+        ".........KDDDDDDDDDDDKCCKDDDDK..", // 30
+        "..........KKKKKKKKKKKKKKKKKKK...", // 31
+    ], name: "cat_roll_2")
+
+    // Frame 3: on its back! Back resting on y=31, belly (C) up, all 4 paws up & bent, happy closed eyes
+    let f3 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "............KK........KK........", // 15
+        "...........KDDK..KK..KDDK..KK...", // 16
+        "...........KDDK.KCCK.KDDK.KCCK..", // 17
+        "............KDDKKCCK..KDDKKCCK..", // 18
+        ".....KKKKKK..KCKCCCK...KCKCCCK..", // 19
+        "...KKOOOOOOKKKCCCCCCCCCCCCCOCK..", // 20
+        "..KOOOBBCPKOBBCCCCCCCCCCCCCOK...", // 21
+        ".KOOOOOKKOOOKKCCCCCCCCCCCCCOK...", // 22
+        ".KOOOOOOOOOOOOCCCCCCCCCCCCCOKK..", // 23
+        "KKOOOOOOOOOOOOOCCCCCCCCCCCOODKK.", // 24
+        "KOPKOOOOOOOOOOOCCCCCCCCCCOODKOOK", // 25
+        "KOOPKOOOOOOOOOOOCCCCCCCCOOODKDOK", // 26
+        ".KOPKOOOOOOOOOOOOCCCCCCOOODKKOK.", // 27
+        "..KKKPOOKOOOOOOOOOODDDDDDKK.KK..", // 28
+        "....KOPKDOOOOOOOOOOOOOOOOK......", // 29
+        ".....KK.KDDDDDDDDDDDDDDDK.......", // 30
+        ".........KKKKKKKKKKKKKKK........", // 31
+    ], name: "cat_roll_3")
+
+    // Frame 4: on its back, wiggling! All 4 paws moved 1px (air-paddle wiggle) + tail tip wag
+    let f4 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "................KK........KK....", // 15
+        "...........KK..KCCK..KK..KCCK...", // 16
+        "..........KDDK.KCCK.KDDK.KCCK...", // 17
+        "...........KDDKKCCK..KDDKKCCK...", // 18
+        ".....KKKKKK.KCKCCCK...KCKCCCK...", // 19
+        "...KKOOOOOOKKKCCCCCCCCCCCCCOCK..", // 20
+        "..KOOOBBCPKOBBCCCCCCCCCCCCCOK...", // 21
+        ".KOOOOOKKOOOKKCCCCCCCCCCCCCOK...", // 22
+        ".KOOOOOOOOOOOOCCCCCCCCCCCCCOKKK.", // 23
+        "KKOOOOOOOOOOOOOCCCCCCCCCCCOOKOOK", // 24
+        "KOPKOOOOOOOOOOOCCCCCCCCCCOODKDOK", // 25
+        "KOOPKOOOOOOOOOOOCCCCCCCCOOODKKK.", // 26
+        ".KOPKOOOOOOOOOOOOCCCCCCOOODK....", // 27
+        "..KKKPOOKOOOOOOOOOODDDDDDKK.....", // 28
+        "....KOPKDOOOOOOOOOOOOOOOOK......", // 29
+        ".....KK.KDDDDDDDDDDDDDDDK.......", // 30
+        ".........KKKKKKKKKKKKKKK........", // 31
+    ], name: "cat_roll_4")
+
+    // Frame 5: rolling back toward side-lying
+    let f5 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "................................", // 15
+        "................................", // 16
+        ".....KK....KK...................", // 17
+        "....KOPK..KPOK.....KK......KK...", // 18
+        "...KOOPPKKPOOK....KCCK....KCCK..", // 19
+        "...KOOOPOKOOOK....KCCCK...KCCCK.", // 20
+        "..KOOOOOOOOOOOKKKKCCCKKKKKCCCK..", // 21
+        "..KOOOKKOOOKKOOKOOCCCCCCCCCCOK..", // 22
+        "..KOBBCPKOBBOOOKOOCCCCCCCCCCOK..", // 23
+        "...KOOCCCOOOOOOOKCCCCCCCCCCCCOK.", // 24
+        "....KKDDDOOOOOOOCCCCCCCCCCCCOOK.", // 25
+        "...KCCCKOOOOOOOOCCCCCCCCCCCCOOK.", // 26
+        "..KCCCCKOOOOOOOOCCCCCCCCCCCOODKK", // 27
+        "..KCCCCKOOOOOOOCCCCCODDDDDDDOOOK", // 28
+        "...KKKK.KOOOOOODDDDDDKCCKDDDOOK.", // 29
+        ".........KDDDDDDDDDDDKCCKDDDDK..", // 30
+        "..........KKKKKKKKKKKKKKKKKKK...", // 31
+    ], name: "cat_roll_5")
+
+    return [f1, f2, f3, f4, f5, f1]
 }
 
 // ============================================================================
@@ -1763,8 +2423,41 @@ func dogJumpFrames() -> [Grid] {
         "................................", // 31
     ], name: "dog_jump_2")
 
-    // Frame 3: exact same ledge-grab position as hang.png frame 1 for seamless handover
-    let f3 = dogHangFrames()[0]
+    // Frame 3: preserved original ledge-grab frame so jump.png stays unchanged.
+    let f3 = parseGrid([
+        "........KKK..........KKK........", // 0
+        ".......KCCCK........KCCCK.......", // 1
+        ".......KCCCK........KCCCK.......", // 2
+        ".......KCOKK........KKOCK.......", // 3
+        "......KDDDK..KKKKKK..KDDDK......", // 4
+        "......KDOPOKOOOOOOOOOKOPDK......", // 5
+        "......KOOCCOOOOOOOOOOCCOOK......", // 6
+        ".....KOOOOOOOOOOOOOOOOOOOOK.....", // 7
+        ".....KOOOOOWKOOOOOOWKOOOOOK.....", // 8
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 9
+        ".....KOOCCCKKCCCCCCKKCCOOOK.....", // 10
+        ".....KCBCCCCCCKKCCCCCCCBCK......", // 11
+        "......KCCCCCCCCCCCCCCCCCK.......", // 12
+        ".......KKCCCCCCCCCCCCCKK........", // 13
+        "........KOOCCCCCCCCCCCOOK.......", // 14
+        "........KOOCCCCCCCCCCCOOK.......", // 15
+        "........KOOCCCCCCCCCCCOOK.......", // 16
+        "........KOOCCCCCCCCCCCOOK.......", // 17
+        "........KOOCCCCCCCCCCCOOK.......", // 18
+        "........KOOCCCCCCCCCCCOOK.......", // 19
+        "........KOOCCCCCCCCCCCOOK.......", // 20
+        ".........KOOOOOOOOOOOOOK..KK....", // 21
+        ".........KOOOKKKKKKKOOOK.KCCK...", // 22
+        ".........KCCCK.....KCCCK.KDOK...", // 23
+        ".........KCCCK.....KCCCK.KOOK...", // 24
+        "..........KKK.......KKK...KK....", // 25
+        "................................", // 26
+        "................................", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_jump_3")
     return [f0, f1, f2, f3]
 }
 
@@ -1867,11 +2560,11 @@ func dogHangFrames() -> [Grid] {
         "........KOOCCCCCCCCCCCOOK.......", // 18
         "........KOOCCCCCCCCCCCOOK.......", // 19
         "........KOOCCCCCCCCCCCOOK.......", // 20
-        ".........KOOOOOOOOOOOOOK..KK....", // 21
-        ".........KOOOKKKKKKKOOOK.KCCK...", // 22
-        ".........KCCCK.....KCCCK.KDOK...", // 23
-        ".........KCCCK.....KCCCK.KOOK...", // 24
-        "..........KKK.......KKK...KK....", // 25
+        ".........KOOOOOOOOOOOOOKKK......", // 21
+        ".........KOOOKKKKKKKOOOKCCK.....", // 22
+        ".........KCCCK.....KCCCKDOK.....", // 23
+        ".........KCCCK.....KCCCKOOK.....", // 24
+        "..........KKK.......KKK.KK......", // 25
         "................................", // 26
         "................................", // 27
         "................................", // 28
@@ -1880,7 +2573,7 @@ func dogHangFrames() -> [Grid] {
         "................................", // 31
     ], name: "dog_hang_1")
 
-    // Frame 2: hind legs & tail swing slightly
+    // Frame 2: hind legs swing right & tail hangs from rump swaying between legs
     var f2 = makeEmptyGrid()
     for y in 0..<21 {
         f2[y] = f1[y]
@@ -1888,11 +2581,10 @@ func dogHangFrames() -> [Grid] {
     stamp(&f2, x: 0, y: 21, [
         ".........KOOOOOOOOOOOOOK........", // 21
         "..........KOOOKKKKKKKOOOK.......", // 22
-        "...........KCCCK.....KCCCK......", // 23
-        "...........KCCCK..KK.KCCCK......", // 24
-        "............KKK..KCCK.KKK.......", // 25
-        ".................KDOK...........", // 26
-        "..................KK............", // 27
+        "...........KCCCK.KOK.KCCCK......", // 23
+        "...........KCCCKKDOK.KCCCK......", // 24
+        "............KKK.KCCK..KKK.......", // 25
+        ".................KK.............", // 26
     ])
     return [f1, f2]
 }
@@ -2219,6 +2911,635 @@ func dogCheerFrames() -> [Grid] {
     return [f1, f2, f3, f4]
 }
 
+func dogRunFrames() -> [Grid] {
+    // 6-frame zoomies gallop facing LEFT, 4 legs, ears laid back, streaming Shiba tail, bob <= 2px.
+    // F1: gathered hind contact (bob 0) -> F2: hind drive (bob -1) -> F3: extended airborne (bob -2)
+    // -> F4: front strike (bob -1) -> F5: front support (bob 0) -> F6: gathered tuck (bob -1) -> loops to F1.
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        ".......KKK....KKK...............", // 11
+        ".....KKDDDK.KKDDDK..............", // 12
+        "....KDDOPODKKDOPODK.............", // 13
+        "...KOOOOOOOOOOOOOOK.............", // 14
+        "..KOOOCCOOOOOOCCOOK.............", // 15
+        "..KOOOOOOOOOOOOOOOK.............", // 16
+        "..KOOOWKOOOOOWKOOOK.............", // 17
+        "..KOOOKKOOOOOKKOOOK.............", // 18
+        "..KCBKKCCCCCCCBOOOK.............", // 19
+        "...KCCCCCCCCCCCCOOKKKKK.........", // 20
+        "....KKCCCCCCCCOOOOOOOODKK..KKK..", // 21
+        ".....KOOOOOOOOOOOOOOOOOOOKKCCCK.", // 22
+        ".....KOOCCCCCCCCOOOOOOOOOKKCOOK.", // 23
+        ".....KOOCCCCCCCCOOOOOOOODKKDOOK.", // 24
+        "......KKCCCCCCCCOOOOOOOOOKKKKK..", // 25
+        ".......KDDKKOOK.KOOKKDDK........", // 26
+        "........KDDKKCCKKOOK.KDDK.......", // 27
+        ".........KK..KCCKCCK..KDDK......", // 28
+        "..............KKKCCK...KDDK.....", // 29
+        "................KCCK....KDK.....", // 30
+        ".................KK......KK.....", // 31
+    ], name: "dog_run_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "......KKK....KKK................", // 10
+        "....KKDDDK.KKDDDK...............", // 11
+        "...KDDOPODKKDOPODK..............", // 12
+        "..KOOOOOOOOOOOOOOK..............", // 13
+        ".KOOOCCOOOOOOCCOOK..............", // 14
+        ".KOOOOOOOOOOOOOOOK..............", // 15
+        ".KOOOWKOOOOOWKOOOK..............", // 16
+        ".KOOOKKOOOOOKKOOOK..............", // 17
+        ".KCBKKCCCCCCCBOOOK..............", // 18
+        "..KCCCCKPPKCCCCOOKKKKKKK........", // 19
+        "...KKCCCKKCCCCOOOOOOOOODKK..KKK.", // 20
+        "....KOOOOOOOOOOOOOOOOOOOOOKKCCCK", // 21
+        "....KOOCCCCCCCCOOOOOOOOOOOKKCOOK", // 22
+        "....KOOCCCCCCCCOOOOOOOOOODKKDOK.", // 23
+        ".....KKCCCCCCCCOOOOOOOOOOOKKKK..", // 24
+        "....KDDKOOOK.......KDDKOOK......", // 25
+        "...KDDKOOOK.........KDDKOOK.....", // 26
+        "..KDDKCCCK...........KDDKCCK....", // 27
+        "...KK.KCCK............KDDKCCK...", // 28
+        ".......KK..............KDDKCCK..", // 29
+        "........................KDK.KCK.", // 30
+        ".........................KK..KK.", // 31
+    ], name: "dog_run_2")
+
+    let f3 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        ".....KKK....KKK.................", // 9
+        "...KKDDDK.KKDDDK................", // 10
+        "..KDDOPODKKDOPODK...............", // 11
+        ".KOOOOOOOOOOOOOOK...............", // 12
+        "KOOOCCOOOOOOCCOOK...............", // 13
+        "KOOOOOOOOOOOOOOOK...............", // 14
+        "KOOOWKOOOOOWKOOOK...............", // 15
+        "KOOOKKOOOOOKKOOOK...............", // 16
+        "KCBKKCCCCCCCBOOOK...............", // 17
+        ".KCCCCKPPKCCCCOOKKKKKKKKK.......", // 18
+        "..KKCCCKKCCCCOOOOOOOOOOODKKKKK..", // 19
+        "...KOOOOOOOOOOOOOOOOOOOOOOKCCCK.", // 20
+        "...KOOCCCCCCCCOOOOOOOOOOOOKKCOOK", // 21
+        "...KOOCCCCCCCCOOOOOOOOOODKKDOOK.", // 22
+        ".KK.KKCCCCCCCCOOOOOOOOOOOKKKKK..", // 23
+        "KDDKKOOOK...............KDDKKOK.", // 24
+        "KDDKCCCK.................KDDKOOK", // 25
+        ".KKKCCK...................KDDKCK", // 26
+        "...KCCK....................KDKCK", // 27
+        "....KK......................KKKK", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_run_3")
+
+    let f4 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "......KKK....KKK................", // 10
+        "....KKDDDK.KKDDDK...............", // 11
+        "...KDDOPODKKDOPODK..............", // 12
+        "..KOOOOOOOOOOOOOOK..............", // 13
+        ".KOOOCCOOOOOOCCOOK..............", // 14
+        ".KOOOOOOOOOOOOOOOK..............", // 15
+        ".KOOOWKOOOOOWKOOOK..............", // 16
+        ".KOOOKKOOOOOKKOOOK..............", // 17
+        ".KCBKKCCCCCCCBOOOK..........KKK.", // 18
+        "..KCCCCKPPKCCCCOOKKKKKKK...KCCCK", // 19
+        "...KKCCCKKCCCCOOOOOOOOODKK.KCOOK", // 20
+        "....KOOOOOOOOOOOOOOOOOOOOOKKDOK.", // 21
+        "....KOOCCCCCCCCOOOOOOOOOOOKKDOK.", // 22
+        "....KOOCCCCCCCCOOOOOOOOOODKKKK..", // 23
+        ".....KKCCCCCCCCOOOOOOOOOOOKK....", // 24
+        "....KDDKOOOK........KOOKKDDK....", // 25
+        "...KDDK.KOOK........KOOK.KDDK...", // 26
+        "...KDDK.KCCK.........KCCK.KDDK..", // 27
+        "...KDDK..KCCK.........KCCK.KDDK.", // 28
+        "...KDDK..KCCK..........KK...KK..", // 29
+        "...KDK...KCCK...................", // 30
+        "....KK....KK....................", // 31
+    ], name: "dog_run_4")
+
+    let f5 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        ".......KKK....KKK...............", // 11
+        ".....KKDDDK.KKDDDK..............", // 12
+        "....KDDOPODKKDOPODK.............", // 13
+        "...KOOOOOOOOOOOOOOK.............", // 14
+        "..KOOOCCOOOOOOCCOOK.............", // 15
+        "..KOOOOOOOOOOOOOOOK.............", // 16
+        "..KOOOWKOOOOOWKOOOK.............", // 17
+        "..KOOOKKOOOOOKKOOOK.............", // 18
+        "..KCBKKCCCCCCCBOOOK.........KKK.", // 19
+        "...KCCCCCCCCCCCCOOKKKKK....KCCCK", // 20
+        "....KKCCCCCCCCOOOOOOOODKK.KCOOK.", // 21
+        ".....KOOOOOOOOOOOOOOOOOOOKKDOOK.", // 22
+        ".....KOOCCCCCCCCOOOOOOOOOKKDOK..", // 23
+        ".....KOOCCCCCCCCOOOOOOOODKKOK...", // 24
+        "......KKCCCCCCCCOOOOOOOOOKKK....", // 25
+        "......KDDKKOOK...KDDKKOOK.......", // 26
+        "......KDDK.KOOK.KDDK.KOOK.......", // 27
+        "......KDDK.KCCK.KDDK.KCCK.......", // 28
+        "......KDDK.KCCK.KDDK.KCCK.......", // 29
+        "......KDK..KCCK..KK...KK........", // 30
+        ".......KK...KK..................", // 31
+    ], name: "dog_run_5")
+
+    let f6 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        ".......KKK....KKK...............", // 10
+        ".....KKDDDK.KKDDDK..............", // 11
+        "....KDDOPODKKDOPODK.............", // 12
+        "...KOOOOOOOOOOOOOOK.............", // 13
+        "..KOOOCCOOOOOOCCOOK.............", // 14
+        "..KOOOOOOOOOOOOOOOK.............", // 15
+        "..KOOOWKOOOOOWKOOOK.............", // 16
+        "..KOOOKKOOOOOKKOOOK.............", // 17
+        "..KCBKKCCCCCCCBOOOK.............", // 18
+        "...KCCCCCCCCCCCCOOKKKKK.........", // 19
+        "....KKCCCCCCCCOOOOOOOODKK.......", // 20
+        ".....KOOOOOOOOOOOOOOOOOOOKKKK...", // 21
+        ".....KOOCCCCCCCCOOOOOOOOOKCCCK..", // 22
+        ".....KOOCCCCCCCCOOOOOOOODKCOOK..", // 23
+        "......KKCCCCCCCCOOOOOOOOOKKDOK..", // 24
+        "........KDDKKOOKKOOKKDDK...KK...", // 25
+        ".........KDDKOOKKOOKKDDK........", // 26
+        ".........KDDKCCKKCCKKDDK........", // 27
+        "..........KKKCCKKCCK.KK.........", // 28
+        ".............KK..KK.............", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_run_6")
+
+    return [f1, f2, f3, f4, f5, f6]
+}
+
+func dogPounceFrames() -> [Grid] {
+    // 6-frame playful pounce facing LEFT:
+    // 1-2: crouch low, rump up, wide eyes (W highlights), tail tip up.
+    // 3: butt wiggle (rump shifted 1px).
+    // 4: leap forward-left, airborne, stretched, front paws reaching.
+    // 5: land with front paws together on ground at left, body still low.
+    // 6: sit up proud (like idle, facing left/three-quarter).
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        ".........................KKK....", // 10
+        "........................KCCCK...", // 11
+        "........................KCOOK...", // 12
+        "........................KDOOK...", // 13
+        ".....KKK...KKK.........KOOOK....", // 14
+        "....KDDDK.KDDDK......KKOOOOK....", // 15
+        "...KDOPODKDOPODK...KKOOOOOOK....", // 16
+        "...KDOOOODDOOODK..KOOOOOOOOOK...", // 17
+        "..KOOOOOOOOOOOOOKKOOOOOOOOOOK...", // 18
+        "..KOOCCOOOOOCCOOKOOOOOOOOOOOOK..", // 19
+        "..KOOOOOOOOOOOOOKOOOOOOOOOOOOK..", // 20
+        "..KOOOWKOOOOWKOOKOOOOOOOOOOOOK..", // 21
+        "..KOOOKKOOOOKKOOKOOOOOOOOOOOOK..", // 22
+        "..KCBKKCCCCCCBOOKOOOOOOOOOOODK..", // 23
+        "...KCCCCCCCCCCCOOCCCCCCCCOOOK...", // 24
+        "....KKCCCCCCCCOOOCCCCCCCCKOOOK..", // 25
+        "...KOOOKOOOOOOOOOCCCCCCCCKOOOK..", // 26
+        "..KCCCCCKOOOOOOOOKKKKKKKKOOOK...", // 27
+        "..KCCCCCCK..KKKKK....KDDKCCCK...", // 28
+        "..KCCCCKK............KDDKCCK....", // 29
+        "..KCCCK...............KDKCCK....", // 30
+        "...KKK.................KKKK.....", // 31
+    ], name: "dog_pounce_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "........................KKK.....", // 10
+        ".......................KCCCK....", // 11
+        ".......................KCOOK....", // 12
+        ".......................KDOOK....", // 13
+        ".......................KOOOK....", // 14
+        "....KKK...KKK........KKOOOOK....", // 15
+        "...KDDDK.KDDDK.....KKOOOOOOK....", // 16
+        "..KDOPODKDOPODK...KOOOOOOOOOK...", // 17
+        "..KDOOOODDOOODK..KOOOOOOOOOOOK..", // 18
+        ".KOOOOOOOOOOOOOKKOOOOOOOOOOOOK..", // 19
+        ".KOOCCOOOOOCCOOKOOOOOOOOOOOOOK..", // 20
+        ".KOOOOOOOOOOOOOKOOOOOOOOOOOOOK..", // 21
+        ".KOOOWKOOOOWKOOKOOOOOOOOOOOOOK..", // 22
+        ".KOOOKKOOOOKKOOKOOOOOOOOOOOODK..", // 23
+        ".KCBKKCCCCCCBOOKOOOOOOOOOOODK...", // 24
+        "..KCCCCCCCCCCCOOOCCCCCCCCOOOK...", // 25
+        "...KKCCCCCCCCOOOOCCCCCCCCKOOOK..", // 26
+        "..KOOOKOOOOOOOOOOKKKKKKKKOOOK...", // 27
+        "..KCCCCCK..KKKKKK....KDDKCCCK...", // 28
+        ".KCCCCCCK............KDDKCCK....", // 29
+        ".KCCCCKK..............KDKCCK....", // 30
+        "..KKKK.................KKKK.....", // 31
+    ], name: "dog_pounce_2")
+
+    // Frame 3: butt wiggle — head locked steady on bug, rump + hind legs + tail shifted 1px right/up
+    let f3 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "..........................KKK...", // 9
+        ".........................KCCCK..", // 10
+        ".........................KCOOK..", // 11
+        ".........................KDOOK..", // 12
+        "........................KOOOK...", // 13
+        "......................KKOOOOK...", // 14
+        "....KKK...KKK.......KKOOOOOOK...", // 15
+        "...KDDDK.KDDDK.....KOOOOOOOOOK..", // 16
+        "..KDOPODKDOPODK...KOOOOOOOOOOK..", // 17
+        "..KDOOOODDOOODK..KOOOOOOOOOOOOK.", // 18
+        ".KOOOOOOOOOOOOOKKOOOOOOOOOOOOOK.", // 19
+        ".KOOCCOOOOOCCOOKOOOOOOOOOOOOOOK.", // 20
+        ".KOOOOOOOOOOOOOKOOOOOOOOOOOOOOK.", // 21
+        ".KOOOWKOOOOWKOOKOOOOOOOOOOOODDK.", // 22
+        ".KOOOKKOOOOKKOOKOOOOOOOOOOODDK..", // 23
+        ".KCBKKCCCCCCBOOKOOOOOOOOOOODK...", // 24
+        "..KCCCCCCCCCCCOOOCCCCCCCCOOOK...", // 25
+        "...KKCCCCCCCCOOOOCCCCCCCCKOOOK..", // 26
+        "..KOOOKOOOOOOOOOOKKKKKKKK.KOOK..", // 27
+        "..KCCCCCK..KKKKKK.....KDDKKCCK..", // 28
+        ".KCCCCCCK.............KDDK.KCCK.", // 29
+        ".KCCCCKK...............KDK.KCCK.", // 30
+        "..KKKK..................KK..KK..", // 31
+    ], name: "dog_pounce_3")
+
+    // Frame 4: leap forward-left! Airborne, stretched, both front paws reaching forward-left
+    let f4 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        ".....KKK...KKK..................", // 7
+        "....KDDDK.KDDDK.................", // 8
+        "...KDOPODKDOPODK................", // 9
+        "...KDOOOODDOOODK................", // 10
+        "..KOOOOOOOOOOOOOK...............", // 11
+        "..KOOCCOOOOOCCOOK...............", // 12
+        "..KOOOOOOOOOOOOOK...............", // 13
+        "..KOOOWKOOOOWKOOK...............", // 14
+        "..KOOOKKOOOOKKOOK...............", // 15
+        "..KCBKKCCCCCCBOOK...............", // 16
+        "...KCCCCCCCCCCCOOOKKKKK.........", // 17
+        ".KK.KKCCCCCCCCOOOOOOOOODKK..KKK.", // 18
+        "KDDKKKOOOOOOOOOOOOOOOOOOOOKKCCCK", // 19
+        "KDDKCCKOOCCCCCCCCOOOOOOOOOKKCOOK", // 20
+        ".KKCCCKOOCCCCCCCCOOOOOOOODKKDOK.", // 21
+        ".KCCCCKOOCCCCCCCCOOOOOOOOOKKKK..", // 22
+        "..KKKK..KKKKKKKKK......KDDKKOOK.", // 23
+        "........................KDDKOOOK", // 24
+        ".........................KDDKCCK", // 25
+        "..........................KKKCCK", // 26
+        ".............................KK.", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_pounce_4")
+
+    // Frame 5: land with front paws together on the ground at left, body still low
+    let f5 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "..........................KKK...", // 12
+        ".........................KCCCK..", // 13
+        ".........................KCOOK..", // 14
+        "....KKK...KKK...........KDOOK...", // 15
+        "...KDDDK.KDDDK.........KOOOK....", // 16
+        "..KDOPODKDOPODK.......KOOOK.....", // 17
+        "..KDOOOODDOOODK......KOOOK......", // 18
+        ".KOOOOOOOOOOOOOKKKKKKOOOOK......", // 19
+        ".KOOCCOOOOOCCOOKOOOOOOOOOK......", // 20
+        ".KOOOOOOOOOOOOOKOOOOOOOOOOK.....", // 21
+        ".KOOOWKOOOOWKOOKOOOOOOOOOOK.....", // 22
+        ".KOOOKKOOOOKKOOKOOOOOOOOOOK.....", // 23
+        ".KCBKKCCCCCCBOOKOOOOOOOOODK.....", // 24
+        "..KCCCCCCCCCCCOOOCCCCCCCCOK.....", // 25
+        "...KKCCCCCCCCOOOOCCCCCCCCOK.....", // 26
+        "..KKKKOOKOOOOOOOOKKKKKKKOOK.....", // 27
+        ".KCCCCKOOK.KKKKKK....KDDKOOK....", // 28
+        ".KCCCCKCCK...........KDDKCCK....", // 29
+        ".KCCCCKCCK...........KDDKCCK....", // 30
+        "..KKKK.KK.............KK.KK.....", // 31
+    ], name: "dog_pounce_5")
+
+    // Frame 6: sit up proud (like idle, facing left/three-quarter)
+    let f6 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        ".....KKK........KKK.............", // 7
+        "....KDDDK......KDDDK............", // 8
+        "...KDOPODK....KDOPODK...........", // 9
+        "...KDOOOODKKKKDOOOODK...........", // 10
+        "..KOOOOOOOOOOOOOOOOOOK..........", // 11
+        "..KOOOCCOOOOOOCCOOOOOK..........", // 12
+        "..KOOOOOOOOOOOOOOOOOOK..........", // 13
+        "..KOOOWKOOOOOOOWKOOOOK..........", // 14
+        "..KOOOKKOOOOOOOKKOOOOK..........", // 15
+        "..KCBCCCCCCKKCCCCCCBCK..........", // 16
+        "...KCCCCCCCCKCCCCCCCK...........", // 17
+        "....KKCCCCCCCCCCCCCKK...........", // 18
+        ".....KOOCCCCCCCCCCOOOKKK...KK...", // 19
+        ".....KOOCCCCCCCCCCOOOOOOK.KCCK..", // 20
+        ".....KOOCCCCCCCCCCOOOOOOKKCOOK..", // 21
+        ".....KOOCCCCCCCCCCOOOOOOKKDOOK..", // 22
+        ".....KOOCCCCCCCCCCOOOOOOKKOOK...", // 23
+        ".....KOOCCCCCCCCCCOOOOOOKKOOK...", // 24
+        ".....KOOOKCCCCCCCCOOOOOKKOOK....", // 25
+        ".....KOOOKCCKCCKCCOOOOOKKK......", // 26
+        ".....KOOOKCCKCCKCCOOOOOK........", // 27
+        ".....KCCCKCCKCCKCCOOOOK.........", // 28
+        ".....KCCCKCCKCCKCCCKOK..........", // 29
+        ".....KCCCKCCKCCKCCCKK...........", // 30
+        "......KKK.KK.KK.KKKK............", // 31
+    ], name: "dog_pounce_6")
+
+    return [f1, f2, f3, f4, f5, f6]
+}
+
+func dogRollFrames() -> [Grid] {
+    // 6-frame happy roll onto the back:
+    // 1: lying down on its side facing left.
+    // 2: half-rolled, belly (C) showing.
+    // 3-4: on its back, all four paws up and bent, wiggling 1px between 3 and 4, closed happy eyes.
+    // 5: rolling back.
+    // 6: lying on its side again (same as frame 1).
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "....KKK...KKK...................", // 15
+        "...KDDDK.KDDDK..................", // 16
+        "..KDOPODKDOPODK.................", // 17
+        "..KDOOOODDOOODK.................", // 18
+        ".KOOOOOOOOOOOOOK................", // 19
+        ".KOOCCOOOOOCCOOKKKKKKKKK........", // 20
+        ".KOOOOOOOOOOOOOKOOOOOOOOKK......", // 21
+        ".KOOOWKOOOOWKOOKOOOOOOOOOOK..KK.", // 22
+        ".KOOOKKOOOOKKOOKOOOOOOOOOOOKKCCK", // 23
+        ".KCBKKCCCCCCBOOOOOOOOOOOOOOKKCOK", // 24
+        "..KCCCCCCCCCCOOCCCCCCCCOOOOKKDOK", // 25
+        "...KKCCCCCCCCOOCCCCCCCCOOODKOOK.", // 26
+        "..KKKOOOOOOOOOOCCCCCCCCOODDKOK..", // 27
+        ".KCCCCKOKOOOOOOCCCCCCCCOODDKOK..", // 28
+        ".KCCCCKCCKOOOOOCCCCCCCCKCCKODK..", // 29
+        "..KKKKKCCKOOOOOCCCCCCCCKCCKKK...", // 30
+        ".......KKKKKKKKKKKKKKKKKKK......", // 31
+    ], name: "dog_roll_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "................................", // 15
+        "...KKK...KKK....................", // 16
+        "..KDDDK.KDDDK.....KK......KK....", // 17
+        ".KDOPODKDOPODK...KCCK....KCCK...", // 18
+        ".KDOOOODDOOODK..KCCCK...KCCCK...", // 19
+        ".KOOCCOOOOCCOOKKKOOCKKKKKOOCK...", // 20
+        ".KOOOKKOOOKKOOKOOCCCCCCCCCCOK...", // 21
+        ".KCBKKCCCCCCBOKOOCCCCCCCCCCOK...", // 22
+        "..KCCCCCCCCCCCOKCCCCCCCCCCCCOK..", // 23
+        "...KKCCCCCCCCOOCCCCCCCCCCCCOOK..", // 24
+        "...KOOOKOOOOOOOCCCCCCCCCCCCOOK..", // 25
+        "..KCCCCKOOOOOOOCCCCCCCCCCCOODKK.", // 26
+        "..KCCCCKOOOOOOOCCCCCODDDDDDOCCCK", // 27
+        "...KKKK.KOOOOOODDDDDDKCCKDDCOOK.", // 28
+        ".........KOOOOOOOOOOOKCCKDDDOK..", // 29
+        "..........KDDDDDDDDDDKCCKDDDK...", // 30
+        "...........KKKKKKKKKKKKKKKKK....", // 31
+    ], name: "dog_roll_2")
+
+    // Frame 3: on its back! Back resting on y=31, belly (C) up, all 4 paws up & bent, happy closed eyes
+    let f3 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "............KK........KK........", // 15
+        "...........KDDK..KK..KDDK..KK...", // 16
+        "...........KDDK.KCCK.KDDK.KCCK..", // 17
+        "............KDDKKCCK..KDDKKCCK..", // 18
+        ".....KKKKKK..KOKOOCK...KOKOOCK..", // 19
+        "...KKCCCCCCKKKCCCCCCCCCCCCCOOK..", // 20
+        "..KCCCBKKCCCBCCCCCCCCCCCCCCOK...", // 21
+        ".KOOOOOKKOOOKKCCCCCCCCCCCCCOK...", // 22
+        ".KOOOCCOOOOOCCOCCCCCCCCCCCCOKK..", // 23
+        "KKOOOOOOOOOOOOOCCCCCCCCCCCOODKK.", // 24
+        "KDDKOOOOOOOOOOOCCCCCCCCCCOODKCCK", // 25
+        "KDOPKOOOOOOOOOOOCCCCCCCCOOODKCOK", // 26
+        ".KDDKOOOOOOOOOOOOCCCCCCOOODKKOK.", // 27
+        "..KKKDDKOOOOOOOOOOODDDDDDKK.KK..", // 28
+        "....KDDKOOOOOOOOOOOOOOOOOK......", // 29
+        ".....KK.KDDDDDDDDDDDDDDDK.......", // 30
+        ".........KKKKKKKKKKKKKKK........", // 31
+    ], name: "dog_roll_3")
+
+    // Frame 4: on its back, wiggling! All 4 paws moved 1px (air-paddle wiggle) + tail tip wag
+    let f4 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "................KK........KK....", // 15
+        "...........KK..KCCK..KK..KCCK...", // 16
+        "..........KDDK.KCCK.KDDK.KCCK...", // 17
+        "...........KDDKKOOK..KDDKKOOK...", // 18
+        ".....KKKKKK.KOKOOCK...KOKOOCK...", // 19
+        "...KKCCCCCCKKKCCCCCCCCCCCCCOOK..", // 20
+        "..KCCCBKKCCCBCCCCCCCCCCCCCCOK...", // 21
+        ".KOOOOOKKOOOKKCCCCCCCCCCCCCOK...", // 22
+        ".KOOOCCOOOOOCCOCCCCCCCCCCCCOKKK.", // 23
+        "KKOOOOOOOOOOOOOCCCCCCCCCCCOOKCCK", // 24
+        "KDDKOOOOOOOOOOOCCCCCCCCCCOODKCOK", // 25
+        "KDOPKOOOOOOOOOOOCCCCCCCCOOODKKK.", // 26
+        ".KDDKOOOOOOOOOOOOCCCCCCOOODK....", // 27
+        "..KKKDDKOOOOOOOOOOODDDDDDKK.....", // 28
+        "....KDDKOOOOOOOOOOOOOOOOOK......", // 29
+        ".....KK.KDDDDDDDDDDDDDDDK.......", // 30
+        ".........KKKKKKKKKKKKKKK........", // 31
+    ], name: "dog_roll_4")
+
+    // Frame 5: rolling back toward side-lying
+    let f5 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "................................", // 14
+        "................................", // 15
+        "....KKK...KKK...................", // 16
+        "...KDDDK.KDDDK.....KK......KK...", // 17
+        "..KDOPODKDOPODK...KCCK....KCCK..", // 18
+        "..KDOOOODDOOODK...KCCCK...KCCCK.", // 19
+        "..KOOCCOOOOCCOOKKKOOCKKKKKOOCK..", // 20
+        "..KOOOKKOOOKKOOKOOCCCCCCCCCCOK..", // 21
+        "..KCBKKCCCCCCBOKOOCCCCCCCCCCOK..", // 22
+        "...KCCCCCCCCCCCOKCCCCCCCCCCCCOK.", // 23
+        "....KKCCCCCCCCOOCCCCCCCCCCCCOOK.", // 24
+        "...KOOOKOOOOOOOOCCCCCCCCCCCCOOK.", // 25
+        "..KCCCCKOOOOOOOOCCCCCCCCCCCOODKK", // 26
+        "..KCCCCKOOOOOOOCCCCCODDDDDDOCCCK", // 27
+        "...KKKK.KOOOOOODDDDDDKCCKDDCOOK.", // 28
+        ".........KOOOOOOOOOOOKCCKDDDOK..", // 29
+        "..........KDDDDDDDDDDKCCKDDDK...", // 30
+        "...........KKKKKKKKKKKKKKKKK....", // 31
+    ], name: "dog_roll_5")
+
+    return [f1, f2, f3, f4, f5, f1]
+}
+
 // ============================================================================
 // MAIN
 // ============================================================================
@@ -2239,6 +3560,9 @@ let specs: [(pet: String, action: String, frames: [Grid], palette: [Character: R
     ("cat", "groom",   catGroomFrames(),   catPalette),
     ("cat", "stretch", catStretchFrames(), catPalette),
     ("cat", "cheer",   catCheerFrames(),   catPalette),
+    ("cat", "run",     catRunFrames(),     catPalette),
+    ("cat", "pounce",  catPounceFrames(),  catPalette),
+    ("cat", "roll",    catRollFrames(),    catPalette),
     ("dog", "peek",    dogPeekFrames(),    dogPalette),
     ("dog", "walk",    dogWalkFrames(),    dogPalette),
     ("dog", "turn",    dogTurnFrames(),    dogPalette),
@@ -2251,6 +3575,9 @@ let specs: [(pet: String, action: String, frames: [Grid], palette: [Character: R
     ("dog", "groom",   dogGroomFrames(),   dogPalette),
     ("dog", "stretch", dogStretchFrames(), dogPalette),
     ("dog", "cheer",   dogCheerFrames(),   dogPalette),
+    ("dog", "run",     dogRunFrames(),     dogPalette),
+    ("dog", "pounce",  dogPounceFrames(),  dogPalette),
+    ("dog", "roll",    dogRollFrames(),    dogPalette),
 ]
 
 for spec in specs {

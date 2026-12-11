@@ -65,15 +65,55 @@ import Testing
         func pick(_ roll: Double) -> PetPose {
             brain.step(pose: start, target: nil, mood: .awake, dt: 0.1, roll: roll, behaviorEnded: true).0
         }
-        #expect(pick(0.65).action == .groom)
-        #expect(pick(0.75).action == .stretch)
+        #expect(pick(0.57).action == .groom)
+        #expect(pick(0.65).action == .stretch)
+        #expect(pick(0.73).action == .pounce)
+        #expect(pick(0.80).action == .roll)
+        #expect(PetAction.pounce.isStill && PetAction.roll.isStill)
         let hang = pick(0.92)
         #expect(hang.action == .hang)
         #expect(hang.action.onTopEdge)
         #expect(hang.position >= 0 && hang.position <= 1)
         // Every behavior is reachable across the roll range.
         let seen = Set((0..<100).map { pick(Double($0) / 100).action })
-        #expect(seen == [.walk, .idle, .groom, .stretch, .hang])
+        #expect(seen == [.walk, .idle, .groom, .stretch, .pounce, .roll, .hang])
+    }
+
+    @Test func zoomiesBounceBackAndForthInsideTheLine() {
+        var b = PetBrain()
+        b.walkSpeed = 0.1
+        var turns = 0
+        var last = b.zoomies(from: 0.5, t: 0)
+        #expect(last.action == .run && last.facingRight)
+        for i in 1...400 {
+            let p = b.zoomies(from: 0.5, t: Double(i) * 0.01)
+            #expect(p.position >= 0.05 - 1e-9 && p.position <= 0.95 + 1e-9)
+            if p.facingRight != last.facingRight { turns += 1 }
+            last = p
+        }
+        // 4 s at 0.3 of the line per second: 1.2 lines from the middle, so it turns once.
+        #expect(turns == 1)
+        // Three times walking speed.
+        let a = b.zoomies(from: 0.2, t: 0), c = b.zoomies(from: 0.2, t: 1)
+        #expect(abs((c.position - a.position) - 0.3) < 1e-9)
+    }
+
+    @Test func pouncesAtANearbyPointerOnlyWhenSettled() {
+        let idle = PetPose(action: .idle, position: 0.3)
+        let p = brain.reactToPointer(pose: idle, offset: 30, mood: .awake)
+        #expect(p?.action == .pounce && p?.facingRight == true && p?.position == 0.3)
+        #expect(brain.reactToPointer(pose: idle, offset: -30, mood: .awake)?.facingRight == false)
+        #expect(brain.reactToPointer(pose: idle, offset: nil, mood: .awake) == nil)
+        #expect(brain.reactToPointer(pose: idle, offset: 30, mood: .drowsy) == nil)
+        #expect(brain.reactToPointer(pose: PetPose(action: .walk, position: 0.3), offset: 30, mood: .awake) == nil)
+        #expect(brain.reactToPointer(pose: PetPose(action: .hang, position: 0.5), offset: 30, mood: .awake) == nil)
+    }
+
+    @Test func cheerBubbleCountsDoneItemsAndTheStreak() {
+        #expect(Cheer.bubble(.item, done: 2, total: 3, streak: 4) == "2/3")
+        #expect(Cheer.bubble(.all, done: 3, total: 3, streak: 5) == "All done! 🔥 5")
+        #expect(Cheer.bubble(.all, done: 3, total: 3, streak: 0) == "All done!")
+        #expect(Cheer.all.duration > Cheer.zoomies)
     }
 
     @Test func hangsOnlyFromTheMiddleOfTheHeader() {

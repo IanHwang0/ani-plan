@@ -43,12 +43,30 @@ public enum PetAction: String, CaseIterable, Sendable {
     case turn
     /// Leaping up to hang from the planner's top edge.
     case jump
+    /// A fast gallop: the zoomies after everything is done.
+    case run
+    /// Crouch, wiggle and spring forward at something (the pointer, or nothing at all).
+    case pounce
+    /// Flopping over onto its back and rolling.
+    case roll
 
     /// Hanging happens on the planner's top edge; everything else on its bottom edge.
     public var onTopEdge: Bool { self == .hang }
 
     /// Actions that hold still for a while before the next one is chosen.
-    public var isStill: Bool { self == .idle || self == .groom || self == .stretch || self == .hang }
+    public var isStill: Bool {
+        self == .idle || self == .groom || self == .stretch || self == .hang || self == .pounce || self == .roll
+    }
+
+    /// Seconds a still action holds before the next one is chosen.
+    public var holdRange: ClosedRange<Double> {
+        switch self {
+        case .hang: 3...6
+        case .pounce: 0.75...0.75
+        case .roll: 1.5...1.5
+        default: 2...5
+        }
+    }
 
     /// Slow, sleepy animations play at a quarter of the normal frame rate.
     public var isSlow: Bool { self == .sleep || self == .drowsy || self == .done }
@@ -62,7 +80,17 @@ public enum Cheer: Equatable, Sendable {
     case all
 
     /// Seconds the cheer plays.
-    public var duration: Double { self == .all ? 2.5 : 1.0 }
+    public var duration: Double { self == .all ? Self.zoomies + 1.6 : 1.0 }
+    /// Seconds of running back and forth before the big jump, when everything is done.
+    public static let zoomies = 2.4
+
+    /// The words in the little bubble over the pet.
+    public static func bubble(_ cheer: Cheer, done: Int, total: Int, streak: Int) -> String {
+        switch cheer {
+        case .item: return "\(done)/\(total)"
+        case .all: return streak > 0 ? "All done! 🔥 \(streak)" : "All done!"
+        }
+    }
 
     /// Compares two checklist snapshots (done count, total). Unchecking, adding or
     /// removing items, the first load and the daily reset never cheer.
@@ -126,9 +154,9 @@ public struct PetBrain: Sendable {
             guard behaviorEnded || !pose.action.isStill else {
                 return (pose, nil)
             }
-            if roll < 0.45 {
+            if roll < 0.40 {
                 // Pick a spot far enough away that the walk is visible.
-                var next = roll / 0.45
+                var next = roll / 0.40
                 if abs(next - pose.position) < 0.25 { next = pose.position > 0.5 ? next * 0.4 : 0.6 + next * 0.4 }
                 return (PetPose(action: .walk, position: pose.position, facingRight: next > pose.position), next)
             }
@@ -142,9 +170,38 @@ public struct PetBrain: Sendable {
                     + (Self.hangSpots.upperBound - Self.hangSpots.lowerBound) * min(1, (roll - 0.84) / 0.16)
                 return (PetPose(action: .walk, position: pose.position, facingRight: spot > pose.position), spot)
             }
-            let action: PetAction = roll < 0.6 ? .idle : (roll < 0.72 ? .groom : .stretch)
+            let action: PetAction
+            switch roll {
+            case ..<0.52: action = .idle
+            case ..<0.62: action = .groom
+            case ..<0.70: action = .stretch
+            case ..<0.77: action = .pounce
+            default: action = .roll
+            }
             return (PetPose(action: action, position: pose.position, facingRight: pose.facingRight), nil)
         }
+    }
+
+    /// Where the pet is while doing the zoomies `t` seconds in: back and forth across the
+    /// line, three times as fast as walking.
+    public func zoomies(from start: Double, t: Double) -> PetPose {
+        let speed = walkSpeed * 3
+        // Bounce between 0.05 and 0.95: a triangle wave over the run distance.
+        let lo = 0.05, hi = 0.95, span = hi - lo
+        let travelled = (min(max(start, lo), hi) - lo) + speed * max(0, t)
+        let phase = travelled.truncatingRemainder(dividingBy: 2 * span)
+        let goingRight = phase < span
+        let position = lo + (goingRight ? phase : 2 * span - phase)
+        return PetPose(action: .run, position: position, facingRight: goingRight)
+    }
+
+    /// Reacts to the pointer resting near the pet: it turns toward it and pounces.
+    /// - Parameter offset: the pointer's horizontal distance from the pet's middle, in
+    ///   points (positive is to the right), or nil when the pointer isn't close.
+    public func reactToPointer(pose: PetPose, offset: Double?, mood: PetMood) -> PetPose? {
+        guard mood == .awake, let offset, !pose.action.onTopEdge,
+              pose.action == .idle || pose.action == .groom || pose.action == .stretch else { return nil }
+        return PetPose(action: .pounce, position: pose.position, facingRight: offset > 0)
     }
 
     private func walk(pose: PetPose, to target: Double, dt: Double, arrived: PetAction) -> (PetPose, Double?) {
@@ -209,6 +266,19 @@ public struct PhotoMotion: Equatable, Sendable {
             m.anchorTop = f == 3
             m.offsetY = [0, -2, -4, 0][f]
             m.scaleY = [0.9, 1.08, 1.1, 1][f]
+        case .run:
+            m.offsetY = [0, -3, -4, -2][frame % 4]
+            m.rotation = [6, 0, -6, 0][frame % 4]
+        case .pounce:
+            let f = min(frame, 5)
+            m.scaleY = [0.9, 0.86, 0.9, 1.08, 1.02, 1][f]
+            m.scaleX = 2 - m.scaleY
+            m.offsetY = [0, 0, 0, -4, -2, 0][f]
+        case .roll:
+            // A photo can't show its back, so it rocks and squashes as if wriggling on it.
+            m.rotation = [0, -10, -6, 6, 10, 0][frame % 6]
+            m.scaleY = [1, 0.9, 0.86, 0.86, 0.9, 1][frame % 6]
+            m.scaleX = 2 - m.scaleY
         case .cheer:
             let f = frame % 4
             m.offsetY = [0, -8, -12, -3][f]
@@ -227,6 +297,8 @@ public struct FrameClock: Sendable {
     public static let fps = 8.0
     /// Points walked per walk frame: one sprite pixel at the app's 2x scale.
     public static let walkStride = 2.0
+    /// Points per running frame: a gallop covers more ground per stride.
+    public static let runStride = 6.0
 
     public private(set) var frame = 0
     private var time = 0.0
@@ -246,10 +318,11 @@ public struct FrameClock: Sendable {
     @discardableResult
     public mutating func advance(action: PetAction, dt: Double, moved: Double) -> Bool {
         let before = frame
-        if action == .walk {
+        if action == .walk || action == .run {
+            let stride = action == .run ? Self.runStride : Self.walkStride
             distance += abs(moved)
-            let steps = Int(distance / Self.walkStride)
-            distance -= Double(steps) * Self.walkStride
+            let steps = Int(distance / stride)
+            distance -= Double(steps) * stride
             frame &+= steps
         } else {
             let period = 1 / (action.isSlow ? Self.fps / 4 : Self.fps)

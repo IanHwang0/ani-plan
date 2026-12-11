@@ -38,4 +38,12 @@ import Testing
         let again = c.advance(action: .idle, dt: 0.01, moved: 0)
         #expect(!again)
     }
+
+    @Test func runningFramesFollowLongerStrides() {
+        var c = FrameClock()
+        c.advance(action: .run, dt: 1.0 / 60, moved: FrameClock.walkStride * 2)
+        #expect(c.frame == 0)
+        c.advance(action: .run, dt: 1.0 / 60, moved: FrameClock.runStride * 2)
+        #expect(c.frame == 2)
+    }
 }
