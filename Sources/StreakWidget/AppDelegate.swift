@@ -95,15 +95,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard theme != shownTheme, let hosting else { return }
         shownTheme = theme
         hosting.removeFromSuperview()
-        panel.contentView = theme == .paper
-            ? Self.paperContainer(around: hosting, cornerRadius: 20)
-            : Self.glassContainer(around: hosting, cornerRadius: 18)
+        panel.contentView = theme.isGlass
+            ? Self.glassContainer(around: hosting, cornerRadius: 18)
+            : Self.paperContainer(around: hosting, cornerRadius: 20, background: theme)
         edge?.relayout()
     }
 
-    private static func paperContainer(around content: NSView, cornerRadius: CGFloat) -> NSView {
+    private static func paperContainer(around content: NSView, cornerRadius: CGFloat,
+                                       background: PlannerBackground) -> NSView {
         content.translatesAutoresizingMaskIntoConstraints = false
-        let sheet = PaperBackdrop(cornerRadius: cornerRadius)
+        let sheet = PaperBackdrop(cornerRadius: cornerRadius, background: background)
         sheet.addSubview(content)
         NSLayoutConstraint.activate([
             content.leadingAnchor.constraint(equalTo: sheet.leadingAnchor),

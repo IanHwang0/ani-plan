@@ -1,17 +1,16 @@
 import AppKit
+import StreakCore
 import SwiftUI
 
-/// The two looks the planner can wear. Paper is the default: cream card stock in light mode and a
-/// warm ink-blue sheet in dark mode. Glass is the earlier Liquid Glass look, kept as an option.
-enum AppTheme: String, CaseIterable {
-    case paper, glass
+/// The planner's background (paper, plain, mint or glass) lives in StreakCore as
+/// `PlannerBackground`; this is the app-side name and the user-defaults plumbing.
+typealias AppTheme = PlannerBackground
 
+extension PlannerBackground {
     static let key = "theme"
-    static var current: AppTheme {
-        AppTheme(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .paper
+    static var current: PlannerBackground {
+        PlannerBackground(stored: UserDefaults.standard.string(forKey: key))
     }
-
-    var label: String { self == .paper ? "Paper" : "Glass" }
 }
 
 /// Paper tokens, after Hallmark's "Hum" theme (paper and card stock on a desk by a window).
@@ -26,9 +25,9 @@ enum Hum {
     /// Hairline between sheets.
     static let rule = dynamic(light: 0xDAD8CD, dark: 0x333E4D)
     /// Body text, quiet text, faint text.
-    static let ink = dynamic(light: 0x12161C, dark: 0xF1EFE6)
-    static let ink2 = dynamic(light: 0x484E55, dark: 0xBAB7AE)
-    static let ink3 = dynamic(light: 0x7B8187, dark: 0x81878F)
+    static let ink = dynamic(PlannerInk.ink)
+    static let ink2 = dynamic(PlannerInk.ink2)
+    static let ink3 = dynamic(PlannerInk.ink3)
     /// The single accent. Used as a fill under ink, never as text on paper.
     static let pear = dynamic(light: 0xF7D21A, dark: 0xF7D21A)
     /// The pressed-down lip under a pear button.
@@ -38,6 +37,8 @@ enum Hum {
 
     /// Hum's spring: a small overshoot, like a card settling.
     static let spring = Animation.timingCurve(0.34, 1.56, 0.64, 1, duration: 0.32)
+
+    static func dynamic(_ shade: Shade) -> Color { dynamic(light: shade.light, dark: shade.dark) }
 
     static func dynamic(light: UInt32, dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -54,13 +55,17 @@ extension NSColor {
     }
 }
 
-/// The planner's backdrop for the Paper theme: an opaque sheet with a hairline edge and a faint
-/// fibre grain, so it reads as paper rather than a flat fill.
+/// The planner's backdrop for every opaque background: a sheet with a hairline edge. Paper also
+/// gets a faint fibre grain, so it reads as paper rather than a flat fill.
 final class PaperBackdrop: NSView {
     private let cornerRadius: CGFloat
+    private let colors: PlannerBackground.Sheet
+    private let hasGrain: Bool
 
-    init(cornerRadius: CGFloat) {
+    init(cornerRadius: CGFloat, background: PlannerBackground) {
         self.cornerRadius = cornerRadius
+        self.colors = background.colors ?? PlannerBackground.paper.colors!
+        self.hasGrain = background.hasGrain
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = cornerRadius
@@ -79,9 +84,10 @@ final class PaperBackdrop: NSView {
 
     private func updateColors() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.backgroundColor = NSColor(Hum.paper).cgColor
-            layer?.borderColor = NSColor(Hum.rule).cgColor
+            layer?.backgroundColor = NSColor(Hum.dynamic(colors.sheet)).cgColor
+            layer?.borderColor = NSColor(Hum.dynamic(colors.rule)).cgColor
         }
+        guard hasGrain else { return }
         grain.contents = PaperGrain.image(dark: effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
     }
 
@@ -96,6 +102,7 @@ final class PaperBackdrop: NSView {
 
     override func layout() {
         super.layout()
+        guard hasGrain else { return }
         grain.frame = bounds
         // The grain sits under the content, which is added as a subview later.
         grain.zPosition = -1

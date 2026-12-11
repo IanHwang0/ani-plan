@@ -80,20 +80,26 @@ struct WidgetView: View {
         }
     }
 
-    /// Glass keeps its warning ring (orange within 4 hours, red within 1). Paper is calmer, after
+    /// Glass keeps its warning ring (orange within 4 hours, red within 1). The sheets are calmer, after
     /// Finch and Things: no glowing edge, only the deadline line turns red in the last hour.
     private var riskColor: Color? {
         switch store.risk {
-        case .warning: isPaper ? nil : .orange
-        case .urgent: isPaper ? nil : .red
+        case .warning: isSheet ? nil : .orange
+        case .urgent: isSheet ? nil : .red
         case .safe, .open: nil
         }
     }
 
-    /// Hairlines: printed rule on paper, a faint primary line on glass.
-    private var ruleColor: Color { isPaper ? Hum.rule : Color.primary.opacity(0.12) }
+    private var background: PlannerBackground { PlannerBackground(stored: themeRaw) }
 
-    private var isPaper: Bool { (AppTheme(rawValue: themeRaw) ?? .paper) == .paper }
+    /// Every background but glass is an opaque sheet with its own printed colours.
+    private var isSheet: Bool { !background.isGlass }
+
+    /// Hairlines: the sheet's printed rule, or a faint primary line on glass.
+    private var ruleColor: Color { background.colors.map { Hum.dynamic($0.rule) } ?? Color.primary.opacity(0.12) }
+
+    /// The deeper inset under the week strip and the sill.
+    private var insetColor: Color { background.colors.map { Hum.dynamic($0.deep) } ?? Color.primary.opacity(0.05) }
 
     @ViewBuilder
     private var deadlineLine: some View {
@@ -125,7 +131,7 @@ struct WidgetView: View {
         }
         .padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(isPaper ? Hum.paperDeep : Color.primary.opacity(0.05)))
+            .fill(insetColor))
     }
 
     private func isToday(_ mark: DayMark) -> Bool {
@@ -310,7 +316,7 @@ struct WidgetView: View {
     /// bird a room; this is the planner's windowsill.
     private var sill: some View {
         UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20, style: .continuous)
-            .fill(isPaper ? Hum.paperDeep : Color.primary.opacity(0.05))
+            .fill(insetColor)
             .overlay(alignment: .top) { Rectangle().fill(ruleColor).frame(height: 1) }
             .frame(height: PetController.sillHeight)
             .padding(.horizontal, -16)
@@ -333,7 +339,7 @@ struct WidgetView: View {
                 .help("Open \(store.goalsPath)")
             Menu {
                 Section("Pet") { PetMenuItems() }
-                Picker("Look", selection: $themeRaw) {
+                Picker("Background", selection: $themeRaw) {
                     ForEach(AppTheme.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
                 }
                 Section("List file") {

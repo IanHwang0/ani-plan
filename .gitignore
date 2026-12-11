@@ -4,3 +4,6 @@
 *.xcodeproj
 xcuserdata/
 build/
+
+# Third-party reference art: local only, never committed
+docs/references/
