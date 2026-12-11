@@ -31,6 +31,14 @@ On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anyt
 - **Nothing leaves your Mac.** ani-plan makes no network requests: no account, no analytics, no update checks. Your pet photo is cut out on your Mac and never uploaded. It's a few Swift files you can read and build yourself.
 - **Missing a day isn't the end.** Every 7 finished days save a rest day. Miss a day and the rest day is used up instead of your streak.
 
+## Install
+
+1. Download `AniPlan-<version>.zip` from [Releases](https://github.com/IanHwang0/ani-plan/releases) and unzip it.
+2. Move `AniPlan.app` to Applications.
+3. The app isn't notarized by Apple, so the first launch is blocked. Open it once, then go to System Settings -> Privacy & Security and click **Open Anyway**. (Or run `xattr -dr com.apple.quarantine /Applications/AniPlan.app`.)
+
+It runs from the menu bar (no Dock icon) and has no network access. To build it yourself instead, see below.
+
 ## Requirements
 
 - macOS 14 or later
@@ -42,6 +50,7 @@ On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anyt
 ```sh
 ./scripts/bundle.sh            # builds build/AniPlan.app
 open build/AniPlan.app
+./scripts/release.sh           # also zips it as build/AniPlan-<version>.zip
 ```
 
 For a quick debug run without bundling:
