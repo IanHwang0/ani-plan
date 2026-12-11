@@ -48,6 +48,9 @@ swift run StreakWidget
   for a day you finished but didn't check off before the reset. Only yesterday can be changed.
 - **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours
   the border turns orange, within 1 hour red. It's gone once everything is checked.
+- **Evening reminder:** at 20:00, if items are still open, a notification lists them (once a day). Allow
+  notifications for StreakWidget the first time. Change the time with `"reminder": "21:30"` in config.json,
+  or turn it off with `"reminder": "off"`.
 - The backdrop is see-through glass (Liquid Glass on macOS 26, a translucent blur on older versions).
 
 To start it at login, add `build/StreakWidget.app` under System Settings → General → Login Items.
