@@ -6,39 +6,115 @@ import StreakCore
 import SwiftUI
 import Vision
 
-/// The user's own pet, read from a photo on this Mac with Apple's Vision framework: whether
-/// it is a cat or a dog, and its coat colours and pattern. The pixel pet is then painted in
-/// those colours. The photo never leaves the computer, and only the colours are kept
-/// (pet-look.json in the state folder), not the photo or a cut-out of it.
+/// The user's own pets, read from photos on this Mac with Apple's Vision framework: whether
+/// each is a cat or a dog, and its coat colours and pattern. The pixel pet is then painted in
+/// those colours. The photo never leaves the computer unless the user opts into Claude's check.
+/// Each pet is kept in a library (pets.json in the state folder, with a small cut-out per pet
+/// for menus), so a pet made once can be picked again later. The photo itself is not kept.
 @MainActor
 enum PetPhoto {
-    /// Turns the photo pet on or off. The cut-out stays on disk either way.
+    /// Turns the photo pet on or off. Saved pets stay on disk either way.
     static let enabledKey = "petPhotoOn"
-    /// Bumped on every new cut-out so views reload it.
+    /// Bumped on every change to the library so views reload it.
     static let versionKey = "petPhotoVersion"
     /// Set at launch to the app's state folder.
     static var directory: URL = StateStore.defaultDirectory
 
-    /// A cut-out saved by older versions, still shown if no look has been made since.
+    /// A cut-out saved by older versions, still shown if no pet has been saved since.
     static var fileURL: URL { directory.appendingPathComponent("pet-photo.png") }
-    static var lookURL: URL { directory.appendingPathComponent("pet-look.json") }
 
     private static var cached: (version: Int, image: CGImage?)?
-    private static var cachedLook: (version: Int, look: PhotoPetLook?)?
+    private static var cachedLibrary: (version: Int, library: PetLibrary)?
+    private static var cachedPictures: [UUID: CGImage] = [:]
 
-    /// The saved look, or nil if there is none yet.
-    static func look(version: Int) -> PhotoPetLook? {
-        if let cachedLook, cachedLook.version == version { return cachedLook.look }
-        let look = (try? Data(contentsOf: lookURL)).flatMap { try? JSONDecoder().decode(PhotoPetLook.self, from: $0) }
-        cachedLook = (version, look)
-        return look
+    static var currentVersion: Int { UserDefaults.standard.integer(forKey: versionKey) }
+
+    /// The saved pets, reloaded whenever the version changes.
+    static func library(version: Int = currentVersion) -> PetLibrary {
+        if let cachedLibrary, cachedLibrary.version == version { return cachedLibrary.library }
+        let library = PetLibrary.load(from: directory)
+        cachedLibrary = (version, library)
+        return library
     }
 
-    /// Changes the saved look's ears or fur length, which the photo cannot show reliably.
-    static func reshape(_ change: (inout PetBuild) -> Void) {
-        guard var look = look(version: UserDefaults.standard.integer(forKey: versionKey)) else { return }
-        change(&look.build)
-        do { try store(look) } catch { warn("Could not save the change", error) }
+    /// The look of the pet shown now, or nil if none is picked.
+    static func look(version: Int) -> PhotoPetLook? { library(version: version).active?.look }
+
+    /// The small cut-out kept for a saved pet.
+    static func picture(for id: UUID) -> CGImage? {
+        if let image = cachedPictures[id] { return image }
+        let image = NSImage(contentsOf: PetLibrary.pictureURL(for: id, in: directory))?
+            .cgImage(forProposedRect: nil, context: nil, hints: nil)
+        cachedPictures[id] = image
+        return image
+    }
+
+    /// Changes the library, saves it and tells the views.
+    @discardableResult
+    static func edit(_ change: (inout PetLibrary) -> Void) -> Int? {
+        var library = library()
+        change(&library)
+        do {
+            try library.save(to: directory)
+        } catch {
+            warn("Could not save your pets", error)
+            return nil
+        }
+        let version = currentVersion + 1
+        cachedLibrary = (version, library)
+        UserDefaults.standard.set(version, forKey: versionKey)
+        return version
+    }
+
+    /// Changes the shown pet's ears or fur length, which the photo cannot show reliably.
+    static func reshape(_ change: @escaping (inout PetBuild) -> Void) {
+        guard let id = library().activeID else { return }
+        edit { $0.update(id) { change(&$0.build) } }
+    }
+
+    /// Shows a saved pet.
+    static func pick(_ id: UUID) {
+        edit { $0.select(id) }
+        UserDefaults.standard.set(true, forKey: enabledKey)
+    }
+
+    /// Asks for a new name for a saved pet.
+    static func rename(_ id: UUID) {
+        guard let pet = library().pets.first(where: { $0.id == id }),
+              let name = askName(title: "Rename \(pet.name)", suggestion: pet.name) else { return }
+        edit { $0.rename(id, to: name) }
+    }
+
+    /// Forgets a saved pet after asking.
+    static func remove(_ id: UUID) {
+        guard let pet = library().pets.first(where: { $0.id == id }) else { return }
+        let alert = NSAlert()
+        alert.messageText = "Remove \(pet.name)?"
+        alert.informativeText = "You can add it again later from a photo."
+        alert.addButton(withTitle: "Remove")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let wasShown = library().activeID == id
+        edit { $0.remove(id) }
+        try? FileManager.default.removeItem(at: PetLibrary.pictureURL(for: id, in: directory))
+        cachedPictures[id] = nil
+        if wasShown { UserDefaults.standard.set(false, forKey: enabledKey) }
+    }
+
+    /// A text field in an alert; nil when cancelled.
+    static func askName(title: String, suggestion: String) -> String? {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = "This name shows in the pet menu."
+        let field = NSTextField(string: suggestion)
+        field.frame = NSRect(x: 0, y: 0, width: 220, height: 24)
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        NSApp.activate()
+        return alert.runModal() == .alertFirstButtonReturn ? field.stringValue : nil
     }
 
     /// The saved cut-out, or nil if there is none yet.
@@ -64,7 +140,7 @@ enum PetPhoto {
     static func choose() {
         let open = NSOpenPanel()
         open.title = "Choose a photo of your pet"
-        open.message = "Your pet's colours are read on this Mac. The photo is not uploaded or kept."
+        open.message = "Your pet's colours are read on this Mac. The photo is not uploaded or kept; your pet is saved so you can pick it again later."
         open.allowedContentTypes = [.image]
         open.allowsMultipleSelection = false
         // Asking Claude is offered only when Claude Code is installed, and is off by default.
@@ -84,16 +160,26 @@ enum PetPhoto {
         guard open.runModal() == .OK, let url = open.url else { return }
         let ask = box?.state == .on
         if box != nil { UserDefaults.standard.set(ask, forKey: ClaudeCoat.askKey) }
-        use(url, askClaude: ask)
+        use(url, askClaude: ask, askName: true)
     }
 
-    /// Reads the pet in the photo at `url`, saves its look and turns the photo pet on.
+    /// Reads the pet in the photo at `url`, adds it to the saved pets and shows it.
+    /// With `askName`, the user names it first (cancelling adds nothing).
     /// With `askClaude`, the pet appears at once from the local reading and is repainted when
-    /// Claude's answer arrives, unless another photo was chosen in the meantime.
-    static func use(_ url: URL, askClaude: Bool = false) {
+    /// Claude's answer arrives.
+    static func use(_ url: URL, askClaude: Bool = false, askName: Bool = false) {
         do {
             let (look, cutout) = try read(url)
-            let version = try store(look)
+            let suggestion = PetLibrary.defaultName(for: look.kind, among: library().pets)
+            var name = suggestion
+            if askName {
+                guard let typed = Self.askName(title: "Name your \(look.kind.label.lowercased())", suggestion: suggestion)
+                else { return }
+                name = typed
+            }
+            var id: UUID?
+            guard edit({ id = $0.add(look, name: name) }) != nil, let id else { return }
+            try? save(shrink(cutout, maxSide: 128), to: PetLibrary.pictureURL(for: id, in: directory))
             UserDefaults.standard.set(true, forKey: enabledKey)
             // A photo answers the first-run question too, so the welcome dialog is not shown.
             if UserDefaults.standard.string(forKey: PetController.kindKey) == nil {
@@ -104,9 +190,8 @@ enum PetPhoto {
             Task.detached(priority: .userInitiated) {
                 let result = Result { try ClaudeCoat.ask(about: image.value) }
                 await MainActor.run {
-                    guard UserDefaults.standard.integer(forKey: versionKey) == version else { return }
                     switch result {
-                    case .success(let check): _ = try? store(look.applying(check))
+                    case .success(let check): edit { $0.update(id) { $0 = $0.applying(check) } }
                     case .failure(let error): warn("Claude did not check the coat", error)
                     }
                 }
@@ -114,17 +199,6 @@ enum PetPhoto {
         } catch {
             warn("Could not use that photo", error)
         }
-    }
-
-    /// Saves `look` and returns the new version number.
-    @discardableResult
-    static func store(_ look: PhotoPetLook) throws -> Int {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try JSONEncoder().encode(look).write(to: lookURL, options: .atomic)
-        let defaults = UserDefaults.standard
-        let version = defaults.integer(forKey: versionKey) + 1
-        defaults.set(version, forKey: versionKey)
-        return version
     }
 
     private static func warn(_ title: String, _ error: Error) {
@@ -198,7 +272,7 @@ enum PetPhoto {
         return shrink(full, maxSide: maxSide)
     }
 
-    private static func shrink(_ image: CGImage, maxSide: Int) -> CGImage {
+    static func shrink(_ image: CGImage, maxSide: Int) -> CGImage {
         let scale = min(1, Double(maxSide) / Double(max(image.width, image.height)))
         let w = max(1, Int(Double(image.width) * scale)), h = max(1, Int(Double(image.height) * scale))
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
@@ -232,8 +306,20 @@ struct PetMenuItems: View {
             }
         }
         Divider()
+        let library = PetPhoto.library(version: version)
+        ForEach(library.pets) { pet in
+            let shown = photoOn && pet.id == library.activeID
+            if shown {
+                Menu("✓ 📷 \(pet.name)") {
+                    Button("Rename…") { PetPhoto.rename(pet.id) }
+                    Button("Remove…") { PetPhoto.remove(pet.id) }
+                }
+            } else {
+                Button("📷 \(pet.name)") { PetPhoto.pick(pet.id) }
+            }
+        }
         Button { PetPhoto.choose() } label: {
-            Text(photoOn ? "✓ 📷 My pet's photo (choose another…)" : "📷 Use a photo of my pet…")
+            Text(library.pets.isEmpty ? "📷 Use a photo of my pet…" : "➕ Add another pet from a photo…")
         }
         if photoOn, let build = PetPhoto.look(version: version)?.build {
             Menu("Ears") {
