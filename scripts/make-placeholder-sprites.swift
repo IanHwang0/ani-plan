@@ -20,16 +20,18 @@ struct RGBA {
     }
 }
 
+// White Munchkin cat: pure fluffy white with soft lavender-cream shading & sakura pink accents
 let catPalette: [Character: RGBA] = [
     "K": RGBA(hex: 0x2B2B2B), // 1px dark outline & eyes
     "W": RGBA(hex: 0xFFFFFF), // eye highlight
-    "O": RGBA(hex: 0xF4A259), // soft orange tabby fur
-    "D": RGBA(hex: 0xD47A34), // tabby stripes / shading
-    "C": RGBA(hex: 0xFFF1DC), // cream muzzle, belly, paws
-    "P": RGBA(hex: 0xF49FB3), // pink nose & inner ears
-    "B": RGBA(hex: 0xF7C2C7), // soft cheek blush
+    "O": RGBA(hex: 0xFAF8F6), // fluffy snow-white Munchkin fur
+    "D": RGBA(hex: 0xE2DCE8), // soft cool-lavender fur shading (no brown)
+    "C": RGBA(hex: 0xFFFFFF), // brightest white chest, muzzle, paws
+    "P": RGBA(hex: 0xF7A4B8), // soft pink inner ears, tiny nose, tongue
+    "B": RGBA(hex: 0xFBC6D0), // pastel pink cheek blush
 ]
 
+// Cream/white Shiba-like dog
 let dogPalette: [Character: RGBA] = [
     "K": RGBA(hex: 0x2B2B2B), // 1px dark outline, eyes, nose
     "W": RGBA(hex: 0xFFFFFF), // eye highlight
@@ -69,20 +71,6 @@ func stamp(_ base: inout Grid, x: Int, y: Int, _ pattern: [String]) {
             }
         }
     }
-}
-
-func shiftGrid(_ src: Grid, dx: Int, dy: Int) -> Grid {
-    var out = makeEmptyGrid()
-    for y in 0..<32 {
-        for x in 0..<32 {
-            let nx = x + dx
-            let ny = y + dy
-            if nx >= 0 && nx < 32 && ny >= 0 && ny < 32 {
-                out[ny][nx] = src[y][x]
-            }
-        }
-    }
-    return out
 }
 
 func renderStrip(frames: [Grid], palette: [Character: RGBA], to url: URL) throws {
@@ -146,11 +134,12 @@ func renderStrip(frames: [Grid], palette: [Character: RGBA], to url: URL) throws
 }
 
 // ============================================================================
-// CAT SPRITES (Orange Tabby, Chibi, 1px dark outline #2B2B2B)
+// WHITE MUNCHKIN CAT SPRITES (Fluffy white, short stubby legs, #2B2B2B outline)
 // ============================================================================
 
 func catPeekFrames() -> [Grid] {
-    // Only the head, facing LEFT, peeking from right edge (sits on left/center-left of frame)
+    // Lying flat on belly, head UPRIGHT (eyes level, ears up), BOTH front paws stretched left.
+    // Head & both paws sit inside x = 0..19 (visible area); body trails off x = 20..31.
     let f1 = parseGrid([
         "................................", // 0
         "................................", // 1
@@ -158,25 +147,25 @@ func catPeekFrames() -> [Grid] {
         "................................", // 3
         "................................", // 4
         "................................", // 5
-        ".........KK.........KK..........", // 6
-        "........KPKK.......KPKK.........", // 7
-        ".......KPPOKK.....KPPORK........".replacingOccurrences(of: "R", with: "O"), // 8
-        ".......KPOOOOKKKKKOOOPOK........", // 9
-        "......KOOOOODODODODOOOOOK.......", // 10
-        ".....KOOOOOODODODODOOOOOOK......", // 11
-        "....KOOOOOOOODODODOOOOOOOOK.....", // 12
-        "....KOOOOOOOOOOOOOOOOOOOOOKK....", // 13
-        "...KOOOOOOOOOOOOOOOOOOOOOOOKK...", // 14
-        "...KOOOWKOOOOOOOWKOOOOOOOOOOKK..", // 15
-        "...KOOOKKOOOOOOOKKOOOOOOOOOOOKK.", // 16
-        "...KOOOKKOOOOOOOKKOOOOOOOOOOOOKK", // 17
-        "...KOBBCOOOCPKOOBBOOOOOOOOOOOOKK", // 18
-        "....KOOCCCCCCCOOOOOOOOOOOOOOOOKK", // 19
-        "....KOOOCCCCCOOOOOOOOOOOOOOOOOKK", // 20
-        ".....KOOOOOOOOOOOOOOOOOOOOOOOOKK", // 21
-        "......KOOOOOOOOOOOOOOOOOOOOOOKK.", // 22
-        ".......KKOOOOOOOOOOOOOOOOOOOKK..", // 23
-        ".........KKKKKKKKKKKKKKKKKKKK...", // 24
+        "................................", // 6
+        "................................", // 7
+        "........KK......KK..............", // 8
+        ".......KOPK....KPOK.............", // 9
+        "......KOOPPKKKKPPOOK............", // 10
+        "......KOOOOOOOOOOOOK............", // 11
+        ".....KOOOOOOOOOOOOOOK...........", // 12
+        ".....KOOOWKOOOOOWKOOK...........", // 13
+        ".....KOOOKKOOOOOKKOOK...........", // 14
+        ".....KOBBOOOPKOOOBBOK...........", // 15
+        "......KOOOCCCCCDOOOOKKKKKKKK....", // 16
+        ".......KKOOOOOODDOOOOOOOOOOOKKK.", // 17
+        "....KKKK.KOOOOOODDOOOOOOOOOOOOKK", // 18
+        "...KCCCCKKOOOOOODDOOOOOOOOOOOOKK", // 19
+        "..KCCCCCKKOOOOOODDOOOOOOOOOOOOKK", // 20
+        "..KCCCKKKCCKOOOODDOOOOOOOOOOOOKK", // 21
+        "...KKKKCCCCKOOODDDDDDDDDDDDDDDKK", // 22
+        "......KCCCCKOOODDDDDDDDDDDDDDDKK", // 23
+        ".......KKKKKKKKKKKKKKKKKKKKKKKKK", // 24
         "................................", // 25
         "................................", // 26
         "................................", // 27
@@ -187,65 +176,71 @@ func catPeekFrames() -> [Grid] {
     ], name: "cat_peek_1")
 
     var f2 = f1
-    // Frame 2: clean 2px blink on both eyes (x=7..8 and x=16..17, y=15..17)
-    stamp(&f2, x: 7, y: 15, [
+    // Frame 2: blink + front paw tiny wiggle
+    stamp(&f2, x: 9, y: 13, [
         "OO",
         "KK",
-        "OO",
     ])
-    stamp(&f2, x: 16, y: 15, [
+    stamp(&f2, x: 16, y: 13, [
         "OO",
         "KK",
-        "OO",
+    ])
+    stamp(&f2, x: 1, y: 17, [
+        "...KKKK.",
+        "..KCCCCK",
+        ".KCCCCCK",
+        ".KCCCKKK",
+        "..KKKKCC",
+        ".....KCC",
     ])
     return [f1, f2]
 }
 
 func catIdleFrames() -> [Grid] {
-    // Sitting facing viewer, paws on bottom row y=31, tail curled to right
+    // Fluffy white Munchkin sitting facing viewer, short stubby paws on y=31, plush tail on right
     let f1 = parseGrid([
         "................................", // 0
         "................................", // 1
         "................................", // 2
         "................................", // 3
         "................................", // 4
-        "........KK..........KK..........", // 5
-        ".......KOPK........KPOK.........", // 6
-        "......KOOPPK......KPPOOK........", // 7
-        "......KOOOPOKKKKKKOPOOOK........", // 8
-        ".....KOOOOOODODODODOOOOOK.......", // 9
-        "....KOOOOOOODODODODOOOOOOK......", // 10
-        "....KOOOOOOOODODODOOOOOOOK......", // 11
-        "...KOOOOOOOOOOOOOOOOOOOOOOK.....", // 12
-        "...KOOOOOWKOOOOOOOOOWKOOOOK.....", // 13
-        "...KOOOOOKKOOOOOOOOOKKOOOOK.....", // 14
-        "...KOOOOOKKOOOOOOOOOKKOOOOK.....", // 15
+        "................................", // 5
+        "................................", // 6
+        "........KK..........KK..........", // 7
+        ".......KOPK........KPOK.........", // 8
+        "......KOOPPK......KPPOOK........", // 9
+        "......KOOOPOKKKKKKOPOOOK........", // 10
+        ".....KOOOOOOOOOOOOOOOOOOK.......", // 11
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 12
+        "....KOOOOOWKOOOOOOOWKOOOOK......", // 13
+        "...KOOOOOOKKOOOOOOOKKOOOOOK.....", // 14
+        "...KOOOOOOKKOOOOOOOKKOOOOOK.....", // 15
         "...KOOBBOOOOCPKCOOOOBBOOOOK.....", // 16
         "....KOOOOOOCCCCCOOOOOOOOOK......", // 17
-        ".....KOOOOOCCCCCOOOOOOOOK.......", // 18
-        "......KKOOOOOOOOOOOOOOKK........", // 19
-        ".......KOOOCCCCCCOOOOOK.........", // 20
-        "......KOOOOCCCCCCOOOOOOK....KK..", // 21
-        "......KDOOOCCCCCCOOOODOK...KCCK.", // 22
-        "......KOOOOCCCCCCOOOOOOK...KCOK.", // 23
-        "......KDOOOCCCCCCOOOODOK...KOOK.", // 24
-        "......KOOOOCCCCCCOOOOOOK..KOOK..", // 25
-        "......KOOOOCCCCCCOOOOOOK..KOOK..", // 26
-        "......KOOOOKCCCCKOOOOOOK.KOOK...", // 27
-        "......KOOOKCOCKCCKOOOOOKKOOK....", // 28
-        "......KCCCKCCCKCCKCCCCKKOOK.....", // 29
-        "......KCCCKCCCKCCKCCCCKOOK......", // 30
-        ".......KKK.KKK.KK.KKKK.KK.......", // 31
+        ".....KDOOOOCCCCCOOOOOOODK.......", // 18
+        "......KKDDOOOOOOOOOOODKK........", // 19
+        ".......KOOCCCCCCCCCCCOOK........", // 20
+        "......KOOOCCCCCCCCCCCOOOK...KKK.", // 21
+        ".....KOOOOCCCCCCCCCCCOOOOK.KOOOK", // 22
+        ".....KOOOOCCCCCCCCCCCOOOOKKOOOOK", // 23
+        ".....KOOOOCCCCCCCCCCCOOOOKKDOOOK", // 24
+        ".....KOOOOCCCCCCCCCCCOOOOKKDOOK.", // 25
+        ".....KDOOOCCCCCCCCCCCOODKKDOOK..", // 26
+        ".....KDOOOCCCCCCCCCCCOODKDOOK...", // 27
+        "......KDDKCCKCCCCKCCKDDKKOOK....", // 28
+        "......KCCKCCKCCCCKCCKCCKOOK.....", // 29
+        "......KCCKCCKCCCCKCCKCCKK.......", // 30
+        ".......KK.KK.KKKK.KK.KK.........", // 31
     ], name: "cat_idle_1")
 
     var f2 = f1
-    // Frame 2: blink
-    stamp(&f2, x: 9, y: 13, [
+    // Frame 2: gentle blink
+    stamp(&f2, x: 10, y: 13, [
         "OO",
         "KK",
         "OO",
     ])
-    stamp(&f2, x: 20, y: 13, [
+    stamp(&f2, x: 19, y: 13, [
         "OO",
         "KK",
         "OO",
@@ -254,28 +249,24 @@ func catIdleFrames() -> [Grid] {
 }
 
 func catDrowsyFrames() -> [Grid] {
-    // Sitting facing viewer, half-closed eyes; frame 2 head nods down 1-2px
+    // Sitting facing viewer, half-closed eyes; frame 2 head nods down 2px (no zZz)
     var f1 = catIdleFrames()[0]
-    // Half-closed sleepy eyes (eyelids on top)
-    stamp(&f1, x: 9, y: 13, [
+    stamp(&f1, x: 10, y: 13, [
         "DD",
         "KK",
         "OO",
     ])
-    stamp(&f1, x: 20, y: 13, [
+    stamp(&f1, x: 19, y: 13, [
         "DD",
         "KK",
         "OO",
     ])
 
-    // Frame 2: head lowered by 2px (nodding off) while body stays anchored at y=31
     var f2 = makeEmptyGrid()
-    // Copy lower body (y=20..31) from f1
     for y in 20..<32 {
         f2[y] = f1[y]
     }
-    // Copy head (y=5..19) shifted down by 2px
-    for y in 5...19 {
+    for y in 7...19 {
         for x in 0..<32 {
             let ch = f1[y][x]
             if ch != "." {
@@ -283,13 +274,12 @@ func catDrowsyFrames() -> [Grid] {
             }
         }
     }
-    // Make eyes nearly closed in nod-off frame
-    stamp(&f2, x: 9, y: 15, [
+    stamp(&f2, x: 10, y: 15, [
         "OO",
         "KK",
         "OO",
     ])
-    stamp(&f2, x: 20, y: 15, [
+    stamp(&f2, x: 19, y: 15, [
         "OO",
         "KK",
         "OO",
@@ -298,107 +288,94 @@ func catDrowsyFrames() -> [Grid] {
 }
 
 func catWalkFrames() -> [Grid] {
-    // Side view facing LEFT, 4-frame leg cycle with small body bob, feet on y=31
+    // White Munchkin side view facing LEFT: big round head, plush low body, SHORT stubby legs on y=31!
     func buildWalkFrame(bob: Int, legs: [String], tailWag: Int) -> Grid {
         var g = makeEmptyGrid()
-        // Head (facing left) + body
         let body: [String] = [
             "     KK     KK                  ", // 0
             "    KOPK   KPOK                 ", // 1
             "   KOOPPK KPOOK                 ", // 2
             "   KOOOPOKKOOOK                 ", // 3
-            "  KOOOODODODOOOK                ", // 4
-            " KOOOOODODODOOOOK               ", // 5
-            " KOOOOOOOOOOOOOOK               ", // 6
-            " KOOOWKOOOOOWKOOK               ", // 7
-            " KOOOKKOOOOOKKOOK               ", // 8
-            " KOBBCPKOOOBBOOOK               ", // 9
-            "  KOOCCCOOOOOOOOK               ", // 10
-            "   KKOOOOOOOOOOOKKKKKKK         ", // 11
-            "     KOOOOOOOOOODODODOOKK       ", // 12
-            "     KOOOOOOOOOODODODOOOOK      ", // 13
-            "     KOOOOOOOOOOOOOOOOOOOOK     ", // 14
-            "     KOOCCCCCCOOOOOOOOOOOOK     ", // 15
-            "      KKCCCCCCOOOOOOOOOOOK      ", // 16
+            "  KOOOOOOOOOOOOK                ", // 4
+            " KOOOOOOOOOOOOOOK               ", // 5
+            " KOOOWKOOOOOWKOOK               ", // 6
+            " KOOOKKOOOOOKKOOK               ", // 7
+            " KOBBCPKOOOBBOOOK               ", // 8
+            "  KOOCCCOOOOOOOOK               ", // 9
+            "   KKDDDOOOOOOOOKKKKKKK         ", // 10
+            "     KOOOOOOOOOOOOOOOOOOKK      ", // 11
+            "    KOOOOOOOOOOOOOOOOOOOOOK     ", // 12
+            "    KOOCCCCCCCCOOOOOOOOOOOOK    ", // 13
+            "    KOOCCCCCCCCOOOOOOODDDDDOK   ", // 14
+            "     KKCCCCCCCCDDDDDDDDDDDOK    ", // 15
         ]
-        let baseY = 8 + bob
+        // Munchkin sits lower (body closer to ground, legs only 4-5px tall!)
+        let baseY = 12 + bob
         stamp(&g, x: 1, y: baseY, body)
 
-        // Tail attached to rump on the right (wag shifts upper tip only)
-        let tailY = 13 + bob
+        // Fluffy white tail attached to rump
+        let tailY = 15 + bob
         let tailPattern: [String] = tailWag == 0 ? [
-            "  KK ",
-            " KCCK",
-            " KCOK",
-            " KOOK",
-            "KOOK ",
-            "KOOK ",
-            "KOOK ",
-            "KKK  ",
+            "  KKK ",
+            " KOOOK",
+            " KOOOK",
+            " KDOOK",
+            "KDOOK ",
+            "KDOOK ",
+            "KKOK  ",
+            "KKK   ",
         ] : (tailWag > 0 ? [
-            "   KK",
-            "  KCCK",
-            "  KCOK",
-            " KOOK",
-            " KOOK",
-            "KOOK ",
-            "KOOK ",
-            "KKK  ",
+            "   KKK",
+            "  KOOOK",
+            "  KOOOK",
+            " KDOOK",
+            " KDOOK",
+            "KDOOK ",
+            "KKOK  ",
+            "KKK   ",
         ] : [
-            " KK  ",
-            "KCCK ",
-            "KCOK ",
-            "KOOK ",
-            "KOOK ",
-            "KOOK ",
-            "KOOK ",
-            "KKK  ",
+            " KKK  ",
+            "KOOOK ",
+            "KOOOK ",
+            "KDOOK ",
+            "KDOOK ",
+            "KDOOK ",
+            "KKOK  ",
+            "KKK   ",
         ])
         stamp(&g, x: 25, y: tailY, tailPattern)
 
-        // Legs anchored to y=24..31 (connects cleanly even when bob = -1)
         if bob == -1 {
-            stamp(&g, x: 6, y: 24, [legs[0]])
+            stamp(&g, x: 6, y: 27, [legs[0]])
         }
-        stamp(&g, x: 6, y: 25, legs)
+        stamp(&g, x: 6, y: 28, legs)
         return g
     }
 
+    // Short adorable Munchkin 4-pixel legs (y=28..31)
     let strideA: [String] = [
-        "  KOOOK       KOOOK ", // 25
-        " KOOOK         KOOOK", // 26
-        " KOOOK         KOOOK", // 27
-        "KCCCK           KCCK", // 28
-        "KCCK            KCCK", // 29
-        "KCCK            KCCK", // 30
-        " KKK             KK ", // 31
+        " KCCCK       KCCCK ", // 28
+        "KCCCK         KCCCK", // 29
+        "KCCK           KCCK", // 30
+        " KKK           KKK ", // 31
     ]
     let passA: [String] = [
-        "   KOOOK     KOOOK  ", // 25
-        "   KOOOK     KOOOK  ", // 26
-        "   KOOOK     KOOOK  ", // 27
-        "   KCCCK     KCCCK  ", // 28
-        "   KCCK      KCCK   ", // 29
-        "   KCCK      KCCK   ", // 30
-        "    KK        KK    ", // 31
+        "  KCCCK     KCCCK  ", // 28
+        "  KCCCK     KCCCK  ", // 29
+        "  KCCK      KCCK   ", // 30
+        "   KK        KK    ", // 31
     ]
     let strideB: [String] = [
-        "    KOOOK   KOOOK   ", // 25
-        "     KOOOK KOOOK    ", // 26
-        "     KOOOK KOOOK    ", // 27
-        "      KCCK KCCK     ", // 28
-        "      KCCK KCCK     ", // 29
-        "      KCCK KCCK     ", // 30
-        "       KK   KK      ", // 31
+        "   KCCCK   KCCCK   ", // 28
+        "    KCCCK KCCCK    ", // 29
+        "    KCCK   KCCK    ", // 30
+        "     KK     KK     ", // 31
     ]
     let passB: [String] = [
-        "   KOOOK     KOOOK  ", // 25
-        "   KOOOK     KOOOK  ", // 26
-        "   KOOOK     KOOOK  ", // 27
-        "   KCCCK     KCCCK  ", // 28
-        "    KCCK     KCCK   ", // 29
-        "    KCCK     KCCK   ", // 30
-        "     KK       KK    ", // 31
+        "  KCCCK     KCCCK  ", // 28
+        "  KCCCK     KCCCK  ", // 29
+        "   KCCK     KCCK   ", // 30
+        "    KK       KK    ", // 31
     ]
 
     return [
@@ -410,7 +387,7 @@ func catWalkFrames() -> [Grid] {
 }
 
 func catSleepFrames() -> [Grid] {
-    // Curled up in a round loaf/donut shape, eyes closed, tail wrapped, bottom row y=31
+    // Curled up white fluffy marshmallow/donut loaf, eyes closed, tail wrapped, y=31
     let f1 = parseGrid([
         "................................", // 0
         "................................", // 1
@@ -429,20 +406,20 @@ func catSleepFrames() -> [Grid] {
         "................................", // 14
         "................................", // 15
         "..........KKKKKKKKKK............", // 16
-        "........KKOOODODODOOKK..........", // 17
-        "......KKOOOOODODODOOOOKK........", // 18
-        ".....KOOOKKOOODODODOOOOOK.......", // 19
+        "........KKOOOOOOOOOOKK..........", // 17
+        "......KKOOOOOOOOOOOOOOKK........", // 18
+        ".....KOOOKKOOOOOOOOOOOOOK.......", // 19
         "....KOOOKPOKOOOOOOOOOOOOOK......", // 20
-        "...KOOOOKOOOKOOOOOODODODOOK.....", // 21
-        "...KOOOOOOOOOOOOOOODODODOOK.....", // 22
+        "...KOOOOKOOOKOOOOOODDDDOOOK.....", // 21
+        "...KOOOOOOOOOOOOOOODDDDOOOK.....", // 22
         "..KOOOOOKKOOOKKOOOOOOOOOOOOK....", // 23
         "..KOOOOBBCPKOBBOOOOOOOOKKKOK....", // 24
         "..KOOOOOCCCCCOOOOOOOOKCCCOK.....", // 25
         "..KOOOOOOOOOOOOOOOOOKCCCCOK.....", // 26
         "...KOOOOOOOOOOOOOOOKCCCCOOK.....", // 27
-        "...KOOOOOOKKKKKKKKKCCCCOOK......", // 28
-        "....KOOOOOCCCCCCCCCCCCOOK.......", // 29
-        ".....KKOOOOOOOOOOOOOOOKK........", // 30
+        "...KDOOOOOKKKKKKKKKCCCCDDK......", // 28
+        "....KDDDDDCCCCCCCCCCCCDDK.......", // 29
+        ".....KKDDDDDDDDDDDDDDDKK........", // 30
         ".......KKKKKKKKKKKKKKKK.........", // 31
     ], name: "cat_sleep_1")
 
@@ -464,33 +441,87 @@ func catSleepFrames() -> [Grid] {
         "................................", // 13
         "................................", // 14
         "..........KKKKKKKKKK............", // 15
-        "........KKOOODODODOOKK..........", // 16
-        "......KKOOOOODODODOOOOKK........", // 17
-        ".....KOOOOOOODODODOOOOOOK.......", // 18
-        "....KOOOKKOOOODODODOOOOOOK......", // 19
+        "........KKOOOOOOOOOOKK..........", // 16
+        "......KKOOOOOOOOOOOOOOKK........", // 17
+        ".....KOOOOOOOOOOOOOOOOOOOK......", // 18
+        "....KOOOKKOOOOOOOOOOOOOOOK......", // 19
         "...KOOOKPOKOOOOOOOOOOOOOOOK.....", // 20
-        "...KOOOOKOOOKOOOOOODODODOOK.....", // 21
-        "..KOOOOOOOOOOOOOOOODODODOOK.....", // 22
+        "...KOOOOKOOOKOOOOOODDDDOOOK.....", // 21
+        "..KOOOOOOOOOOOOOOOODDDDOOOK.....", // 22
         "..KOOOOOKKOOOKKOOOOOOOOOOOOK....", // 23
         "..KOOOOBBCPKOBBOOOOOOOOKKKOK....", // 24
         "..KOOOOOCCCCCOOOOOOOOKCCCOK.....", // 25
         "..KOOOOOOOOOOOOOOOOOKCCCCOK.....", // 26
         "...KOOOOOOOOOOOOOOOKCCCCOOK.....", // 27
-        "...KOOOOOOKKKKKKKKKCCCCOOK......", // 28
-        "....KOOOOOCCCCCCCCCCCCOOK.......", // 29
-        ".....KKOOOOOOOOOOOOOOOKK........", // 30
+        "...KDOOOOOKKKKKKKKKCCCCDDK......", // 28
+        "....KDDDDDCCCCCCCCCCCCDDK.......", // 29
+        ".....KKDDDDDDDDDDDDDDDKK........", // 30
         ".......KKKKKKKKKKKKKKKK.........", // 31
     ], name: "cat_sleep_2")
 
     return [f1, f2]
 }
 
-// ============================================================================
-// DOG SPRITES (Cream/White Shiba-like, Chibi, 1px dark outline #2B2B2B)
-// ============================================================================
+func catHangFrames() -> [Grid] {
+    // Hanging from a ledge by two front paws at y=0..3, body dangles straight down facing viewer.
+    // Frame 2: hind legs & tail swing slightly.
+    let f1 = parseGrid([
+        "........KKK..........KKK........", // 0
+        ".......KCCCK........KCCCK.......", // 1
+        ".......KCCCK........KCCCK.......", // 2
+        ".......KCOKK........KKOCK.......", // 3
+        ".......KOPK..KKKKKK..KPOK.......", // 4
+        "......KOOPPKOOOOOOOOOKPOOK......", // 5
+        "......KOOOOOOOOOOOOOOOOOOK......", // 6
+        ".....KOOOOOOOOOOOOOOOOOOOOK.....", // 7
+        ".....KOOOOOWKOOOOOOWKOOOOOK.....", // 8
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 9
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 10
+        ".....KOOBBOOOOCPKCOOOBBOOOK.....", // 11
+        "......KOOOOOOCCCCCOOOOOOOK......", // 12
+        ".......KKDDOOOOOOOOOOODKK.......", // 13
+        "........KOOCCCCCCCCCCCOOK.......", // 14
+        "........KOOCCCCCCCCCCCOOK.......", // 15
+        "........KOOCCCCCCCCCCCOOK.......", // 16
+        "........KOOCCCCCCCCCCCOOK.......", // 17
+        "........KOOCCCCCCCCCCCOOK.......", // 18
+        "........KDOCCCCCCCCCCCODK.......", // 19
+        "........KDOCCCCCCCCCCCODK.......", // 20
+        ".........KDOOOOOOOOOOODK..KK....", // 21
+        ".........KCCCKKKKKKKCCCK.KOOK...", // 22
+        ".........KCCCK.....KCCCK.KDOK...", // 23
+        ".........KCCCK.....KCCCK.KDOK...", // 24
+        "..........KKK.......KKK.KOOK....", // 25
+        "........................KOOK....", // 26
+        ".........................KK.....", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "cat_hang_1")
 
-func dogPeekFrames() -> [Grid] {
-    // Only the head, facing LEFT, peeking from right edge, rounded cute shiba ears
+    // Frame 2: little legs kick/swing slightly right & tail sways
+    var f2 = makeEmptyGrid()
+    for y in 0..<21 {
+        f2[y] = f1[y]
+    }
+    stamp(&f2, x: 0, y: 21, [
+        ".........KDOOOOOOOOOOODK........", // 21
+        "..........KCCCKKKKKKKCCCK.......", // 22
+        "...........KCCCK.....KCCCK......", // 23
+        "...........KCCCK.....KCCCK......", // 24
+        "............KKK...KK..KKK.......", // 25
+        ".................KOOK...........", // 26
+        "................KDOOK...........", // 27
+        "................KOOK............", // 28
+        ".................KK.............", // 29
+    ])
+    return [f1, f2]
+}
+
+func catDoneFrames() -> [Grid] {
+    // Everything done! Resting chin on ledge. ONLY head + two front paws (no body below).
+    // Paws flat on bottom rows y=27..31, happy ^ ^ eyes & smile.
     let f1 = parseGrid([
         "................................", // 0
         "................................", // 1
@@ -499,24 +530,230 @@ func dogPeekFrames() -> [Grid] {
         "................................", // 4
         "................................", // 5
         "................................", // 6
-        "........KKK........KKK..........", // 7
-        ".......KDDDK......KDDDK.........", // 8
-        "......KDOPODK....KDOPODK........", // 9
-        "......KDOOOODKKKKDOOOODK........", // 10
-        ".....KOOOOOOOOOOOOOOOOOOK.......", // 11
-        "....KOOOOCCOOOOOOOOCCOOOOK......", // 12
-        "....KOOOOOOOOOOOOOOOOOOOOOKK....", // 13
-        "...KOOOOOOOOOOOOOOOOOOOOOOOKK...", // 14
-        "...KOOOWKOOOOOOOWKOOOOOOOOOOKK..", // 15
-        "...KOOOKKOOOOOOOKKOOOOOOOOOOOKK.", // 16
-        "...KOCCKKCCCCCCCKKOOOOOOOOOOOOKK", // 17
-        "...KCBCCCCCCCCCCCBBOOOOOOOOOOOKK", // 18
-        "....KCCCKKCCCCCCCCOOOOOOOOOOOOKK", // 19
-        "....KCCCCCCCCCCCCOOOOOOOOOOOOOKK", // 20
-        ".....KCCCCCCCCCCOOOOOOOOOOOOOOKK", // 21
-        "......KCCCCCCCCOOOOOOOOOOOOOOKK.", // 22
-        ".......KKCCCCCOOOOOOOOOOOOOOKK..", // 23
-        ".........KKKKKKKKKKKKKKKKKKKK...", // 24
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        "........KK..........KK..........", // 14
+        ".......KOPK........KPOK.........", // 15
+        "......KOOPPK......KPPOOK........", // 16
+        "......KOOOPOKKKKKKOPOOOK........", // 17
+        ".....KOOOOOOOOOOOOOOOOOOK.......", // 18
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 19
+        "....KOOOOOKKOOOOOOKKOOOOOK......", // 20
+        "...KOOOOOKOKOOOOOOKOKOOOOOK.....", // 21
+        "...KOOOOOOOOOOOOOOOOOOOOOOK.....", // 22
+        "...KOOBBOOOOCPKCOOOOBBOOOOK.....", // 23
+        "....KOOOOOOKCCCKCOOOOOOOOK......", // 24
+        "....KOOOOOOOKCKOOOOOOOOOOK......", // 25
+        ".....KKDDDDDDDDDDDDDDDDKK.......", // 26
+        "....KKK.KKKKKKKKKKKKKKKK.KKK....", // 27
+        "...KCCCK................KCCCK...", // 28
+        "..KCCCCCK..............KCCCCCK..", // 29
+        "..KCCCCCK..............KCCCCCK..", // 30
+        "...KKKKK................KKKKK...", // 31
+    ], name: "cat_done_1")
+
+    // Frame 2: right ear twitches slightly down-right
+    var f2 = f1
+    stamp(&f2, x: 18, y: 14, [
+        "........",
+        "...KK...",
+        "..KPOK..",
+        "KKPPOOK.",
+        "OOOOOOOK",
+    ])
+    return [f1, f2]
+}
+
+func catGroomFrames() -> [Grid] {
+    // 4 frames: sitting (feet on y=31), raising left front paw and licking it
+    let base = catIdleFrames()[0]
+
+    // Frame 0: raising left paw partway up
+    var f0 = base
+    stamp(&f0, x: 10, y: 20, [
+        "....",
+        "KCCK",
+        "KCCK",
+        "KKKK",
+    ])
+
+    // Frame 1: paw up near mouth, eyes closed happy, pink tongue out licking paw
+    var f1 = base
+    stamp(&f1, x: 10, y: 13, [
+        "OO",
+        "KK",
+        "OO",
+    ])
+    stamp(&f1, x: 19, y: 13, [
+        "OO",
+        "KK",
+        "OO",
+    ])
+    stamp(&f1, x: 11, y: 16, [
+        ".KK.PP",
+        "KCCKPP",
+        "KCCKK.",
+        ".KKK..",
+    ])
+
+    // Frame 2: paw 1px higher wiping cheek, eyes closed happy, tongue in
+    var f2 = base
+    stamp(&f2, x: 10, y: 13, [
+        "KK",
+        "OO",
+        "OO",
+    ])
+    stamp(&f2, x: 19, y: 13, [
+        "KK",
+        "OO",
+        "OO",
+    ])
+    stamp(&f2, x: 10, y: 15, [
+        ".KK.",
+        "KCCK",
+        "KCCK",
+        ".KK.",
+    ])
+
+    // Frame 3: paw lowering with satisfied blink
+    var f3 = base
+    stamp(&f3, x: 10, y: 13, [
+        "OO",
+        "KK",
+        "OO",
+    ])
+    stamp(&f3, x: 19, y: 13, [
+        "OO",
+        "KK",
+        "OO",
+    ])
+    stamp(&f3, x: 10, y: 19, [
+        ".KK.",
+        "KCCK",
+        "KCCK",
+        ".KK.",
+    ])
+
+    return [f0, f1, f2, f3]
+}
+
+func catStretchFrames() -> [Grid] {
+    // 4 frames: play-bow stretch facing LEFT (front paws reach left, rear end up, then back to standing)
+    let standing = catWalkFrames()[1]
+
+    // Frame 1 & 3: mid play-bow transition
+    let midBow = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        ".........................KKK....", // 12
+        "........................KOOOK...", // 13
+        "........................KDOOK...", // 14
+        ".....KK....KK.........KKDOOK....", // 15
+        "....KOPK..KPOK......KKOOOOOK....", // 16
+        "...KOOPPKKPOOK.....KOOOOOOOK....", // 17
+        "..KOOOOOOOOOOOK...KOOOOOOOOOK...", // 18
+        "..KOOOWKOOOWKOK..KOOOOOOOOOOOK..", // 19
+        "..KOOOKKOOOKKOKKKOOOOOOOOOOOOK..", // 20
+        "..KOBBCPKOBBOOOKOOOOOOOOOOOOOK..", // 21
+        "...KOOCCCOOOOOOOOOOOOOOOOOOOOK..", // 22
+        "....KKDDDOOOOOOCCCCCCCCOOOOODK..", // 23
+        "......KOOOOOOOOCCCCCCCCDDDDOK...", // 24
+        ".....KCCCCKOOOOCCCCCCCCKDDDK....", // 25
+        "....KCCCCK..KKKCCCCCCCCKCCCK....", // 26
+        "...KCCCCK......KKKKKKKKKCCCK....", // 27
+        "..KCCCCK...............KCCCK....", // 28
+        "..KCCCK................KCCCK....", // 29
+        "..KCCK.................KCCK.....", // 30
+        "...KK...................KK......", // 31
+    ], name: "cat_stretch_mid")
+
+    // Frame 2: full deep play-bow stretch! Front paws extended far left, chest low, butt high, happy eyes
+    let deepBow = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "..........................KKK...", // 10
+        ".........................KOOOK..", // 11
+        ".........................KDOOK..", // 12
+        "........................KDOOK...", // 13
+        "......................KKDOOK....", // 14
+        "....................KKOOOOOK....", // 15
+        "...................KOOOOOOOOOK..", // 16
+        "......KK....KK....KOOOOOOOOOOK..", // 17
+        ".....KOPK..KPOK..KOOOOOOOOOOOK..", // 18
+        "....KOOPPKKPOOK.KOOOOOOOOOOOOK..", // 19
+        "...KOOOOOOOOOOOKOOOOOOOOOOOOOK..", // 20
+        "...KOOOOOOOOOOOKOOOOOOOOOOOOOK..", // 21
+        "...KOOOKKOOOKKOKOOOOOOOOOOOOOK..", // 22
+        "...KOBBCPKOBBOOOKOOOOOOOOOODDK..", // 23
+        "....KOOCCCOOOOOOOCCCCCCCCDDDK...", // 24
+        ".....KKDDDOOOOOOOCCCCCCCCKCCK...", // 25
+        "....KCCCCCKOOOOOOCCCCCCCCKCCK...", // 26
+        "..KKCCCCCCK.KKKKKCCCCCCCCKCCK...", // 27
+        ".KCCCCCCCCK......KKKKKKKKKCCK...", // 28
+        ".KCCCCCKKK...............KCCK...", // 29
+        ".KCCCCK..................KCCK...", // 30
+        "..KKKK....................KK....", // 31
+    ], name: "cat_stretch_deep")
+
+    return [standing, midBow, deepBow, midBow]
+}
+
+// ============================================================================
+// CREAM/WHITE SHIBA DOG SPRITES (Chibi, rounded shiba ears, #2B2B2B outline)
+// ============================================================================
+
+func dogPeekFrames() -> [Grid] {
+    // Lying flat on belly, head UPRIGHT (eyes level, ears up), BOTH front paws stretched left.
+    // Head & both paws sit inside x = 0..19 (visible area); body trails off x = 20..31.
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        ".......KKK......KKK.............", // 8
+        "......KDDDK....KDDDK............", // 9
+        "......KDOPOKKKKOPODK............", // 10
+        ".....KOOOOOOOOOOOOOOK...........", // 11
+        ".....KOOCCOOOOOOCCOOK...........", // 12
+        ".....KOOOWKOOOOOWKOOK...........", // 13
+        ".....KOOOKKOOOOOKKOOK...........", // 14
+        ".....KCBCCCCKKCCCCBCK...........", // 15
+        "......KCCCCCCCCCCCCOKKKKKKKK....", // 16
+        ".......KKCCCCCCCCOOOOOOOOOOOKKK.", // 17
+        "....KKKK.KCCCCCCOOOOOOOOOOOOOOKK", // 18
+        "...KCCCCKKCCCCCCOOOOOOOOOOOOOOKK", // 19
+        "..KCCCCCKKCCCCCCOOOOOOOOOOOOOOKK", // 20
+        "..KCCCKKKCCKCCCCOOOOOOOOOOOOOOKK", // 21
+        "...KKKKCCCCKCCCDDDDDDDDDDDDDDDKK", // 22
+        "......KCCCCKCCCDDDDDDDDDDDDDDDKK", // 23
+        ".......KKKKKKKKKKKKKKKKKKKKKKKKK", // 24
         "................................", // 25
         "................................", // 26
         "................................", // 27
@@ -527,16 +764,22 @@ func dogPeekFrames() -> [Grid] {
     ], name: "dog_peek_1")
 
     var f2 = f1
-    // Frame 2: blink
-    stamp(&f2, x: 7, y: 15, [
+    // Frame 2: blink + tiny front paw wiggle
+    stamp(&f2, x: 9, y: 13, [
         "OO",
         "KK",
-        "CC",
     ])
-    stamp(&f2, x: 16, y: 15, [
+    stamp(&f2, x: 16, y: 13, [
         "OO",
         "KK",
-        "CC",
+    ])
+    stamp(&f2, x: 1, y: 17, [
+        "...KKKK.",
+        "..KCCCCK",
+        ".KCCCCCK",
+        ".KCCCKKK",
+        "..KKKKCC",
+        ".....KCC",
     ])
     return [f1, f2]
 }
@@ -560,7 +803,7 @@ func dogIdleFrames() -> [Grid] {
         "...KOOOOOWKOOOOOOOOOWKOOOOK.....", // 13
         "...KOOOOOKKOOOOOOOOOKKOOOOK.....", // 14
         "...KOOCCCKKCCCCCCCCCKKCCOOK.....", // 15
-        "...KCBCCCCCCC KCCCCCCCCBCK......".replacingOccurrences(of: " ", with: "K"), // 16
+        "...KCBCCCCCCCKKCCCCCCCCBCK......", // 16
         "....KCCCCCCCCCKCCCCCCCCCK.......", // 17
         ".....KCCCCCCCCCCCCCCCCCK........", // 18
         "......KKCCCCCCCCCCCCCKK.........", // 19
@@ -589,7 +832,7 @@ func dogIdleFrames() -> [Grid] {
 }
 
 func dogDrowsyFrames() -> [Grid] {
-    // Sitting facing viewer, half-closed eyes; frame 2 head lowered (nodding off)
+    // Sitting facing viewer, half-closed eyes; frame 2 head nods down 2px (no zZz)
     var f1 = dogIdleFrames()[0]
     stamp(&f1, x: 9, y: 13, [
         "DD",
@@ -653,7 +896,6 @@ func dogWalkFrames() -> [Grid] {
         let baseY = 8 + bob
         stamp(&g, x: 1, y: baseY, body)
 
-        // Curled shiba tail attached to the back-right
         let tailY = 15 + bob
         let tailPattern: [String] = tailWag >= 0 ? [
             " KKK ",
@@ -761,7 +1003,6 @@ func dogSleepFrames() -> [Grid] {
         ".......KKKKKKKKKKKKKKKK.........", // 31
     ], name: "dog_sleep_1")
 
-    // Frame 2: gentle breathing (back 1px taller)
     let f2 = parseGrid([
         "................................", // 0
         "................................", // 1
@@ -800,6 +1041,256 @@ func dogSleepFrames() -> [Grid] {
     return [f1, f2]
 }
 
+func dogHangFrames() -> [Grid] {
+    // Hanging from a ledge by two front paws at y=0..3, body dangles straight down facing viewer.
+    let f1 = parseGrid([
+        "........KKK..........KKK........", // 0
+        ".......KCCCK........KCCCK.......", // 1
+        ".......KCCCK........KCCCK.......", // 2
+        ".......KCOKK........KKOCK.......", // 3
+        "......KDDDK..KKKKKK..KDDDK......", // 4
+        "......KDOPOKOOOOOOOOOKOPDK......", // 5
+        "......KOOCCOOOOOOOOOOCCOOK......", // 6
+        ".....KOOOOOOOOOOOOOOOOOOOOK.....", // 7
+        ".....KOOOOOWKOOOOOOWKOOOOOK.....", // 8
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 9
+        ".....KOOCCCKKCCCCCCKKCCOOOK.....", // 10
+        ".....KCBCCCCCCKKCCCCCCCBCK......", // 11
+        "......KCCCCCCCCCCCCCCCCCK.......", // 12
+        ".......KKCCCCCCCCCCCCCKK........", // 13
+        "........KOOCCCCCCCCCCCOOK.......", // 14
+        "........KOOCCCCCCCCCCCOOK.......", // 15
+        "........KOOCCCCCCCCCCCOOK.......", // 16
+        "........KOOCCCCCCCCCCCOOK.......", // 17
+        "........KOOCCCCCCCCCCCOOK.......", // 18
+        "........KOOCCCCCCCCCCCOOK.......", // 19
+        "........KOOCCCCCCCCCCCOOK.......", // 20
+        ".........KOOOOOOOOOOOOOK..KK....", // 21
+        ".........KOOOKKKKKKKOOOK.KCCK...", // 22
+        ".........KCCCK.....KCCCK.KDOK...", // 23
+        ".........KCCCK.....KCCCK.KOOK...", // 24
+        "..........KKK.......KKK...KK....", // 25
+        "................................", // 26
+        "................................", // 27
+        "................................", // 28
+        "................................", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_hang_1")
+
+    // Frame 2: hind legs & tail swing slightly
+    var f2 = makeEmptyGrid()
+    for y in 0..<21 {
+        f2[y] = f1[y]
+    }
+    stamp(&f2, x: 0, y: 21, [
+        ".........KOOOOOOOOOOOOOK........", // 21
+        "..........KOOOKKKKKKKOOOK.......", // 22
+        "...........KCCCK.....KCCCK......", // 23
+        "...........KCCCK..KK.KCCCK......", // 24
+        "............KKK..KCCK.KKK.......", // 25
+        ".................KDOK...........", // 26
+        "..................KK............", // 27
+    ])
+    return [f1, f2]
+}
+
+func dogDoneFrames() -> [Grid] {
+    // Everything done! Resting chin on ledge. ONLY head + two front paws (no body below).
+    // Paws flat on bottom rows y=27..31, happy ^ ^ eyes & smile.
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "................................", // 12
+        "................................", // 13
+        ".......KKK..........KKK.........", // 14
+        "......KDDDK........KDDDK........", // 15
+        ".....KDOPODK......KDOPODK.......", // 16
+        ".....KDOOOODKKKKKKDOOOODK.......", // 17
+        "....KOOOOOCCOOOOOOCCOOOOOK......", // 18
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 19
+        "...KOOOOOOKKOOOOOOKKOOOOOOK.....", // 20
+        "...KOOOOOKOKOOOOOOKOKOOOOOK.....", // 21
+        "...KOOCCCCCCCCCCCCCCCCCCOOK.....", // 22
+        "...KCBCCCCCCCKKCCCCCCCCBCK......", // 23
+        "....KCCCCCCCKCCKCCCCCCCCK.......", // 24
+        "....KCCCCCCCCKKCCCCCCCCCK.......", // 25
+        ".....KKCCCCCCCCCCCCCCCCKK.......", // 26
+        "....KKK.KKKKKKKKKKKKKKKK.KKK....", // 27
+        "...KCCCK................KCCCK...", // 28
+        "..KCCCCCK..............KCCCCCK..", // 29
+        "..KCCCCCK..............KCCCCCK..", // 30
+        "...KKKKK................KKKKK...", // 31
+    ], name: "dog_done_1")
+
+    // Frame 2: right ear twitches slightly down-right + tiny smile shift
+    var f2 = f1
+    stamp(&f2, x: 18, y: 14, [
+        ".........",
+        "..KKK....",
+        ".KDDDK...",
+        "KKDOPODK.",
+        "OOOOOOODK",
+    ])
+    return [f1, f2]
+}
+
+func dogGroomFrames() -> [Grid] {
+    // 4 frames: sitting (feet on y=31), licking raised front paw
+    let base = dogIdleFrames()[0]
+
+    var f0 = base
+    stamp(&f0, x: 10, y: 20, [
+        "....",
+        "KCCK",
+        "KCCK",
+        "KKKK",
+    ])
+
+    var f1 = base
+    stamp(&f1, x: 9, y: 13, [
+        "OO",
+        "KK",
+        "CC",
+    ])
+    stamp(&f1, x: 20, y: 13, [
+        "OO",
+        "KK",
+        "CC",
+    ])
+    stamp(&f1, x: 11, y: 16, [
+        ".KK.PP",
+        "KCCKPP",
+        "KCCKK.",
+        ".KKK..",
+    ])
+
+    var f2 = base
+    stamp(&f2, x: 9, y: 13, [
+        "KK",
+        "OO",
+        "CC",
+    ])
+    stamp(&f2, x: 20, y: 13, [
+        "KK",
+        "OO",
+        "CC",
+    ])
+    stamp(&f2, x: 10, y: 15, [
+        ".KK.",
+        "KCCK",
+        "KCCK",
+        ".KK.",
+    ])
+
+    var f3 = base
+    stamp(&f3, x: 9, y: 13, [
+        "OO",
+        "KK",
+        "CC",
+    ])
+    stamp(&f3, x: 20, y: 13, [
+        "OO",
+        "KK",
+        "CC",
+    ])
+    stamp(&f3, x: 10, y: 19, [
+        ".KK.",
+        "KCCK",
+        "KCCK",
+        ".KK.",
+    ])
+
+    return [f0, f1, f2, f3]
+}
+
+func dogStretchFrames() -> [Grid] {
+    // 4 frames: play-bow stretch facing LEFT (front paws reach left, rear end up, then back to standing)
+    let standing = dogWalkFrames()[1]
+
+    let midBow = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        "................................", // 10
+        "................................", // 11
+        "........................KKK.....", // 12
+        ".......................KCCOK....", // 13
+        ".......................KDOOK....", // 14
+        "....KKK...KKK........KKOOOK.....", // 15
+        "...KDDDK.KDDDK.....KKOOOOOOK....", // 16
+        "..KDOPODKDOPODK...KOOOOOOOOOK...", // 17
+        "..KOOOOOOOOOOOOK.KOOOOOOOOOOOK..", // 18
+        "..KOOOWKOOOWKOOKKOOOOOOOOOOOOK..", // 19
+        "..KOOOKKOOOKKOOKOOOOOOOOOOOOOK..", // 20
+        "..KCBKKCCCCCCBOKOOOOOOOOOOOOOK..", // 21
+        "...KCCCCCCCCCCOOOOOOOOOOOOOOOK..", // 22
+        "....KKCCCCCCCCOCCCCCCCCOOOOOK...", // 23
+        "......KOOOOOOOOCCCCCCCCOOOOK....", // 24
+        ".....KOOOKOOOOOCCCCCCCCKOOOK....", // 25
+        "....KCCCK..KKKKCCCCCCCCKOOOK....", // 26
+        "...KCCCK.......KKKKKKKKKCCCK....", // 27
+        "..KCCCK................KCCCK....", // 28
+        "..KCCK.................KCCCK....", // 29
+        "..KCCK.................KCCK.....", // 30
+        "...KK...................KK......", // 31
+    ], name: "dog_stretch_mid")
+
+    let deepBow = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        "................................", // 9
+        ".........................KKK....", // 10
+        "........................KCCOK...", // 11
+        "........................KDOOK...", // 12
+        ".......................KOOOK....", // 13
+        ".....................KKOOOOK....", // 14
+        "...................KKOOOOOOOK...", // 15
+        "..................KOOOOOOOOOOK..", // 16
+        ".....KKK...KKK...KOOOOOOOOOOOK..", // 17
+        "....KDDDK.KDDDK.KOOOOOOOOOOOOK..", // 18
+        "...KDOPODKDOPODKOOOOOOOOOOOOOK..", // 19
+        "...KOOOOOOOOOOOKOOOOOOOOOOOOOK..", // 20
+        "...KOOOOOOOOOOOKOOOOOOOOOOOOOK..", // 21
+        "...KOOOKKOOOKKOKOOOOOOOOOOOOOK..", // 22
+        "...KCBKKCCCCCCBOKOOOOOOOOOOOK...", // 23
+        "....KCCCCCCCCCCOOCCCCCCCCOOK....", // 24
+        ".....KKCCCCCCCCOOCCCCCCCCKOOOK..", // 25
+        "....KCCCCKOOOOOOOCCCCCOCKKOOOK..", // 26
+        "..KKCCCCCK.KKKKKKCCCCCCCCKCCCK..", // 27
+        ".KCCCCCCCK.......KKKKKKKKKCCCK..", // 28
+        ".KCCCCKKK................KCCCK..", // 29
+        ".KCCCK...................KCCK...", // 30
+        "..KKK.....................KK....", // 31
+    ], name: "dog_stretch_deep")
+
+    return [standing, midBow, deepBow, midBow]
+}
+
 // ============================================================================
 // MAIN
 // ============================================================================
@@ -808,16 +1299,24 @@ let repoRoot = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let spritesRoot = repoRoot.appendingPathComponent("Assets/Sprites", isDirectory: true)
 
 let specs: [(pet: String, action: String, frames: [Grid], palette: [Character: RGBA])] = [
-    ("cat", "peek",   catPeekFrames(),   catPalette),
-    ("cat", "walk",   catWalkFrames(),   catPalette),
-    ("cat", "idle",   catIdleFrames(),   catPalette),
-    ("cat", "drowsy", catDrowsyFrames(), catPalette),
-    ("cat", "sleep",  catSleepFrames(),  catPalette),
-    ("dog", "peek",   dogPeekFrames(),   dogPalette),
-    ("dog", "walk",   dogWalkFrames(),   dogPalette),
-    ("dog", "idle",   dogIdleFrames(),   dogPalette),
-    ("dog", "drowsy", dogDrowsyFrames(), dogPalette),
-    ("dog", "sleep",  dogSleepFrames(),  dogPalette),
+    ("cat", "peek",    catPeekFrames(),    catPalette),
+    ("cat", "walk",    catWalkFrames(),    catPalette),
+    ("cat", "idle",    catIdleFrames(),    catPalette),
+    ("cat", "drowsy",  catDrowsyFrames(),  catPalette),
+    ("cat", "sleep",   catSleepFrames(),   catPalette),
+    ("cat", "hang",    catHangFrames(),    catPalette),
+    ("cat", "done",    catDoneFrames(),    catPalette),
+    ("cat", "groom",   catGroomFrames(),   catPalette),
+    ("cat", "stretch", catStretchFrames(), catPalette),
+    ("dog", "peek",    dogPeekFrames(),    dogPalette),
+    ("dog", "walk",    dogWalkFrames(),    dogPalette),
+    ("dog", "idle",    dogIdleFrames(),    dogPalette),
+    ("dog", "drowsy",  dogDrowsyFrames(),  dogPalette),
+    ("dog", "sleep",   dogSleepFrames(),   dogPalette),
+    ("dog", "hang",    dogHangFrames(),    dogPalette),
+    ("dog", "done",    dogDoneFrames(),    dogPalette),
+    ("dog", "groom",   dogGroomFrames(),   dogPalette),
+    ("dog", "stretch", dogStretchFrames(), dogPalette),
 ]
 
 for spec in specs {

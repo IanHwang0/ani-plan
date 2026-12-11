@@ -29,9 +29,23 @@ public enum PetMood: Equatable, Sendable {
 /// One animation the pet can play. Raw values are the sprite file names.
 public enum PetAction: String, CaseIterable, Sendable {
     case peek, walk, idle, drowsy, sleep
+    /// Hanging from the planner's top edge by its front paws.
+    case hang
+    /// Sitting and licking a paw.
+    case groom
+    /// A long front stretch.
+    case stretch
+    /// Everything is done: only its head and paws show over the planner's bottom edge.
+    case done
+
+    /// Hanging happens on the planner's top edge; everything else on its bottom edge.
+    public var onTopEdge: Bool { self == .hang }
+
+    /// Actions that hold still for a while before the next one is chosen.
+    public var isStill: Bool { self == .idle || self == .groom || self == .stretch || self == .hang }
 }
 
-/// What the pet is doing right now and where, along the line under the planner.
+/// What the pet is doing right now and where, along the planner's bottom edge (or top edge while hanging).
 public struct PetPose: Equatable, Sendable {
     public var action: PetAction
     /// 0 = left end of the line, 1 = right end.
@@ -71,23 +85,29 @@ public struct PetBrain: Sendable {
         case .drowsy:
             return (PetPose(action: .drowsy, position: pose.position, facingRight: pose.facingRight), nil)
         case .asleep:
-            // Walk to the right end of the line, then curl up there.
-            return walk(pose: pose, to: 1, dt: dt, arrived: .sleep)
+            // Walk to the middle of the bottom edge, then rest its head over it.
+            if pose.action == .done { return (pose, nil) }
+            return walk(pose: pose, to: 0.5, dt: dt, arrived: .done)
         case .awake:
             if pose.action == .walk, let target {
                 return walk(pose: pose, to: target, dt: dt, arrived: .idle)
             }
-            guard behaviorEnded || pose.action == .peek || pose.action == .sleep
-                || pose.action == .drowsy else {
+            guard behaviorEnded || !pose.action.isStill else {
                 return (pose, nil)
             }
-            if roll < 0.6 {
+            if roll < 0.45 {
                 // Pick a spot far enough away that the walk is visible.
-                var next = roll / 0.6
+                var next = roll / 0.45
                 if abs(next - pose.position) < 0.25 { next = pose.position > 0.5 ? next * 0.4 : 0.6 + next * 0.4 }
                 return (PetPose(action: .walk, position: pose.position, facingRight: next > pose.position), next)
             }
-            return (PetPose(action: .idle, position: pose.position, facingRight: pose.facingRight), nil)
+            if roll >= 0.84 {
+                // Climb up and hang from the top edge somewhere along it.
+                let spot = min(1, (roll - 0.84) / 0.16)
+                return (PetPose(action: .hang, position: spot, facingRight: pose.facingRight), nil)
+            }
+            let action: PetAction = roll < 0.6 ? .idle : (roll < 0.72 ? .groom : .stretch)
+            return (PetPose(action: action, position: pose.position, facingRight: pose.facingRight), nil)
         }
     }
 

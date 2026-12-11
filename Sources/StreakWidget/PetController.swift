@@ -17,7 +17,13 @@ final class PetState: ObservableObject {
 enum SpriteSheets {
     private static var cache: [String: [CGImage]] = [:]
 
+    /// Frames for `action`, or the idle frames while that sprite hasn't been drawn yet.
     static func frames(kind: PetKind, action: PetAction) -> [CGImage] {
+        let own = load(kind: kind, action: action)
+        return own.isEmpty && action != .idle ? load(kind: kind, action: .idle) : own
+    }
+
+    private static func load(kind: PetKind, action: PetAction) -> [CGImage] {
         let key = "\(kind.rawValue)/\(action.rawValue)"
         if let hit = cache[key] { return hit }
         var frames: [CGImage] = []
@@ -99,15 +105,20 @@ struct PetView: View {
 }
 
 /// A small window that holds the pet. While the planner is hidden it peeks from the right
-/// screen edge; while the planner is open it walks along the line just under it, so it never
-/// covers a control. Clicking it opens the planner.
+/// screen edge, and clicking it opens the planner. While the planner is open it lives inside
+/// it: walking along the bottom edge, hanging from the top edge, grooming or stretching.
+/// Clicks then pass through it to the planner.
 @MainActor
 final class PetController {
     static let kindKey = "petKind"
     static let spriteSide: CGFloat = 64
     static let windowSize = CGSize(width: 84, height: 72)
     /// How much of the pet shows past the right edge while the planner is hidden.
-    static let peekWidth: CGFloat = 34
+    static let peekWidth: CGFloat = 40
+    /// How far the paws reach above the planner's top edge while hanging.
+    static let hangOverlap: CGFloat = 6
+    /// Gap between the sprite's feet and the planner's bottom edge.
+    static let floorInset: CGFloat = 4
 
     private let window: PinnedPanel
     private let planner: NSWindow
@@ -131,7 +142,8 @@ final class PetController {
         self.forcedMood = forcedMood
         window = PinnedPanel(contentRect: NSRect(origin: .zero, size: Self.windowSize),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.level = .floating
+        // One step above the planner, so the pet is drawn over it while inside it.
+        window.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         window.isMovable = false
         window.hidesOnDeactivate = false
@@ -170,8 +182,9 @@ final class PetController {
             let wasWalking = pose.action == .walk
             (pose, target) = brain.step(pose: pose, target: target, mood: mood, dt: 1.0 / 8.0,
                                         roll: Double.random(in: 0..<1), behaviorEnded: ended)
-            if pose.action == .idle, wasWalking || ended {
-                behaviorUntil = now.addingTimeInterval(Double.random(in: 2...5))
+            if pose.action.isStill, wasWalking || ended {
+                let hold: ClosedRange<Double> = pose.action == .hang ? 3...6 : 2...5
+                behaviorUntil = now.addingTimeInterval(Double.random(in: hold))
             }
         } else {
             target = nil
@@ -180,7 +193,7 @@ final class PetController {
         }
         if pose != state.pose { state.pose = pose }
         // Sleeping animates slowly; everything else at 8 fps.
-        let slow = pose.action == .sleep || pose.action == .drowsy
+        let slow = pose.action == .sleep || pose.action == .drowsy || pose.action == .done
         if !slow || tickCount % 4 == 0 { state.frame &+= 1 }
         place(animated: true)
     }
@@ -190,10 +203,18 @@ final class PetController {
         let p = planner.frame
         let size = Self.windowSize
         let origin: CGPoint
+        // Inside the open planner the pet is scenery: clicks go to the planner under it.
+        if window.ignoresMouseEvents != panelState.revealed { window.ignoresMouseEvents = panelState.revealed }
         if panelState.revealed {
-            // On the line under the planner, from its left edge to its right edge.
+            // Inside the planner, from its left edge to its right edge. The sprite sits at the
+            // bottom-left of the window, so the window's bottom is the sprite's bottom.
             let span = max(0, p.width - Self.spriteSide)
-            origin = CGPoint(x: p.minX + span * state.pose.position, y: p.minY - size.height - 2)
+            let x = p.minX + span * state.pose.position
+            if state.pose.action.onTopEdge {
+                origin = CGPoint(x: x, y: p.maxY + Self.hangOverlap - Self.spriteSide)
+            } else {
+                origin = CGPoint(x: x, y: p.minY + Self.floorInset)
+            }
         } else {
             // Peeking from the right edge, level with the middle of the planner.
             origin = CGPoint(x: screen.frame.maxX - Self.peekWidth, y: p.midY - size.height / 2)

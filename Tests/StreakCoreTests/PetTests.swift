@@ -26,18 +26,22 @@ import Testing
         #expect(target == nil)
     }
 
-    @Test func donePetWalksToTheEndThenSleeps() {
+    @Test func donePetWalksToTheMiddleThenRestsOnTheEdge() {
         var pose = PetPose(action: .idle, position: 0.2)
         var target: Double?
         for _ in 0..<100 {
             (pose, target) = brain.step(pose: pose, target: target, mood: .asleep, dt: 0.5,
                                         roll: 0.5, behaviorEnded: false)
-            if pose.action == .sleep { break }
+            if pose.action == .done { break }
             #expect(pose.action == .walk)
             #expect(pose.facingRight)
         }
-        #expect(pose.action == .sleep)
-        #expect(pose.position == 1)
+        #expect(pose.action == .done)
+        #expect(pose.position == 0.5)
+        // It stays there.
+        let (still, _) = brain.step(pose: pose, target: nil, mood: .asleep, dt: 1, roll: 0.1,
+                                    behaviorEnded: true)
+        #expect(still == pose)
     }
 
     @Test func awakePetChoosesWalkOrIdle() {
@@ -47,7 +51,7 @@ import Testing
         #expect(walking.action == .walk)
         #expect(abs((target ?? 0.5) - 0.5) >= 0.25)
         let (idle, none) = brain.step(pose: start, target: nil, mood: .awake, dt: 0.1,
-                                      roll: 0.9, behaviorEnded: true)
+                                      roll: 0.5, behaviorEnded: true)
         #expect(idle.action == .idle)
         #expect(none == nil)
         // Mid-behavior, nothing changes.
@@ -56,10 +60,29 @@ import Testing
         #expect(same == start)
     }
 
+    @Test func awakePetMixesInCuteBehaviors() {
+        let start = PetPose(action: .idle, position: 0.5)
+        func pick(_ roll: Double) -> PetPose {
+            brain.step(pose: start, target: nil, mood: .awake, dt: 0.1, roll: roll, behaviorEnded: true).0
+        }
+        #expect(pick(0.65).action == .groom)
+        #expect(pick(0.75).action == .stretch)
+        let hang = pick(0.92)
+        #expect(hang.action == .hang)
+        #expect(hang.action.onTopEdge)
+        #expect(hang.position >= 0 && hang.position <= 1)
+        // Every behavior is reachable across the roll range.
+        let seen = Set((0..<100).map { pick(Double($0) / 100).action })
+        #expect(seen == [.walk, .idle, .groom, .stretch, .hang])
+    }
+
     @Test func wakingUpLeavesThePeekOrSleepPose() {
         let (pose, _) = brain.step(pose: PetPose(action: .sleep, position: 1), target: nil, mood: .awake,
-                                   dt: 0.1, roll: 0.9, behaviorEnded: false)
+                                   dt: 0.1, roll: 0.5, behaviorEnded: false)
         #expect(pose.action == .idle)
+        let (fromDone, _) = brain.step(pose: PetPose(action: .done, position: 0.5), target: nil, mood: .awake,
+                                       dt: 0.1, roll: 0.5, behaviorEnded: false)
+        #expect(fromDone.action == .idle)
     }
 
     @Test func walkStaysInsideTheLine() {
