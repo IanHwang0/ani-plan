@@ -60,32 +60,78 @@ enum PetPhoto {
         open.message = "Your pet's colours are read on this Mac. The photo is not uploaded or kept."
         open.allowedContentTypes = [.image]
         open.allowsMultipleSelection = false
+        // Asking Claude is offered only when Claude Code is installed, and is off by default.
+        var box: NSButton?
+        if ClaudeCoat.executable != nil {
+            let button = NSButton(checkboxWithTitle: "Also ask Claude to check the coat pattern (sends a small cut-out of your pet to Anthropic with your Claude Code login)", target: nil, action: nil)
+            button.state = UserDefaults.standard.bool(forKey: ClaudeCoat.askKey) ? .on : .off
+            button.sizeToFit()
+            let holder = NSView(frame: NSRect(x: 0, y: 0, width: button.frame.width + 24, height: button.frame.height + 16))
+            button.setFrameOrigin(NSPoint(x: 12, y: 8))
+            holder.addSubview(button)
+            open.accessoryView = holder
+            open.isAccessoryViewDisclosed = true
+            box = button
+        }
         NSApp.activate()
         guard open.runModal() == .OK, let url = open.url else { return }
-        use(url)
+        let ask = box?.state == .on
+        if box != nil { UserDefaults.standard.set(ask, forKey: ClaudeCoat.askKey) }
+        use(url, askClaude: ask)
     }
 
     /// Reads the pet in the photo at `url`, saves its look and turns the photo pet on.
-    static func use(_ url: URL) {
+    /// With `askClaude`, the pet appears at once from the local reading and is repainted when
+    /// Claude's answer arrives, unless another photo was chosen in the meantime.
+    static func use(_ url: URL, askClaude: Bool = false) {
         do {
-            let look = try analyze(url)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try JSONEncoder().encode(look).write(to: lookURL, options: .atomic)
-            let defaults = UserDefaults.standard
-            defaults.set(defaults.integer(forKey: versionKey) + 1, forKey: versionKey)
-            defaults.set(true, forKey: enabledKey)
+            let (look, cutout) = try read(url)
+            let version = try store(look)
+            UserDefaults.standard.set(true, forKey: enabledKey)
+            guard askClaude else { return }
+            let image = UncheckedImage(cutout)
+            Task.detached(priority: .userInitiated) {
+                let result = Result { try ClaudeCoat.ask(about: image.value) }
+                await MainActor.run {
+                    guard UserDefaults.standard.integer(forKey: versionKey) == version else { return }
+                    switch result {
+                    case .success(let check): _ = try? store(look.applying(check))
+                    case .failure(let error): warn("Claude did not check the coat", error)
+                    }
+                }
+            }
         } catch {
-            let alert = NSAlert()
-            alert.messageText = "Could not use that photo"
-            alert.informativeText = error.localizedDescription
-            alert.runModal()
+            warn("Could not use that photo", error)
         }
     }
 
+    /// Saves `look` and returns the new version number.
+    @discardableResult
+    static func store(_ look: PhotoPetLook) throws -> Int {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(look).write(to: lookURL, options: .atomic)
+        let defaults = UserDefaults.standard
+        let version = defaults.integer(forKey: versionKey) + 1
+        defaults.set(version, forKey: versionKey)
+        return version
+    }
+
+    private static func warn(_ title: String, _ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = error.localizedDescription
+        alert.runModal()
+    }
+
     /// Works out the species and coat of the pet in the photo at `url`.
-    static func analyze(_ url: URL) throws -> PhotoPetLook {
+    static func analyze(_ url: URL) throws -> PhotoPetLook { try read(url).look }
+
+    /// The look, and a cut-out at most 256 pixels across for Claude.
+    static func read(_ url: URL) throws -> (look: PhotoPetLook, cutout: CGImage) {
         let photo = try load(url)
-        let cutout = try makeCutout(of: photo, maxSide: 64)
+        // The colours are read from 64 pixels; Claude gets 256 so it can see stripes.
+        let large = try makeCutout(of: photo, maxSide: 256)
+        let cutout = shrink(large, maxSide: 64)
         let w = cutout.width, h = cutout.height
         var rgba = [UInt8](repeating: 0, count: w * h * 4)
         guard let ctx = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
@@ -95,7 +141,7 @@ enum PetPhoto {
         ctx.draw(cutout, in: CGRect(x: 0, y: 0, width: w, height: h))
         let fur = FurLook.detect(rgba: rgba, width: w, height: h)
         let saved = PetKind(rawValue: UserDefaults.standard.string(forKey: PetController.kindKey) ?? "") ?? .cat
-        return PhotoPetLook(kind: species(in: photo) ?? saved, fur: fur)
+        return (PhotoPetLook(kind: species(in: photo) ?? saved, fur: fur), large)
     }
 
     /// Cat or dog, if Vision recognises either.
@@ -178,4 +224,10 @@ struct PetMenuItems: View {
             Text(photoOn ? "✓ 📷 My pet's photo (choose another…)" : "📷 Use a photo of my pet…")
         }
     }
+}
+
+/// CGImage is immutable and safe to hand to another thread; this wrapper says so.
+struct UncheckedImage: @unchecked Sendable {
+    let value: CGImage
+    init(_ value: CGImage) { self.value = value }
 }
