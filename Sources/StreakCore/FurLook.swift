@@ -352,5 +352,21 @@ public enum SpritePainter {
 public struct PhotoPetLook: Codable, Equatable, Sendable {
     public var kind: PetKind
     public var fur: FurLook
-    public init(kind: PetKind, fur: FurLook) { self.kind = kind; self.fur = fur }
+    /// Ears and fur length. Looks saved before this existed read as the standard build.
+    public var build: PetBuild
+
+    public init(kind: PetKind, fur: FurLook, build: PetBuild = .standard) {
+        self.kind = kind
+        self.fur = fur
+        self.build = build
+    }
+
+    enum CodingKeys: String, CodingKey { case kind, fur, build }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(PetKind.self, forKey: .kind)
+        fur = try c.decode(FurLook.self, forKey: .fur)
+        build = try c.decodeIfPresent(PetBuild.self, forKey: .build) ?? .standard
+    }
 }

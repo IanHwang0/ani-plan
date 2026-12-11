@@ -9,12 +9,17 @@ public struct CoatCheck: Equatable, Sendable {
     /// Calico: white with orange and black patches.
     public var calico: Bool
     public var whiteChest: Bool?
+    public var ears: EarShape?
+    public var coat: CoatLength?
 
-    public init(kind: PetKind? = nil, pattern: FurPattern? = nil, calico: Bool = false, whiteChest: Bool? = nil) {
+    public init(kind: PetKind? = nil, pattern: FurPattern? = nil, calico: Bool = false, whiteChest: Bool? = nil,
+                ears: EarShape? = nil, coat: CoatLength? = nil) {
         self.kind = kind
         self.pattern = pattern
         self.calico = calico
         self.whiteChest = whiteChest
+        self.ears = ears
+        self.coat = coat
     }
 
     /// The instruction sent with the picture. It asks for one line of JSON and nothing else.
@@ -22,10 +27,13 @@ public struct CoatCheck: Equatable, Sendable {
         """
         Read the image file \(imagePath). It is a small cut-out of someone's pet. \
         Reply with one line of JSON and nothing else, in this form: \
-        {"species":"cat|dog|other","pattern":"solid|bicolor|tabby|patched|calico","whiteChest":true|false}. \
+        {"species":"cat|dog|other","pattern":"solid|bicolor|tabby|patched|calico","whiteChest":true|false,\
+        "ears":"upright|folded|floppy","coat":"short|long"}. \
         solid = one colour all over; bicolor = one colour with white chest, muzzle or paws; \
         tabby = stripes or spots of two shades; patched = mostly white with patches of one colour; \
-        calico = white with orange and black patches.
+        calico = white with orange and black patches. \
+        ears: upright = standing up; folded = small, folded flat (Scottish Fold); floppy = hanging down. \
+        coat: long = clearly long or fluffy fur (Persian, Maine Coon, Pomeranian, long-haired breeds).
         """
     }
 
@@ -48,6 +56,8 @@ public struct CoatCheck: Equatable, Sendable {
             check.pattern = FurPattern(rawValue: pattern)
         }
         check.whiteChest = object["whiteChest"] as? Bool
+        check.ears = (object["ears"] as? String).flatMap { EarShape(rawValue: $0.lowercased()) }
+        check.coat = (object["coat"] as? String).flatMap { CoatLength(rawValue: $0.lowercased()) }
         guard check.kind != nil || check.pattern != nil else { return nil }
         return check
     }
@@ -56,7 +66,8 @@ public struct CoatCheck: Equatable, Sendable {
 extension PhotoPetLook {
     /// This look with Claude's species and pattern, keeping the colours read from the photo.
     public func applying(_ check: CoatCheck) -> PhotoPetLook {
-        PhotoPetLook(kind: check.kind ?? kind, fur: fur.applying(check))
+        PhotoPetLook(kind: check.kind ?? kind, fur: fur.applying(check),
+                     build: PetBuild(ears: check.ears ?? build.ears, coat: check.coat ?? build.coat))
     }
 }
 

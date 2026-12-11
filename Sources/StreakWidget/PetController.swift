@@ -36,7 +36,7 @@ enum SpriteSheets {
 
     private static func paint(look: PhotoPetLook, action: PetAction) -> [CGImage] {
         let key = "\(look.kind.rawValue)/\(action.rawValue)"
-        let cacheKey = "\(key) \(look.fur)"
+        let cacheKey = "\(key) \(look.fur) \(look.build)"
         if let hit = painted[cacheKey] { return hit }
         var frames: [CGImage] = []
         if let url = Bundle.main.resourceURL?.appendingPathComponent("Sprites/\(key).txt"),
@@ -44,7 +44,8 @@ enum SpriteSheets {
             for block in text.components(separatedBy: "\n\n") {
                 let grid = block.split(separator: "\n").map(Array.init)
                 guard let w = grid.first?.count, w > 0 else { continue }
-                let bytes = SpritePainter.paint(grid, look: look.fur, dog: look.kind == .dog)
+                let shaped = SpriteShaper.reshape(grid, build: look.build)
+                let bytes = SpritePainter.paint(shaped, look: look.fur, dog: look.kind == .dog)
                 if let image = makeImage(bytes, width: w, height: grid.count) { frames.append(image) }
             }
         }

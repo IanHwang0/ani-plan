@@ -34,6 +34,13 @@ enum PetPhoto {
         return look
     }
 
+    /// Changes the saved look's ears or fur length, which the photo cannot show reliably.
+    static func reshape(_ change: (inout PetBuild) -> Void) {
+        guard var look = look(version: UserDefaults.standard.integer(forKey: versionKey)) else { return }
+        change(&look.build)
+        do { try store(look) } catch { warn("Could not save the change", error) }
+    }
+
     /// The saved cut-out, or nil if there is none yet.
     static func image(version: Int) -> CGImage? {
         if let cached, cached.version == version { return cached.image }
@@ -216,6 +223,7 @@ enum PetPhoto {
 struct PetMenuItems: View {
     @AppStorage(PetController.kindKey) private var kindRaw = PetKind.cat.rawValue
     @AppStorage(PetPhoto.enabledKey) private var photoOn = false
+    @AppStorage(PetPhoto.versionKey) private var version = 0
 
     var body: some View {
         ForEach(PetKind.allCases, id: \.self) { k in
@@ -227,6 +235,22 @@ struct PetMenuItems: View {
         Button { PetPhoto.choose() } label: {
             Text(photoOn ? "✓ 📷 My pet's photo (choose another…)" : "📷 Use a photo of my pet…")
         }
+        if photoOn, let build = PetPhoto.look(version: version)?.build {
+            Menu("Ears") {
+                ForEach(EarShape.allCases, id: \.self) { ears in
+                    Button { PetPhoto.reshape { $0.ears = ears } } label: {
+                        Text(ears == build.ears ? "✓ \(ears.label)" : ears.label)
+                    }
+                }
+            }
+            Menu("Fur") {
+                ForEach(CoatLength.allCases, id: \.self) { coat in
+                    Button { PetPhoto.reshape { $0.coat = coat } } label: {
+                        Text(coat == build.coat ? "✓ \(coat.label)" : coat.label)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -234,4 +258,23 @@ struct PetMenuItems: View {
 struct UncheckedImage: @unchecked Sendable {
     let value: CGImage
     init(_ value: CGImage) { self.value = value }
+}
+
+extension EarShape {
+    var label: String {
+        switch self {
+        case .upright: "Standing up"
+        case .folded: "Folded (like a Scottish Fold)"
+        case .floppy: "Floppy (hanging down)"
+        }
+    }
+}
+
+extension CoatLength {
+    var label: String {
+        switch self {
+        case .short: "Short"
+        case .long: "Long and fluffy"
+        }
+    }
 }
