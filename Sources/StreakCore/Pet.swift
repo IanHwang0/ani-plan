@@ -39,12 +39,19 @@ public enum PetAction: String, CaseIterable, Sendable {
     case done
     /// A short happy jump right after an item is checked off.
     case cheer
+    /// Turning around before walking the other way.
+    case turn
+    /// Leaping up to hang from the planner's top edge.
+    case jump
 
     /// Hanging happens on the planner's top edge; everything else on its bottom edge.
     public var onTopEdge: Bool { self == .hang }
 
     /// Actions that hold still for a while before the next one is chosen.
     public var isStill: Bool { self == .idle || self == .groom || self == .stretch || self == .hang }
+
+    /// Slow, sleepy animations play at a quarter of the normal frame rate.
+    public var isSlow: Bool { self == .sleep || self == .drowsy || self == .done }
 }
 
 /// How big a reaction a change in the checklist deserves.
@@ -83,7 +90,8 @@ public struct PetPose: Equatable, Sendable {
 /// Decides the pet's next move. Pure and deterministic given its random numbers,
 /// so it can be tested.
 public struct PetBrain: Sendable {
-    /// Fraction of the line covered per second of walking.
+    /// Fraction of the line covered per second of walking. The app sets it from the
+    /// line's length so the pet walks at the same speed in points on any planner size.
     public var walkSpeed: Double = 0.12
 
     public init() {}
@@ -186,6 +194,13 @@ public struct PhotoMotion: Equatable, Sendable {
             m.rotation = odd ? 6 : 0
         case .sleep:
             m.scaleY = odd ? 0.95 : 0.92
+        case .turn:
+            m.scaleX = [1, 0.92, 0.85][frame % 3]
+        case .jump:
+            let f = frame % 4
+            m.anchorTop = f == 3
+            m.offsetY = [0, -2, -4, 0][f]
+            m.scaleY = [0.9, 1.08, 1.1, 1][f]
         case .cheer:
             let f = frame % 4
             m.offsetY = [0, -8, -12, -3][f]
@@ -193,5 +208,49 @@ public struct PhotoMotion: Equatable, Sendable {
             m.scaleX = 2 - m.scaleY
         }
         return m
+    }
+}
+
+/// Turns elapsed time and distance walked into sprite frame numbers. Walking frames
+/// follow the distance covered, so planted feet stay put on the ground instead of
+/// sliding; every other animation follows the clock.
+public struct FrameClock: Sendable {
+    /// Frames per second for animations that aren't walking.
+    public static let fps = 8.0
+    /// Points walked per walk frame: one sprite pixel at the app's 2x scale.
+    public static let walkStride = 2.0
+
+    public private(set) var frame = 0
+    private var time = 0.0
+    private var distance = 0.0
+
+    public init() {}
+
+    /// Starts an animation from its first frame.
+    public mutating func reset() {
+        frame = 0
+        time = 0
+        distance = 0
+    }
+
+    /// Advances by `dt` seconds, during which the pet moved `moved` points.
+    /// - Returns: true when the frame number changed.
+    @discardableResult
+    public mutating func advance(action: PetAction, dt: Double, moved: Double) -> Bool {
+        let before = frame
+        if action == .walk {
+            distance += abs(moved)
+            let steps = Int(distance / Self.walkStride)
+            distance -= Double(steps) * Self.walkStride
+            frame &+= steps
+        } else {
+            let period = 1 / (action.isSlow ? Self.fps / 4 : Self.fps)
+            time += max(0, dt)
+            while time >= period {
+                time -= period
+                frame &+= 1
+            }
+        }
+        return frame != before
     }
 }

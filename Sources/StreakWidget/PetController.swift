@@ -174,12 +174,24 @@ final class PetController {
     private let edge: EdgePanelController
     private let forcedMood: PetMood?
     let state = PetState()
-    private let brain = PetBrain()
+    private var brain = PetBrain()
     private var target: Double?
     private var behaviorUntil = Date.distantPast
     private var timer: Timer?
-    private var tickCount = 0
+    private var clock = FrameClock()
+    private var lastTick: Date?
     private var cheerUntil = Date.distantPast
+    /// A short in-between animation (turning around, jumping up) and what follows it.
+    private var transition: (pose: PetPose, start: Date, end: Date, next: PetPose, target: Double?)?
+    /// A jump up to the top edge or a drop down from it, at a spot along the planner.
+    /// The ends are worked out every update, since the planner can change height mid-air.
+    private var leap: (up: Bool, position: Double)?
+    /// Walking speed along the planner's bottom edge, in points per second.
+    static let walkPointsPerSecond = 26.0
+    /// Seconds per frame of the in-between animations.
+    static let transitionFrame = 1.0 / FrameClock.fps
+    /// Set ANIPLAN_TRACE=1 to print the pet's position every update (for checking smoothness).
+    static let trace = ProcessInfo.processInfo.environment["ANIPLAN_TRACE"] != nil
     /// Done and total counts at the last tick, daily and weekly; nil before the first load.
     private var lastDaily: (done: Int, total: Int)?
     private var lastWeekly: (done: Int, total: Int)?
@@ -197,6 +209,7 @@ final class PetController {
         window.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         window.isMovable = false
+        window.keepsOnScreen = false
         window.hidesOnDeactivate = false
         window.isOpaque = false
         window.backgroundColor = .clear
@@ -213,9 +226,14 @@ final class PetController {
     func start() {
         place(animated: false)
         window.orderFrontRegardless()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 8.0, repeats: true) { [weak self] _ in
+        // 60 updates a second so movement is smooth. Common modes keep it running while a
+        // menu is open or something is being scrolled.
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        timer.tolerance = 0.002
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     private var mood: PetMood {
@@ -234,59 +252,152 @@ final class PetController {
         if let cheer, forcedMood == nil {
             state.cheer = cheer
             cheerUntil = now.addingTimeInterval(cheer.duration)
+            transition = nil
+            leap = nil
+            clock.reset()
             state.frame = 0
         }
     }
 
     private func tick() {
-        tickCount += 1
         let now = Date()
+        let dt = min(0.1, lastTick.map { now.timeIntervalSince($0) } ?? 1.0 / 60.0)
+        lastTick = now
         watchChecklist(now: now)
         let mood = self.mood
         if state.mood != mood { state.mood = mood }
-        var pose = state.pose
+        let span = max(1, planner.frame.width - Self.spriteSide)
+        brain.walkSpeed = Self.walkPointsPerSecond / span
+        let old = state.pose
+        var pose = old
         if now < cheerUntil {
             target = nil
+            transition = nil
             pose = PetPose(action: .cheer, position: panelState.revealed ? pose.position : 1,
                            facingRight: panelState.revealed && pose.facingRight)
         } else if panelState.revealed {
-            let ended = now >= behaviorUntil
-            let wasWalking = pose.action == .walk
-            (pose, target) = brain.step(pose: pose, target: target, mood: mood, dt: 1.0 / 8.0,
-                                        roll: Double.random(in: 0..<1), behaviorEnded: ended)
-            if pose.action.isStill, wasWalking || ended {
-                let hold: ClosedRange<Double> = pose.action == .hang ? 3...6 : 2...5
-                behaviorUntil = now.addingTimeInterval(Double.random(in: hold))
+            if let t = transition {
+                if now < t.end {
+                    pose = t.pose
+                } else {
+                    pose = t.next
+                    target = t.target
+                    transition = nil
+                    leap = nil
+                }
+            } else {
+                let ended = now >= behaviorUntil
+                let wasWalking = pose.action == .walk
+                var next: PetPose
+                (next, target) = brain.step(pose: pose, target: target, mood: mood, dt: dt,
+                                            roll: Double.random(in: 0..<1), behaviorEnded: ended)
+                if next.action.isStill, wasWalking || ended {
+                    let hold: ClosedRange<Double> = next.action == .hang ? 3...6 : 2...5
+                    behaviorUntil = now.addingTimeInterval(Double.random(in: hold))
+                }
+                next = beginTransition(from: pose, to: next, now: now)
+                pose = next
             }
         } else {
             target = nil
+            transition = nil
+            leap = nil
             pose = brain.edgePose(mood: mood)
             pose.facingRight = false
         }
         if pose.action != .cheer, state.cheer != nil { state.cheer = nil }
+        if pose.action != old.action { clock.reset(); state.frame = 0 }
+        let moved = (pose.position - old.position) * span
         if pose != state.pose { state.pose = pose }
-        // Sleeping animates slowly; everything else at 8 fps.
-        let slow = pose.action == .sleep || pose.action == .drowsy || pose.action == .done
-        if !slow || tickCount % 4 == 0 { state.frame &+= 1 }
-        place(animated: true)
+        if let leap, !leap.up, let t = transition {
+            // Dropping: the airborne frame, then the crouch from the start of the jump.
+            let landing = now.timeIntervalSince(t.start) > t.end.timeIntervalSince(t.start) * 0.67
+            let frame = landing ? 0 : 2
+            if state.frame != frame { state.frame = frame }
+        } else if clock.advance(action: pose.action, dt: dt, moved: moved) {
+            state.frame = clock.frame
+        }
+        place(animated: true, dt: dt, now: now)
     }
 
-    private func place(animated: Bool) {
+    /// Puts a turn before a walk the other way, and a jump before hanging from the top edge.
+    /// Returns the pose to show now.
+    private func beginTransition(from old: PetPose, to next: PetPose, now: Date) -> PetPose {
+        if next.action == .walk, old.action != .walk, next.facingRight != old.facingRight,
+           !old.action.onTopEdge {
+            let pose = PetPose(action: .turn, position: old.position, facingRight: old.facingRight)
+            let end = now.addingTimeInterval(3 * Self.transitionFrame)
+            transition = (pose, now, end, next, target)
+            target = nil
+            return pose
+        }
+        if next.action == .hang, !old.action.onTopEdge {
+            // Straight up from where it stands.
+            var hang = next
+            hang.position = old.position
+            let pose = PetPose(action: .jump, position: old.position, facingRight: old.facingRight)
+            let end = now.addingTimeInterval(4 * Self.transitionFrame)
+            transition = (pose, now, end, hang, nil)
+            leap = (true, old.position)
+            return pose
+        }
+        if old.action.onTopEdge, !next.action.onTopEdge {
+            // Let go of the ledge and drop to the floor below, then carry on.
+            let pose = PetPose(action: .jump, position: old.position, facingRight: old.facingRight)
+            let end = now.addingTimeInterval(3 * Self.transitionFrame)
+            var landed = next
+            landed.position = old.position
+            transition = (pose, now, end, landed, target)
+            target = nil
+            leap = (false, old.position)
+            return pose
+        }
+        return next
+    }
+
+    /// Window origin for standing on the planner's bottom edge at `position`.
+    private func floorOrigin(position: Double) -> CGPoint {
+        let p = planner.frame
+        let x = p.minX + max(0, p.width - Self.spriteSide) * position
+        return CGPoint(x: x, y: p.minY + Self.floorInset)
+    }
+
+    /// Window origin for hanging from the planner's top edge at `position`.
+    private func topOrigin(position: Double) -> CGPoint {
+        let p = planner.frame
+        let x = p.minX + max(0, p.width - Self.spriteSide) * position
+        return CGPoint(x: x, y: p.maxY + Self.hangOverlap - Self.spriteSide)
+    }
+
+    private func place(animated: Bool, dt: Double = 1.0 / 60.0, now: Date = Date()) {
         guard let screen = planner.screen ?? NSScreen.main else { return }
         let p = planner.frame
         let size = Self.windowSize
-        let origin: CGPoint
+        var origin: CGPoint
         // Inside the open planner the pet is scenery: clicks go to the planner under it.
         if window.ignoresMouseEvents != panelState.revealed { window.ignoresMouseEvents = panelState.revealed }
         if panelState.revealed {
             // Inside the planner, from its left edge to its right edge. The sprite sits at the
             // bottom-left of the window, so the window's bottom is the sprite's bottom.
-            let span = max(0, p.width - Self.spriteSide)
-            let x = p.minX + span * state.pose.position
-            if state.pose.action.onTopEdge {
-                origin = CGPoint(x: x, y: p.maxY + Self.hangOverlap - Self.spriteSide)
+            if let leap, let t = transition {
+                let floor = floorOrigin(position: leap.position)
+                let top = topOrigin(position: leap.position)
+                let progress = min(1, max(0, now.timeIntervalSince(t.start) / t.end.timeIntervalSince(t.start)))
+                let k: Double
+                if leap.up {
+                    // Crouch on the floor, fly up over the middle two frames, grab the ledge.
+                    let raw = min(1, max(0, (progress - 0.25) / 0.5))
+                    k = 1 - (1 - raw) * (1 - raw)
+                } else {
+                    // Fall, speeding up, and land on the last frame.
+                    let raw = min(1, progress / 0.67)
+                    k = 1 - raw * raw
+                }
+                origin = CGPoint(x: floor.x, y: floor.y + (top.y - floor.y) * k)
+            } else if state.pose.action.onTopEdge {
+                origin = topOrigin(position: state.pose.position)
             } else {
-                origin = CGPoint(x: x, y: p.minY + Self.floorInset)
+                origin = floorOrigin(position: state.pose.position)
             }
         } else {
             // Peeking from the right edge, level with the middle of the planner. A cheer
@@ -294,16 +405,25 @@ final class PetController {
             let shown = state.pose.action == .cheer ? Self.spriteSide + 8 : Self.peekWidth
             origin = CGPoint(x: screen.frame.maxX - shown, y: p.midY - 36)
         }
+        let scale = screen.backingScaleFactor
         var target = NSRect(origin: origin, size: size)
-        if animated {
-            // Ease toward the target so slides in and out look smooth.
-            let f = window.frame
-            let k: CGFloat = 0.45
-            target.origin.x = f.minX + (target.minX - f.minX) * k
-            target.origin.y = f.minY + (target.minY - f.minY) * k
-            if abs(target.minX - origin.x) < 0.5 { target.origin.x = origin.x }
-            if abs(target.minY - origin.y) < 0.5 { target.origin.y = origin.y }
+        let f = window.frame
+        // Walking and jumping are placed exactly; bigger moves (sliding in and out with the
+        // planner, dropping from the ledge) ease toward the target.
+        let far = abs(f.minX - origin.x) > 12 || abs(f.minY - origin.y) > 12
+        if animated, far, leap == nil {
+            let k = CGFloat(1 - pow(0.55, dt * 8))
+            target.origin.x = f.minX + (origin.x - f.minX) * k
+            target.origin.y = f.minY + (origin.y - f.minY) * k
         }
+        // Whole device pixels, so the pixel art doesn't shimmer.
+        target.origin.x = (target.origin.x * scale).rounded() / scale
+        target.origin.y = (target.origin.y * scale).rounded() / scale
         if window.frame != target { window.setFrame(target, display: false) }
+        if Self.trace {
+            let line = String(format: "trace %.4f %@ %d %.2f %.2f %.1f %.1f\n", now.timeIntervalSinceReferenceDate,
+                              state.pose.action.rawValue, state.frame, target.minX, target.minY, origin.y, f.minY)
+            FileHandle.standardError.write(Data(line.utf8))
+        }
     }
 }

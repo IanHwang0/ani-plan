@@ -11,6 +11,12 @@ final class PinnedPanel: NSPanel {
     var allowsKey = false
     override var canBecomeKey: Bool { allowsKey }
     override var canBecomeMain: Bool { false }
+    /// When false, the window goes exactly where it is put, even up against the menu bar
+    /// (the pet hanging from the top edge of a planner that sits just below it).
+    var keepsOnScreen = true
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        keepsOnScreen ? super.constrainFrameRect(frameRect, to: screen) : frameRect
+    }
 }
 
 /// Delivers the very first click to the controls, even though the panel is not the key window.

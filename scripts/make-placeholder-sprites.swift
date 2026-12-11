@@ -287,103 +287,436 @@ func catDrowsyFrames() -> [Grid] {
     return [f1, f2]
 }
 
-func catWalkFrames() -> [Grid] {
-    // White Munchkin side view facing LEFT: big round head, plush low body, SHORT stubby legs on y=31!
-    func buildWalkFrame(bob: Int, legs: [String], tailWag: Int) -> Grid {
-        var g = makeEmptyGrid()
-        let body: [String] = [
-            "     KK     KK                  ", // 0
-            "    KOPK   KPOK                 ", // 1
-            "   KOOPPK KPOOK                 ", // 2
-            "   KOOOPOKKOOOK                 ", // 3
-            "  KOOOOOOOOOOOOK                ", // 4
-            " KOOOOOOOOOOOOOOK               ", // 5
-            " KOOOWKOOOOOWKOOK               ", // 6
-            " KOOOKKOOOOOKKOOK               ", // 7
-            " KOBBCPKOOOBBOOOK               ", // 8
-            "  KOOCCCOOOOOOOOK               ", // 9
-            "   KKDDDOOOOOOOOKKKKKKK         ", // 10
-            "     KOOOOOOOOOOOOOOOOOOKK      ", // 11
-            "    KOOOOOOOOOOOOOOOOOOOOOK     ", // 12
-            "    KOOCCCCCCCCOOOOOOOOOOOOK    ", // 13
-            "    KOOCCCCCCCCOOOOOOODDDDDOK   ", // 14
-            "     KKCCCCCCCCDDDDDDDDDDDOK    ", // 15
+func catOldStandingFrame() -> Grid {
+    // Preserved original standing frame for catStretchFrames() so stretch.png stays unchanged.
+    var g = makeEmptyGrid()
+    let body: [String] = [
+        "     KK     KK                  ",
+        "    KOPK   KPOK                 ",
+        "   KOOPPK KPOOK                 ",
+        "   KOOOPOKKOOOK                 ",
+        "  KOOOOOOOOOOOOK                ",
+        " KOOOOOOOOOOOOOOK               ",
+        " KOOOWKOOOOOWKOOK               ",
+        " KOOOKKOOOOOKKOOK               ",
+        " KOBBCPKOOOBBOOOK               ",
+        "  KOOCCCOOOOOOOOK               ",
+        "   KKDDDOOOOOOOOKKKKKKK         ",
+        "     KOOOOOOOOOOOOOOOOOOKK      ",
+        "    KOOOOOOOOOOOOOOOOOOOOOK     ",
+        "    KOOCCCCCCCCOOOOOOOOOOOOK    ",
+        "    KOOCCCCCCCCOOOOOOODDDDDOK   ",
+        "     KKCCCCCCCCDDDDDDDDDDDOK    ",
+    ]
+    stamp(&g, x: 1, y: 11, body)
+    stamp(&g, x: 25, y: 14, [
+        "   KKK",
+        "  KOOOK",
+        "  KOOOK",
+        " KDOOK",
+        " KDOOK",
+        "KDOOK ",
+        "KKOK  ",
+        "KKK   ",
+    ])
+    let passA: [String] = [
+        "  KCCCK     KCCCK  ",
+        "  KCCCK     KCCCK  ",
+        "  KCCK      KCCK   ",
+        "   KK        KK    ",
+    ]
+    stamp(&g, x: 6, y: 27, [passA[0]])
+    stamp(&g, x: 6, y: 28, passA)
+    return g
+}
+
+func catWalkBodyPattern() -> [String] {
+    [
+        "     KK     KK                  ", // 0
+        "    KOPK   KPOK                 ", // 1
+        "   KOOPPK KPOOK                 ", // 2
+        "   KOOOPOKKOOOK                 ", // 3
+        "  KOOOOOOOOOOOOK                ", // 4
+        " KOOOOOOOOOOOOOOK               ", // 5
+        " KOOOWKOOOOOWKOOK               ", // 6
+        " KOOOKKOOOOOKKOOK               ", // 7
+        " KOBBCPKOOOBBOOOK               ", // 8
+        "  KOOCCCOOOOOOOOK               ", // 9
+        "   KKDDDOOOOOOOOKKKKKKK         ", // 10
+        "     KOOOOOOOOOOOOOOOOOOKK      ", // 11
+        "    KOOOOOOOOOOOOOOOOOOOOOK     ", // 12
+        "    KOOCCCCCCCCOOOOOOOOOOOOK    ", // 13
+        "    KOOCCCCCCCCOOOOOOODDDDDOK   ", // 14
+        "     KKCCCCCCCCDDDDDDDDDDDOK    ", // 15
+        "       KKKKKKKKKKKKKKKKKKKK     ", // 16
+    ]
+}
+
+func catTailPattern(sway: Int) -> [String] {
+    // 5 gentle sway angles (-2..+2), loops smoothly across 8 frames, base firmly attached to rump at x=25..27
+    switch sway {
+    case -2:
+        return [
+            " KKK   ",
+            "KOOOK  ",
+            "KOOOK  ",
+            "KDOOK  ",
+            "KDOOK  ",
+            " KDOOK ",
+            " KKOK  ",
+            " KKK   ",
         ]
-        // Munchkin sits lower (body closer to ground, legs only 4-5px tall!)
-        let baseY = 12 + bob
-        stamp(&g, x: 1, y: baseY, body)
-
-        // Fluffy white tail attached to rump
-        let tailY = 15 + bob
-        let tailPattern: [String] = tailWag == 0 ? [
-            "  KKK ",
-            " KOOOK",
-            " KOOOK",
-            " KDOOK",
-            "KDOOK ",
-            "KDOOK ",
-            "KKOK  ",
-            "KKK   ",
-        ] : (tailWag > 0 ? [
-            "   KKK",
+    case -1:
+        return [
+            "  KKK  ",
+            " KOOOK ",
+            " KOOOK ",
+            " KDOOK ",
+            " KDOOK ",
+            " KDOOK ",
+            " KKOK  ",
+            " KKK   ",
+        ]
+    case 1:
+        return [
+            "    KKK",
+            "   KOOOK",
+            "   KOOOK",
+            "  KDOOK",
+            "  KDOOK",
+            " KDOOK ",
+            " KKOK  ",
+            " KKK   ",
+        ]
+    case 2:
+        return [
+            "    KKK",
+            "    KOOK",
+            "   KOOOK",
+            "   KDOOK",
+            "  KDOOK",
+            "  KDOOK",
+            " KKOK  ",
+            " KKK   ",
+        ]
+    default: // 0
+        return [
+            "   KKK ",
             "  KOOOK",
             "  KOOOK",
-            " KDOOK",
-            " KDOOK",
-            "KDOOK ",
-            "KKOK  ",
-            "KKK   ",
-        ] : [
-            " KKK  ",
-            "KOOOK ",
-            "KOOOK ",
-            "KDOOK ",
-            "KDOOK ",
-            "KDOOK ",
-            "KKOK  ",
-            "KKK   ",
-        ])
-        stamp(&g, x: 25, y: tailY, tailPattern)
+            "  KDOOK",
+            " KDOOK ",
+            " KDOOK ",
+            " KKOK  ",
+            " KKK   ",
+        ]
+    }
+}
 
-        if bob == -1 {
-            stamp(&g, x: 6, y: 27, [legs[0]])
-        }
-        stamp(&g, x: 6, y: 28, legs)
+func stampCatLeg(_ g: inout Grid, anchorX: Int, bob: Int, phase: Int, isFar: Bool) {
+    // 8-phase trot leg for Munchkin cat.
+    // Stance (phases 0..3): planted on y=31, foot moves +1 px right per frame to cancel -1 px sprite motion.
+    // Swing (phases 4..7): lifted off ground (y=30 -> y=29 -> y=29 -> y=30) swinging back to contact.
+    let raw: [String]
+    switch phase {
+    case 0: // contact (bob=0, y=26..31), sole at [anchor-1, anchor]
+        raw = [
+            "   OO   ",
+            " KCOOK  ",
+            "KCCCK   ",
+            "KCCK    ",
+            "KCCK    ",
+            " KK     ",
+        ]
+    case 1: // early pass (bob=-1, y=25..31), sole at [anchor, anchor+1]
+        raw = [
+            "   OO   ",
+            "  KOOK  ",
+            " KCOOK  ",
+            " KCCK   ",
+            " KCCK   ",
+            " KCCK   ",
+            "  KK    ",
+        ]
+    case 2: // late pass (bob=-1, y=25..31), sole at [anchor+1, anchor+2]
+        raw = [
+            "   OO   ",
+            "  KOOK  ",
+            "  KOOK  ",
+            "  KCCK  ",
+            "  KCCK  ",
+            "  KCCK  ",
+            "   KK   ",
+        ]
+    case 3: // push-off (bob=0, y=26..31), sole at [anchor+2, anchor+3]
+        raw = [
+            "   OO   ",
+            "  KOOCK ",
+            "   KCCCK",
+            "   KCCK ",
+            "   KCCK ",
+            "    KK  ",
+        ]
+    case 4: // lift (bob=0, y=26..30), sole at [anchor+3, anchor+4]
+        raw = [
+            "   OO   ",
+            "  KOOCK ",
+            "   KCCCK",
+            "    KCCK",
+            "     KK ",
+        ]
+    case 5: // mid-swing (bob=-1, y=25..29), sole at [anchor+2, anchor+3]
+        raw = [
+            "   OO   ",
+            "  KOOK  ",
+            "  KCOOK ",
+            "   KCCK ",
+            "    KK  ",
+        ]
+    case 6: // swing forward (bob=-1, y=25..29), sole at [anchor, anchor+1]
+        raw = [
+            "   OO   ",
+            "  KOOK  ",
+            " KCOOK  ",
+            " KCCK   ",
+            "  KK    ",
+        ]
+    default: // phase 7: reach forward (bob=0, y=26..30), sole at [anchor-1, anchor]
+        raw = [
+            "   OO   ",
+            " KCOOK  ",
+            "KCCCK   ",
+            "KCCK    ",
+            " KK     ",
+        ]
+    }
+    let pattern: [String] = isFar
+        ? raw.map { $0.replacingOccurrences(of: "O", with: "D").replacingOccurrences(of: "C", with: "D") }
+        : raw
+    stamp(&g, x: anchorX - 2, y: 26 + bob, pattern)
+}
+
+func catWalkFrames() -> [Grid] {
+    // 8-frame 4-legged diagonal trot facing LEFT.
+    // Diagonal Pair A: front-near (FN) + back-far (BF) at phase f.
+    // Diagonal Pair B: front-far (FF) + back-near (BN) at phase (f + 4) % 8.
+    let bobs     = [0, -1, -1, 0, 0, -1, -1, 0]
+    let tailSway = [0,  1,  2, 1, 0, -1, -2, -1]
+    let body = catWalkBodyPattern()
+
+    return (0..<8).map { f in
+        let bob = bobs[f]
+        let pairA = f
+        let pairB = (f + 4) % 8
+        var g = makeEmptyGrid()
+
+        // 1. Tail behind rump
+        stamp(&g, x: 24, y: 14 + bob, catTailPattern(sway: tailSway[f]))
+        // 2. Far legs (shaded D, offset 1px left, behind belly outline)
+        stampCatLeg(&g, anchorX: 8,  bob: bob, phase: pairB, isFar: true)  // front-far
+        stampCatLeg(&g, anchorX: 20, bob: bob, phase: pairA, isFar: true)  // back-far
+        // 3. Body & head (steady <=1px bob)
+        stamp(&g, x: 1, y: 11 + bob, body)
+        // 4. Near legs (O/C fill, in front of belly outline)
+        stampCatLeg(&g, anchorX: 9,  bob: bob, phase: pairA, isFar: false) // front-near
+        stampCatLeg(&g, anchorX: 21, bob: bob, phase: pairB, isFar: false) // back-near
         return g
     }
+}
 
-    // Short adorable Munchkin 4-pixel legs (y=28..31)
-    let strideA: [String] = [
-        " KCCCK       KCCCK ", // 28
-        "KCCCK         KCCCK", // 29
-        "KCCK           KCCK", // 30
-        " KKK           KKK ", // 31
+func catTurnFrames() -> [Grid] {
+    // 3 frames: 0) standing side view facing left, 1) 3/4 view turning toward viewer, 2) standing front view
+    var f0 = makeEmptyGrid()
+    let farStand: [String] = [
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        " KK ",
     ]
-    let passA: [String] = [
-        "  KCCCK     KCCCK  ", // 28
-        "  KCCCK     KCCCK  ", // 29
-        "  KCCK      KCCK   ", // 30
-        "   KK        KK    ", // 31
+    let nearStand: [String] = [
+        " OO ",
+        "KOOK",
+        "KCCK",
+        "KCCK",
+        "KCCK",
+        " KK ",
     ]
-    let strideB: [String] = [
-        "   KCCCK   KCCCK   ", // 28
-        "    KCCCK KCCCK    ", // 29
-        "    KCCK   KCCK    ", // 30
-        "     KK     KK     ", // 31
-    ]
-    let passB: [String] = [
-        "  KCCCK     KCCCK  ", // 28
-        "  KCCCK     KCCCK  ", // 29
-        "   KCCK     KCCK   ", // 30
-        "    KK       KK    ", // 31
-    ]
+    stamp(&f0, x: 24, y: 14, catTailPattern(sway: 0))
+    stamp(&f0, x: 7,  y: 27, farStand)
+    stamp(&f0, x: 19, y: 27, farStand)
+    stamp(&f0, x: 1,  y: 11, catWalkBodyPattern())
+    stamp(&f0, x: 10, y: 26, nearStand)
+    stamp(&f0, x: 22, y: 26, nearStand)
 
-    return [
-        buildWalkFrame(bob: 0, legs: strideA, tailWag: 0),
-        buildWalkFrame(bob: -1, legs: passA, tailWag: 1),
-        buildWalkFrame(bob: 0, legs: strideB, tailWag: 0),
-        buildWalkFrame(bob: -1, legs: passB, tailWag: -1),
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "................................", // 7
+        "................................", // 8
+        ".......KK........KK.............", // 9
+        "......KOPK......KPOK............", // 10
+        ".....KOOPPK....KPPOOK...........", // 11
+        ".....KOOOPOKKKKOPOOOK...........", // 12
+        "....KOOOOOOOOOOOOOOOOOK.........", // 13
+        "...KOOOOOOOOOOOOOOOOOOOK........", // 14
+        "...KOOOOWKOOOOOOWKOOOOOK........", // 15
+        "...KOOOOKKOOOOOOKKOOOOOK........", // 16
+        "...KOBBOOOOCPKCOOOBBOOOK........", // 17
+        "....KOOOOOCCCCCOOOOOOOOK........", // 18
+        ".....KDOOOCCCCCOOOOOODKK....KKK.", // 19
+        "......KKDDOOOOOOOOOOODKKK..KOOOK", // 20
+        "......KOOOCCCCCCCCCCOOOOOKKOOOOK", // 21
+        ".....KOOOOCCCCCCCCCCOOODOKKDOOOK", // 22
+        ".....KOOOOCCCCCCCCCCOOODOKKDOOK.", // 23
+        "......KOOOCCCCCCCCCCODDDDKDOOK..", // 24
+        ".......KOOCCCCCCCCCCODDDDKOOK...", // 25
+        ".......KOOKKKOOKKKKKKKOOKKK.....", // 26
+        ".......KCCK..KCCK.KDDKCCK.......", // 27
+        ".......KCCK..KCCK.KDDKCCK.......", // 28
+        ".......KCCK..KCCK.KDDKCCK.......", // 29
+        ".......KCCK..KCCK.KDDKCCK.......", // 30
+        "........KK....KK...KK.KK........", // 31
+    ], name: "cat_turn_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "........KK..........KK..........", // 7
+        ".......KOPK........KPOK.........", // 8
+        "......KOOPPK......KPPOOK........", // 9
+        "......KOOOPOKKKKKKOPOOOK........", // 10
+        ".....KOOOOOOOOOOOOOOOOOOK.......", // 11
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 12
+        "....KOOOOOWKOOOOOOOWKOOOOK......", // 13
+        "...KOOOOOOKKOOOOOOOKKOOOOOK.....", // 14
+        "...KOOOOOOKKOOOOOOOKKOOOOOK.....", // 15
+        "...KOOBBOOOOCPKCOOOOBBOOOOK.....", // 16
+        "....KOOOOOOCCCCCOOOOOOOOOK......", // 17
+        ".....KDOOOOCCCCCOOOOOOODK.......", // 18
+        "......KKDDOOOOOOOOOOODKK........", // 19
+        ".......KOOCCCCCCCCCCCOOK........", // 20
+        "......KOOOCCCCCCCCCCCOOOK...KKK.", // 21
+        ".....KOOOOCCCCCCCCCCCOOOOK.KOOOK", // 22
+        ".....KOOOOCCCCCCCCCCCOOOOKKOOOOK", // 23
+        ".....KDOOOCCCCCCCCCCCOODOKKDOOOK", // 24
+        "......KDOOCCCCCCCCCCCOODKKDOOK..", // 25
+        "......KKKKCCKKKKKKCCKKKKKOOK....", // 26
+        "......KDDKCCK....KCCKDDKKK......", // 27
+        "......KDDKCCK....KCCKDDK........", // 28
+        "......KDDKCCK....KCCKDDK........", // 29
+        ".......KKKCCK....KCCKKK.........", // 30
+        "..........KK......KK............", // 31
+    ], name: "cat_turn_2")
+
+    return [f0, f1, f2]
+}
+
+func catJumpFrames() -> [Grid] {
+    // 4 frames: 0) crouch facing left (2px lower), 1) diagonal launch up-left,
+    // 2) airborne vertical reaching up, 3) ledge grab at y=0..3 matching hang.png frame 1.
+    var f0 = makeEmptyGrid()
+    let farCrouch: [String] = [
+        "KDDK",
+        "KDDK",
+        " KK ",
     ]
+    let nearCrouch: [String] = [
+        " OO ",
+        "KCCK",
+        "KCCK",
+        " KK ",
+    ]
+    stamp(&f0, x: 24, y: 17, catTailPattern(sway: 1))
+    stamp(&f0, x: 7,  y: 29, farCrouch)
+    stamp(&f0, x: 20, y: 29, farCrouch)
+    stamp(&f0, x: 1,  y: 13, catWalkBodyPattern())
+    stamp(&f0, x: 9,  y: 28, nearCrouch)
+    stamp(&f0, x: 22, y: 28, nearCrouch)
+
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        ".......KK.....KK................", // 4
+        "......KOPK...KPOK...............", // 5
+        ".....KOOPPK.KPOOK...............", // 6
+        ".....KOOOPOKKOOOK...............", // 7
+        "....KOOOOOOOOOOOOK..............", // 8
+        "...KOOOOOOOOOOOOOOK.............", // 9
+        "...KOOOWKOOOOOWKOOK.............", // 10
+        "...KOOOKKOOOOOKKOOK.............", // 11
+        "...KOBBCPKOOOBBOOOK.............", // 12
+        ".KK.KOOCCCOOOOOOOOK.............", // 13
+        "KDDKKKDDDOOOOOOOOOOKK...........", // 14
+        "KDDKCCKOOOOOOOOOOOOOOKK.........", // 15
+        ".KKCCCKOOCCCCCCCCOOOOOK.........", // 16
+        "..KCCKOOCCCCCCCCOOOOOOOK........", // 17
+        "...KKK.KOOCCCCCCCCOOOOOK...KKK..", // 18
+        "........KOOCCCCCCCCOOOOOK.KOOOK.", // 19
+        ".........KOOCCCCCCCOODOKKKOOOOK.", // 20
+        "..........KKCCCCCCCDDDDKOKDOOK..", // 21
+        "............KKKKKKKDDDDKKDOOK...", // 22
+        ".................KDDKOOOKKK.....", // 23
+        "..................KDDKOOK.......", // 24
+        "...................KDDKCCK......", // 25
+        "....................KDDKCCK.....", // 26
+        ".....................KKKCCK.....", // 27
+        "........................KCCK....", // 28
+        ".........................KCCK...", // 29
+        "..........................KK....", // 30
+        "................................", // 31
+    ], name: "cat_jump_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "........KKK..........KKK........", // 3
+        ".......KCCCK........KCCCK.......", // 4
+        ".......KCCCK........KCCCK.......", // 5
+        ".......KCOKK........KKOCK.......", // 6
+        ".......KOPK..KKKKKK..KPOK.......", // 7
+        "......KOOPPKOOOOOOOOOKPOOK......", // 8
+        "......KOOOOOOOOOOOOOOOOOOK......", // 9
+        ".....KOOOOOOOOOOOOOOOOOOOOK.....", // 10
+        ".....KOOOOOWKOOOOOOWKOOOOOK.....", // 11
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 12
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 13
+        ".....KOOBBOOOOCPKCOOOBBOOOK.....", // 14
+        "......KOOOOOOCCCCCOOOOOOOK......", // 15
+        ".......KKDDOOOOOOOOOOODKK.......", // 16
+        "........KOOCCCCCCCCCCCOOK.......", // 17
+        "........KOOCCCCCCCCCCCOOK.......", // 18
+        "........KOOCCCCCCCCCCCOOK.......", // 19
+        "........KOOCCCCCCCCCCCOOK.......", // 20
+        "........KOOCCCCCCCCCCCOOK.......", // 21
+        "........KDOCCCCCCCCCCCODK.......", // 22
+        "........KDOCCCCCCCCCCCODK.......", // 23
+        ".........KDOOOOOOOOOOODK..KK....", // 24
+        ".........KCCCKKKKKKKCCCK.KOOK...", // 25
+        ".........KCCCK.....KCCCK.KDOK...", // 26
+        ".........KCCCK.....KCCCK.KDOK...", // 27
+        ".........KCCCK.....KCCCKKOOK....", // 28
+        "..........KKK.......KKK.KOOK....", // 29
+        ".........................KK.....", // 30
+        "................................", // 31
+    ], name: "cat_jump_2")
+
+    // Frame 3: exact same ledge-grab position as hang.png frame 1 for seamless handover
+    let f3 = catHangFrames()[0]
+    return [f0, f1, f2, f3]
 }
 
 func catSleepFrames() -> [Grid] {
@@ -644,7 +977,7 @@ func catGroomFrames() -> [Grid] {
 
 func catStretchFrames() -> [Grid] {
     // 4 frames: play-bow stretch facing LEFT (front paws reach left, rear end up, then back to standing)
-    let standing = catWalkFrames()[1]
+    let standing = catOldStandingFrame()
 
     // Frame 1 & 3: mid play-bow transition
     let midBow = parseGrid([
@@ -996,100 +1329,443 @@ func dogDrowsyFrames() -> [Grid] {
     return [f1, f2]
 }
 
+func dogOldStandingFrame() -> Grid {
+    // Preserved original standing frame for dogStretchFrames() so stretch.png stays unchanged.
+    var g = makeEmptyGrid()
+    let body: [String] = [
+        "    KKK    KKK                  ",
+        "   KDDDK  KDDDK                 ",
+        "  KDOPODKKDOPODK                ",
+        "  KDOOOODDOOOODK                ",
+        " KOOOOOOOOOOOOOOK               ",
+        " KOOCCOOOOOOCCOOK               ",
+        " KOOOOOOOOOOOOOOK               ",
+        " KOOOWKOOOOOWKOOK               ",
+        " KOOOKKOOOOOKKOOK               ",
+        " KCBKKCCCCCCCBOOK               ",
+        "  KCCCCCCCCCCCCOK               ",
+        "   KKCCCCCCCCOOOKKKKKKK         ",
+        "     KOOOOOOOOOOOOOOOODKK       ",
+        "     KOOOOOOOOOOOOOOOOOOOK      ",
+        "     KOOCCCCCCCCOOOOOOOOOOK     ",
+        "     KOOCCCCCCCCOOOOOOOOOOK     ",
+        "      KKCCCCCCCCOOOOOOOOOK      ",
+    ]
+    stamp(&g, x: 1, y: 7, body)
+    stamp(&g, x: 24, y: 14, [
+        " KKK ",
+        "KCCOK",
+        "KCOOK",
+        "KDOOK",
+        " KOK ",
+        " KK  ",
+    ])
+    let passA: [String] = [
+        "   KOOOK     KOOOK  ",
+        "   KOOOK     KOOOK  ",
+        "   KOOOK     KOOOK  ",
+        "   KCCCK     KCCCK  ",
+        "   KCCK      KCCK   ",
+        "   KCCK      KCCK   ",
+        "    KK        KK    ",
+    ]
+    stamp(&g, x: 6, y: 24, [passA[0]])
+    stamp(&g, x: 6, y: 25, passA)
+    return g
+}
+
+func dogWalkBodyPattern() -> [String] {
+    [
+        "    KKK    KKK                  ", // 0
+        "   KDDDK  KDDDK                 ", // 1
+        "  KDOPODKKDOPODK                ", // 2
+        "  KDOOOODDOOOODK                ", // 3
+        " KOOOOOOOOOOOOOOK               ", // 4
+        " KOOCCOOOOOOCCOOK               ", // 5
+        " KOOOOOOOOOOOOOOK               ", // 6
+        " KOOOWKOOOOOWKOOK               ", // 7
+        " KOOOKKOOOOOKKOOK               ", // 8
+        " KCBKKCCCCCCCBOOK               ", // 9
+        "  KCCCCCCCCCCCCOK               ", // 10
+        "   KKCCCCCCCCOOOKKKKKKK         ", // 11
+        "     KOOOOOOOOOOOOOOOODKK       ", // 12
+        "     KOOOOOOOOOOOOOOOOOOOK      ", // 13
+        "     KOOCCCCCCCCOOOOOOOOOOK     ", // 14
+        "     KOOCCCCCCCCOOOOOOOOOOK     ", // 15
+        "      KKCCCCCCCCOOOOOOOOOK      ", // 16
+        "        KKKKKKKKKKKKKKKKK       ", // 17
+    ]
+}
+
+func dogTailPattern(sway: Int) -> [String] {
+    // 5 gentle sway poses (-2..+2) for curled Shiba tail, base anchored to rump at x=25..26
+    switch sway {
+    case -2:
+        return [
+            "KKK   ",
+            "KCCOK ",
+            "KCOOK ",
+            "KDOOK ",
+            " KOK  ",
+            " KK   ",
+        ]
+    case -1:
+        return [
+            " KKK  ",
+            "KCCOK ",
+            "KCOOK ",
+            "KDOOK ",
+            " KOK  ",
+            " KK   ",
+        ]
+    case 1:
+        return [
+            "  KKK ",
+            " KCCOK",
+            " KCOOK",
+            "KDOOK ",
+            " KOK  ",
+            " KK   ",
+        ]
+    case 2:
+        return [
+            "   KKK",
+            "  KCCOK",
+            " KCOOK",
+            "KDOOK ",
+            " KOK  ",
+            " KK   ",
+        ]
+    default: // 0
+        return [
+            "  KKK ",
+            " KCCOK",
+            " KCOOK",
+            "KDOOK ",
+            " KOK  ",
+            " KK   ",
+        ]
+    }
+}
+
+func stampDogLeg(_ g: inout Grid, anchorX: Int, bob: Int, phase: Int, isFar: Bool) {
+    // 8-phase trot leg for Shiba dog.
+    // Stance (phases 0..3): planted on y=31, foot moves +1 px right per frame to cancel -1 px sprite motion.
+    // Swing (phases 4..7): lifted off ground (y=30 -> y=29 -> y=29 -> y=30) swinging back to contact.
+    let raw: [String]
+    switch phase {
+    case 0: // contact (bob=0, y=25..31), sole at [anchor-1, anchor]
+        raw = [
+            "  KOOK  ",
+            " KOOOK  ",
+            "KOOOK   ",
+            "KCCK    ",
+            "KCCK    ",
+            "KCCK    ",
+            " KK     ",
+        ]
+    case 1: // early pass (bob=-1, y=24..31), sole at [anchor, anchor+1]
+        raw = [
+            "  KOOK  ",
+            "  KOOK  ",
+            " KOOOK  ",
+            " KOOK   ",
+            " KCCK   ",
+            " KCCK   ",
+            " KCCK   ",
+            "  KK    ",
+        ]
+    case 2: // late pass (bob=-1, y=24..31), sole at [anchor+1, anchor+2]
+        raw = [
+            "  KOOK  ",
+            "  KOOK  ",
+            "  KOOK  ",
+            "  KOOK  ",
+            "  KCCK  ",
+            "  KCCK  ",
+            "  KCCK  ",
+            "   KK   ",
+        ]
+    case 3: // push-off (bob=0, y=25..31), sole at [anchor+2, anchor+3]
+        raw = [
+            "  KOOK  ",
+            "  KOOOK ",
+            "   KOOOK",
+            "   KCCK ",
+            "   KCCK ",
+            "   KCCK ",
+            "    KK  ",
+        ]
+    case 4: // lift (bob=0, y=25..30), sole at [anchor+3, anchor+4]
+        raw = [
+            "  KOOK  ",
+            "  KOOOK ",
+            "   KOOOK",
+            "    KCCK",
+            "    KCCK",
+            "     KK ",
+        ]
+    case 5: // mid-swing (bob=-1, y=24..29), sole at [anchor+2, anchor+3]
+        raw = [
+            "  KOOK  ",
+            "  KOOK  ",
+            "  KOOOK ",
+            "   KOOK ",
+            "   KCCK ",
+            "    KK  ",
+        ]
+    case 6: // swing forward (bob=-1, y=24..29), sole at [anchor, anchor+1]
+        raw = [
+            "  KOOK  ",
+            "  KOOK  ",
+            " KOOOK  ",
+            " KOOK   ",
+            " KCCK   ",
+            "  KK    ",
+        ]
+    default: // phase 7: reach forward (bob=0, y=25..30), sole at [anchor-1, anchor]
+        raw = [
+            "  KOOK  ",
+            " KOOOK  ",
+            "KOOOK   ",
+            "KCCK    ",
+            "KCCK    ",
+            " KK     ",
+        ]
+    }
+    let pattern: [String] = isFar
+        ? raw.map { $0.replacingOccurrences(of: "O", with: "D").replacingOccurrences(of: "C", with: "D") }
+        : raw
+    stamp(&g, x: anchorX - 2, y: 25 + bob, pattern)
+}
+
 func dogWalkFrames() -> [Grid] {
-    // Side view facing LEFT, 4-frame leg cycle, small body bob, curled shiba tail, feet on y=31
-    func buildWalkFrame(bob: Int, legs: [String], tailWag: Int) -> Grid {
+    // 8-frame 4-legged diagonal trot facing LEFT.
+    // Diagonal Pair A: front-near (FN) + back-far (BF) at phase f.
+    // Diagonal Pair B: front-far (FF) + back-near (BN) at phase (f + 4) % 8.
+    let bobs     = [0, -1, -1, 0, 0, -1, -1, 0]
+    let tailSway = [0,  1,  2, 1, 0, -1, -2, -1]
+    let body = dogWalkBodyPattern()
+
+    return (0..<8).map { f in
+        let bob = bobs[f]
+        let pairA = f
+        let pairB = (f + 4) % 8
         var g = makeEmptyGrid()
-        let body: [String] = [
-            "    KKK    KKK                  ", // 0
-            "   KDDDK  KDDDK                 ", // 1
-            "  KDOPODKKDOPODK                ", // 2
-            "  KDOOOODDOOOODK                ", // 3
-            " KOOOOOOOOOOOOOOK               ", // 4
-            " KOOCCOOOOOOCCOOK               ", // 5
-            " KOOOOOOOOOOOOOOK               ", // 6
-            " KOOOWKOOOOOWKOOK               ", // 7
-            " KOOOKKOOOOOKKOOK               ", // 8
-            " KCBKKCCCCCCCBOOK               ", // 9
-            "  KCCCCCCCCCCCCOK               ", // 10
-            "   KKCCCCCCCCOOOKKKKKKK         ", // 11
-            "     KOOOOOOOOOOOOOOOODKK       ", // 12
-            "     KOOOOOOOOOOOOOOOOOOOK      ", // 13
-            "     KOOCCCCCCCCOOOOOOOOOOK     ", // 14
-            "     KOOCCCCCCCCOOOOOOOOOOK     ", // 15
-            "      KKCCCCCCCCOOOOOOOOOK      ", // 16
-        ]
-        let baseY = 8 + bob
-        stamp(&g, x: 1, y: baseY, body)
 
-        let tailY = 15 + bob
-        let tailPattern: [String] = tailWag >= 0 ? [
-            " KKK ",
-            "KCCOK",
-            "KCOOK",
-            "KDOOK",
-            " KOK ",
-            " KK  ",
-        ] : [
-            "KKK  ",
-            "KCCOK",
-            "KCOOK",
-            "KDOOK",
-            "KOK  ",
-            "KK   ",
-        ]
-        stamp(&g, x: 24, y: tailY, tailPattern)
-
-        if bob == -1 {
-            stamp(&g, x: 6, y: 24, [legs[0]])
-        }
-        stamp(&g, x: 6, y: 25, legs)
+        // 1. Tail behind rump
+        stamp(&g, x: 24, y: 15 + bob, dogTailPattern(sway: tailSway[f]))
+        // 2. Far legs (shaded D, offset 1px left, behind belly outline)
+        stampDogLeg(&g, anchorX: 8,  bob: bob, phase: pairB, isFar: true)  // front-far
+        stampDogLeg(&g, anchorX: 20, bob: bob, phase: pairA, isFar: true)  // back-far
+        // 3. Body & head (steady <=1px bob)
+        stamp(&g, x: 1, y: 8 + bob, body)
+        // 4. Near legs (O/C fill, in front of belly outline)
+        stampDogLeg(&g, anchorX: 9,  bob: bob, phase: pairA, isFar: false) // front-near
+        stampDogLeg(&g, anchorX: 21, bob: bob, phase: pairB, isFar: false) // back-near
         return g
     }
+}
 
-    let strideA: [String] = [
-        "  KOOOK       KOOOK ", // 25
-        " KOOOK         KOOOK", // 26
-        " KOOOK         KOOOK", // 27
-        "KCCCK           KCCK", // 28
-        "KCCK            KCCK", // 29
-        "KCCK            KCCK", // 30
-        " KKK             KK ", // 31
+func dogTurnFrames() -> [Grid] {
+    // 3 frames: 0) standing side view facing left, 1) 3/4 view turning toward viewer, 2) standing front view
+    var f0 = makeEmptyGrid()
+    let farStand: [String] = [
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        " KK ",
     ]
-    let passA: [String] = [
-        "   KOOOK     KOOOK  ", // 25
-        "   KOOOK     KOOOK  ", // 26
-        "   KOOOK     KOOOK  ", // 27
-        "   KCCCK     KCCCK  ", // 28
-        "   KCCK      KCCK   ", // 29
-        "   KCCK      KCCK   ", // 30
-        "    KK        KK    ", // 31
+    let nearStand: [String] = [
+        "KOOK",
+        "KOOK",
+        "KOOK",
+        "KCCK",
+        "KCCK",
+        "KCCK",
+        " KK ",
     ]
-    let strideB: [String] = [
-        "    KOOOK   KOOOK   ", // 25
-        "     KOOOK KOOOK    ", // 26
-        "     KOOOK KOOOK    ", // 27
-        "      KCCK KCCK     ", // 28
-        "      KCCK KCCK     ", // 29
-        "      KCCK KCCK     ", // 30
-        "       KK   KK      ", // 31
-    ]
-    let passB: [String] = [
-        "   KOOOK     KOOOK  ", // 25
-        "   KOOOK     KOOOK  ", // 26
-        "   KOOOK     KOOOK  ", // 27
-        "   KCCCK     KCCCK  ", // 28
-        "    KCCK     KCCK   ", // 29
-        "    KCCK     KCCK   ", // 30
-        "     KK       KK    ", // 31
-    ]
+    stamp(&f0, x: 24, y: 15, dogTailPattern(sway: 0))
+    stamp(&f0, x: 7,  y: 25, farStand)
+    stamp(&f0, x: 19, y: 25, farStand)
+    stamp(&f0, x: 1,  y: 8,  dogWalkBodyPattern())
+    stamp(&f0, x: 10, y: 25, nearStand)
+    stamp(&f0, x: 22, y: 25, nearStand)
 
-    return [
-        buildWalkFrame(bob: 0, legs: strideA, tailWag: 0),
-        buildWalkFrame(bob: -1, legs: passA, tailWag: 1),
-        buildWalkFrame(bob: 0, legs: strideB, tailWag: 0),
-        buildWalkFrame(bob: -1, legs: passB, tailWag: -1),
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        "................................", // 6
+        "......KKK........KKK............", // 7
+        ".....KDDDK......KDDDK...........", // 8
+        "....KDOPODK....KDOPODK..........", // 9
+        "....KDOOOODKKKKDOOOODK..........", // 10
+        "...KOOOOOOOOOOOOOOOOOOK.........", // 11
+        "...KOOOCCOOOOOOCCOOOOOK.........", // 12
+        "...KOOOOOOOOOOOOOOOOOOK.........", // 13
+        "...KOOOWKOOOOOOOWKOOOOK.........", // 14
+        "...KOOOKKOOOOOOOKKOOOOK.........", // 15
+        "...KCBCCCCCCKKCCCCCCBCK.........", // 16
+        "....KCCCCCCCCKCCCCCCCK..........", // 17
+        ".....KKCCCCCCCCCCCCCKK..........", // 18
+        "......KOOCCCCCCCCCCOOOKKK...KK..", // 19
+        "......KOOCCCCCCCCCCOOOOOOK.KCCK.", // 20
+        "......KOOCCCCCCCCCCOOOOOOKKCOOK.", // 21
+        "......KOOCCCCCCCCCCOOOOOOKKDOOK.", // 22
+        "......KOOCCCCCCCCCCOOOOOOKKOOK..", // 23
+        ".......KOOKKKKKKKKKOOOOOKKOOK...", // 24
+        ".......KOOK..KOOK.KDDKOOKKK.....", // 25
+        ".......KOOK..KOOK.KDDKOOK.......", // 26
+        ".......KOOK..KOOK.KDDKOOK.......", // 27
+        ".......KCCK..KCCK.KDDKCCK.......", // 28
+        ".......KCCK..KCCK.KDDKCCK.......", // 29
+        ".......KCCK..KCCK.KDDKCCK.......", // 30
+        "........KK....KK...KK.KK........", // 31
+    ], name: "dog_turn_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "................................", // 3
+        "................................", // 4
+        "................................", // 5
+        ".......KKK..........KKK.........", // 6
+        "......KDDDK........KDDDK........", // 7
+        ".....KDOPODK......KDOPODK.......", // 8
+        ".....KDOOOODKKKKKKDOOOODK.......", // 9
+        "....KOOOOOOOOOOOOOOOOOOOOK......", // 10
+        "....KOOOOOCCOOOOOOCCOOOOOK......", // 11
+        "...KOOOOOOOOOOOOOOOOOOOOOOK.....", // 12
+        "...KOOOOOWKOOOOOOOOOWKOOOOK.....", // 13
+        "...KOOOOOKKOOOOOOOOOKKOOOOK.....", // 14
+        "...KOOCCCKKCCCCCCCCCKKCCOOK.....", // 15
+        "...KCBCCCCCCCKKCCCCCCCCBCK......", // 16
+        "....KCCCCCCCCCKCCCCCCCCCK.......", // 17
+        ".....KCCCCCCCCCCCCCCCCCK........", // 18
+        "......KKCCCCCCCCCCCCCKK.........", // 19
+        ".......KOOCCCCCCCCCOOK..........", // 20
+        "......KOOOCCCCCCCCCOOOK....KK...", // 21
+        "......KOOOCCCCCCCCCOOOK...KCCK..", // 22
+        "......KOOOCCCCCCCCCOOOK..KCOOK..", // 23
+        "......KOOOCCCCCCCCCOOOK..KDOOK..", // 24
+        "......KKKKOOKKKKKKOOKKKK.KOOK...", // 25
+        "......KDDKOOK....KOOKDDKKOOK....", // 26
+        "......KDDKOOK....KOOKDDKKK......", // 27
+        "......KDDKCCK....KCCKDDK........", // 28
+        "......KDDKCCK....KCCKDDK........", // 29
+        ".......KKKCCK....KCCKKK.........", // 30
+        "..........KK......KK............", // 31
+    ], name: "dog_turn_2")
+
+    return [f0, f1, f2]
+}
+
+func dogJumpFrames() -> [Grid] {
+    // 4 frames: 0) crouch facing left (2px lower), 1) diagonal launch up-left,
+    // 2) airborne vertical reaching up, 3) ledge grab at y=0..3 matching hang.png frame 1.
+    var f0 = makeEmptyGrid()
+    let farCrouch: [String] = [
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        "KDDK",
+        " KK ",
     ]
+    let nearCrouch: [String] = [
+        "KOOK",
+        "KOOK",
+        "KCCK",
+        "KCCK",
+        " KK ",
+    ]
+    stamp(&f0, x: 24, y: 17, dogTailPattern(sway: 1))
+    stamp(&f0, x: 7,  y: 27, farCrouch)
+    stamp(&f0, x: 20, y: 27, farCrouch)
+    stamp(&f0, x: 1,  y: 10, dogWalkBodyPattern())
+    stamp(&f0, x: 9,  y: 27, nearCrouch)
+    stamp(&f0, x: 22, y: 27, nearCrouch)
+
+    let f1 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "......KKK....KKK................", // 2
+        ".....KDDDK..KDDDK...............", // 3
+        "....KDOPODKKDOPODK..............", // 4
+        "....KDOOOODDOOOODK..............", // 5
+        "...KOOOOOOOOOOOOOOK.............", // 6
+        "...KOOCCOOOOOOCCOOK.............", // 7
+        "...KOOOOOOOOOOOOOOK.............", // 8
+        "...KOOOWKOOOOOWKOOK.............", // 9
+        "...KOOOKKOOOOOKKOOK.............", // 10
+        "...KCBKKCCCCCCCBOOK.............", // 11
+        "....KCCCCCCCCCCCCOK.............", // 12
+        ".KK..KKCCCCCCCCOOOKK............", // 13
+        "KDDKKKOOOOOOOOOOOOOOKK..........", // 14
+        "KDDKCCKOOCCCCCCCCOOOOOK.........", // 15
+        ".KKCCCKOOCCCCCCCCOOOOOOK........", // 16
+        "..KCCKOOCCCCCCCCOOOOOOOK...KK...", // 17
+        "...KOOKOOCCCCCCCCOOOOOOOK.KCCK..", // 18
+        "....KK.KOOCCCCCCCCOOOOOOKKCOOK..", // 19
+        "........KOOCCCCCCCCOOOOOKKDOOK..", // 20
+        ".........KKCCCCCCCCOOOOOKKOOK...", // 21
+        "...........KKKKKKKKOOOOOKKK.....", // 22
+        ".................KDDKOOK........", // 23
+        "..................KDDKOOK.......", // 24
+        "...................KDDKOOK......", // 25
+        "....................KDDKCCK.....", // 26
+        ".....................KKKCCK.....", // 27
+        "........................KCCK....", // 28
+        ".........................KCCK...", // 29
+        "..........................KK....", // 30
+        "................................", // 31
+    ], name: "dog_jump_1")
+
+    let f2 = parseGrid([
+        "................................", // 0
+        "................................", // 1
+        "................................", // 2
+        "........KKK..........KKK........", // 3
+        ".......KCCCK........KCCCK.......", // 4
+        ".......KCCCK........KCCCK.......", // 5
+        ".......KCOKK........KKOCK.......", // 6
+        "......KDDDK..KKKKKK..KDDDK......", // 7
+        "......KDOPOKOOOOOOOOOKOPDK......", // 8
+        "......KOOCCOOOOOOOOOOCCOOK......", // 9
+        ".....KOOOOOOOOOOOOOOOOOOOOK.....", // 10
+        ".....KOOOOOWKOOOOOOWKOOOOOK.....", // 11
+        ".....KOOOOOKKOOOOOOKKOOOOOK.....", // 12
+        ".....KOOCCCKKCCCCCCKKCCOOOK.....", // 13
+        ".....KCBCCCCCCKKCCCCCCCBCK......", // 14
+        "......KCCCCCCCCCCCCCCCCCK.......", // 15
+        ".......KKCCCCCCCCCCCCCKK........", // 16
+        "........KOOCCCCCCCCCCCOOK.......", // 17
+        "........KOOCCCCCCCCCCCOOK.......", // 18
+        "........KOOCCCCCCCCCCCOOK.......", // 19
+        "........KOOCCCCCCCCCCCOOK.......", // 20
+        "........KOOCCCCCCCCCCCOOK.......", // 21
+        "........KOOCCCCCCCCCCCOOK.......", // 22
+        "........KOOCCCCCCCCCCCOOK.......", // 23
+        ".........KOOOOOOOOOOOOOK..KK....", // 24
+        ".........KOOOKKKKKKKOOOK.KCCK...", // 25
+        ".........KCCCK.....KCCCK.KDOK...", // 26
+        ".........KCCCK.....KCCCK.KOOK...", // 27
+        ".........KCCCK.....KCCCK..KK....", // 28
+        "..........KKK.......KKK.........", // 29
+        "................................", // 30
+        "................................", // 31
+    ], name: "dog_jump_2")
+
+    // Frame 3: exact same ledge-grab position as hang.png frame 1 for seamless handover
+    let f3 = dogHangFrames()[0]
+    return [f0, f1, f2, f3]
 }
 
 func dogSleepFrames() -> [Grid] {
@@ -1342,7 +2018,7 @@ func dogGroomFrames() -> [Grid] {
 
 func dogStretchFrames() -> [Grid] {
     // 4 frames: play-bow stretch facing LEFT (front paws reach left, rear end up, then back to standing)
-    let standing = dogWalkFrames()[1]
+    let standing = dogOldStandingFrame()
 
     let midBow = parseGrid([
         "................................", // 0
@@ -1553,6 +2229,8 @@ let spritesRoot = repoRoot.appendingPathComponent("Assets/Sprites", isDirectory:
 let specs: [(pet: String, action: String, frames: [Grid], palette: [Character: RGBA])] = [
     ("cat", "peek",    catPeekFrames(),    catPalette),
     ("cat", "walk",    catWalkFrames(),    catPalette),
+    ("cat", "turn",    catTurnFrames(),    catPalette),
+    ("cat", "jump",    catJumpFrames(),    catPalette),
     ("cat", "idle",    catIdleFrames(),    catPalette),
     ("cat", "drowsy",  catDrowsyFrames(),  catPalette),
     ("cat", "sleep",   catSleepFrames(),   catPalette),
@@ -1563,6 +2241,8 @@ let specs: [(pet: String, action: String, frames: [Grid], palette: [Character: R
     ("cat", "cheer",   catCheerFrames(),   catPalette),
     ("dog", "peek",    dogPeekFrames(),    dogPalette),
     ("dog", "walk",    dogWalkFrames(),    dogPalette),
+    ("dog", "turn",    dogTurnFrames(),    dogPalette),
+    ("dog", "jump",    dogJumpFrames(),    dogPalette),
     ("dog", "idle",    dogIdleFrames(),    dogPalette),
     ("dog", "drowsy",  dogDrowsyFrames(),  dogPalette),
     ("dog", "sleep",   dogSleepFrames(),   dogPalette),
