@@ -159,7 +159,7 @@ struct LaunchOptions {
                 }
                 i += 1
             case "--pet-photo" where i + 1 < args.count:
-                // Cuts the pet out of this photo at launch, as if picked from the menu.
+                // Reads the pet in this photo at launch, as if picked from the menu.
                 o.petPhoto = URL(fileURLWithPath: NSString(string: args[i + 1]).expandingTildeInPath)
                 i += 1
             case "--show-history":

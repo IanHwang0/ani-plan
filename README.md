@@ -21,14 +21,14 @@ A day counts toward your streak only if **every** daily item is checked. Check a
 
 On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anytime using the gear button in the panel footer, or by right-clicking the pet.
 
-**Your own pet:** choose **Use a photo of my pet…** from the same menu and pick a photo. ani-plan cuts your pet out of the background with Apple's Vision framework, on your Mac (macOS 14 or later). The photo is never uploaded; only the cut-out is kept, as `pet-photo.png` in the app's state folder. Your pet then bobs, tilts, stretches and naps in place of the pixel sprite. Photos where the pet stands clear of the background work best.
+**Your own pet:** choose **Use a photo of my pet…** from the same menu and pick a photo. ani-plan finds your pet in the photo with Apple's Vision framework, on your Mac (macOS 14 or later), reads its fur colours and pattern (solid, two-colour, tabby or patches), and repaints the pixel cat or dog to match. It walks, jumps and naps like the built-in pet. The photo is never uploaded or kept; only the colours are saved, as `pet-look.json` in the app's state folder. Photos where the pet stands clear of the background work best.
 
 ## Why another habit app?
 
 - **One click away, or always on screen.** Click the peeking pet (or push the pointer against the right edge) and the panel slides in. Move the pointer off it and it slides away, or press the pin button to keep it open. It floats above normal windows on every Space, and clicking it doesn't steal focus from the app you're working in.
 - **No menu bar icon to lose.** Menu bar apps can disappear behind the notch on a MacBook. This one lives at the screen edge instead.
 - **Your data is a Markdown file.** No account and no database. `GOALS.md` works with git, Obsidian, VS Code, or an AI agent that reads your goals.
-- **Nothing leaves your Mac.** ani-plan makes no network requests: no account, no analytics, no update checks. Your pet photo is cut out on your Mac and never uploaded. It's a few Swift files you can read and build yourself.
+- **Nothing leaves your Mac.** ani-plan makes no network requests: no account, no analytics, no update checks. Your pet photo is read on your Mac and never uploaded or kept. It's a few Swift files you can read and build yourself.
 - **Missing a day isn't the end.** Every 7 finished days save a rest day. Miss a day and the rest day is used up instead of your streak.
 
 ## Install

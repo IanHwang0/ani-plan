@@ -2258,5 +2258,8 @@ for spec in specs {
         .appendingPathComponent(spec.pet, isDirectory: true)
         .appendingPathComponent("\(spec.action).png")
     try renderStrip(frames: spec.frames, palette: spec.palette, to: outURL)
+    // The same frames as palette letters, so the app can repaint them in a photo pet's colors.
+    let text = spec.frames.map { $0.map { String($0) }.joined(separator: "\n") }.joined(separator: "\n\n") + "\n"
+    try text.write(to: outURL.deletingPathExtension().appendingPathExtension("txt"), atomically: true, encoding: .utf8)
     print("Wrote \(spec.pet)/\(spec.action).png (\(spec.frames.count * 32)x32, \(spec.frames.count) frames)")
 }

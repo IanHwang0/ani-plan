@@ -25,6 +25,42 @@ enum SpriteSheets {
         return own.isEmpty && action != .idle ? load(kind: kind, action: .idle) : own
     }
 
+    private static var painted: [String: [CGImage]] = [:]
+
+    /// Frames for `action` painted in a photo pet's colours, from the palette-letter copy of
+    /// each strip (Sprites/<kind>/<action>.txt). Falls back like `frames`.
+    static func frames(look: PhotoPetLook, action: PetAction) -> [CGImage] {
+        let own = paint(look: look, action: action)
+        return own.isEmpty && action != .idle ? paint(look: look, action: .idle) : own
+    }
+
+    private static func paint(look: PhotoPetLook, action: PetAction) -> [CGImage] {
+        let key = "\(look.kind.rawValue)/\(action.rawValue)"
+        let cacheKey = "\(key) \(look.fur)"
+        if let hit = painted[cacheKey] { return hit }
+        var frames: [CGImage] = []
+        if let url = Bundle.main.resourceURL?.appendingPathComponent("Sprites/\(key).txt"),
+           let text = try? String(contentsOf: url, encoding: .utf8) {
+            for block in text.components(separatedBy: "\n\n") {
+                let grid = block.split(separator: "\n").map(Array.init)
+                guard let w = grid.first?.count, w > 0 else { continue }
+                let bytes = SpritePainter.paint(grid, look: look.fur, dog: look.kind == .dog)
+                if let image = makeImage(bytes, width: w, height: grid.count) { frames.append(image) }
+            }
+        }
+        if painted.count > 64 { painted.removeAll() }
+        painted[cacheKey] = frames
+        return frames
+    }
+
+    private static func makeImage(_ bytes: [UInt8], width: Int, height: Int) -> CGImage? {
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                       bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+
     private static func load(kind: PetKind, action: PetAction) -> [CGImage] {
         let key = "\(kind.rawValue)/\(action.rawValue)"
         if let hit = cache[key] { return hit }
@@ -77,7 +113,9 @@ struct PetView: View {
     }
 
     @ViewBuilder private var sprite: some View {
-        if photoOn, let photo = PetPhoto.image(version: photoVersion) {
+        if photoOn, let look = PetPhoto.look(version: photoVersion) {
+            spriteFrames(SpriteSheets.frames(look: look, action: state.pose.action))
+        } else if photoOn, let photo = PetPhoto.image(version: photoVersion) {
             photoSprite(photo)
         } else {
             pixelSprite
@@ -106,8 +144,11 @@ struct PetView: View {
             .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
     }
 
-    @ViewBuilder private var pixelSprite: some View {
-        let frames = SpriteSheets.frames(kind: kind, action: state.pose.action)
+    private var pixelSprite: some View {
+        spriteFrames(SpriteSheets.frames(kind: kind, action: state.pose.action))
+    }
+
+    @ViewBuilder private func spriteFrames(_ frames: [CGImage]) -> some View {
         if frames.isEmpty {
             Text(kind.emoji)
                 .font(.system(size: 40))

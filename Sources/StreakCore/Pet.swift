@@ -1,7 +1,7 @@
 import Foundation
 
 /// Which animal lives on the edge of the screen.
-public enum PetKind: String, CaseIterable, Sendable {
+public enum PetKind: String, CaseIterable, Codable, Sendable {
     case cat, dog
 
     public var emoji: String { self == .cat ? "🐱" : "🐶" }
