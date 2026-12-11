@@ -1,23 +1,24 @@
 #!/bin/sh
-# Builds a release binary and wraps it in build/StreakWidget.app (no Xcode needed).
+# Builds a release binary and wraps it in build/AniPlan.app (no Xcode needed).
 set -e
 cd "$(dirname "$0")/.."
 swift build -c release
-APP=build/StreakWidget.app
+APP=build/AniPlan.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
-cp .build/release/StreakWidget "$APP/Contents/MacOS/StreakWidget"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+if [ -d Assets/Sprites ]; then cp -R Assets/Sprites "$APP/Contents/Resources/Sprites"; fi
+cp .build/release/StreakWidget "$APP/Contents/MacOS/AniPlan"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>StreakWidget</string>
-  <key>CFBundleDisplayName</key><string>StreakWidget</string>
+  <key>CFBundleName</key><string>AniPlan</string>
+  <key>CFBundleDisplayName</key><string>ani-plan</string>
   <key>CFBundleIdentifier</key><string>io.github.streakwidget</string>
-  <key>CFBundleExecutable</key><string>StreakWidget</string>
+  <key>CFBundleExecutable</key><string>AniPlan</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>0.2.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>

@@ -38,6 +38,8 @@ final class EdgePanelController {
     private var sizeObserver: AnyCancellable?
     private var editObserver: AnyCancellable?
     private let glass = GlassTuner()
+    /// Another window (the pet) that counts as "on the panel" for hover purposes.
+    var companionFrame: () -> NSRect? = { nil }
 
     init(panel: PinnedPanel, state: PanelState) {
         self.panel = panel
@@ -85,6 +87,13 @@ final class EdgePanelController {
         }
     }
 
+    /// Opens the panel, e.g. when the pet is clicked.
+    func open() {
+        lastHover = Date()
+        guard !state.revealed, !animating else { return }
+        place(revealed: true, animated: true)
+    }
+
     /// Re-places the panel after its size or the screen changes.
     func relayout() {
         place(revealed: state.revealed, animated: false)
@@ -108,7 +117,8 @@ final class EdgePanelController {
 
         if state.revealed {
             if reveal.isHovering(point, panelFrame: panel.frame,
-                                 visibleFrame: screen.visibleFrame, screenFrame: screen.frame) {
+                                 visibleFrame: screen.visibleFrame, screenFrame: screen.frame)
+                || companionFrame()?.insetBy(dx: -8, dy: -8).contains(point) == true {
                 lastHover = now
             }
             if reveal.shouldHide(now: now, lastHover: lastHover, pinned: state.pinned, editing: state.editing) {

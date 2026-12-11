@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var store: WidgetStore!
     private var historyWindow: HistoryWindow?
     private var edge: EdgePanelController!
+    private var pet: PetController!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let options = LaunchOptions.parse(CommandLine.arguments)
@@ -42,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
-        panel.title = "StreakWidget"
+        panel.title = "AniPlan"
 
         let panelState = PanelState()
         let history = HistoryWindow(store: store)
@@ -58,6 +59,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.start()
         edge = EdgePanelController(panel: panel, state: panelState)
         edge.start()
+        if UserDefaults.standard.string(forKey: PetController.kindKey) == nil { askForPet() }
+        pet = PetController(planner: panel, panelState: panelState, store: store, edge: edge,
+                            forcedMood: options.petMood)
+        edge.companionFrame = { [weak self] in self?.pet?.frame }
+        pet.start()
         if options.showHistory { history.show() }
     }
 
@@ -95,6 +101,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return container
     }
 
+    /// First launch: let the user pick who lives on the edge of their screen.
+    private func askForPet() {
+        let alert = NSAlert()
+        alert.messageText = "Who should live on your screen?"
+        alert.informativeText = "It peeks from the right edge and only sleeps once today's list is done. "
+            + "You can change it later with the gear button."
+        alert.addButton(withTitle: "🐱 Cat")
+        alert.addButton(withTitle: "🐶 Dog")
+        NSApp.activate()
+        let kind: PetKind = alert.runModal() == .alertSecondButtonReturn ? .dog : .cat
+        UserDefaults.standard.set(kind.rawValue, forKey: PetController.kindKey)
+    }
+
     /// Keeps the panel against the right edge (open or hidden) when its size or the screen changes.
     @objc private func relayout() {
         edge?.relayout()
@@ -105,6 +124,7 @@ struct LaunchOptions {
     var goalsPath: String?
     var stateDirectory: URL?
     var showHistory = false
+    var petMood: PetMood?
 
     /// `--goals <path>` overrides the GOALS.md path from config.json.
     /// `--state-dir <dir>` keeps config and history somewhere else (handy for trying it out).
@@ -119,6 +139,15 @@ struct LaunchOptions {
                 i += 1
             case "--state-dir" where i + 1 < args.count:
                 o.stateDirectory = URL(fileURLWithPath: NSString(string: args[i + 1]).expandingTildeInPath)
+                i += 1
+            case "--pet-mood" where i + 1 < args.count:
+                // For checking the pet's looks: awake, drowsy or asleep.
+                switch args[i + 1] {
+                case "awake": o.petMood = .awake
+                case "drowsy": o.petMood = .drowsy
+                case "asleep": o.petMood = .asleep
+                default: break
+                }
                 i += 1
             case "--show-history":
                 o.showHistory = true

@@ -1,0 +1,213 @@
+import AppKit
+import Combine
+import StreakCore
+import SwiftUI
+
+/// What the pet view draws. Updated by `PetController` on every tick.
+@MainActor
+final class PetState: ObservableObject {
+    @Published var pose = PetPose(action: .peek, position: 1)
+    @Published var frame = 0
+    @Published var mood: PetMood = .awake
+}
+
+/// Sprite strips loaded from the app bundle: Resources/Sprites/<kind>/<action>.png,
+/// 32x32 frames laid left to right. Missing files fall back to an emoji.
+@MainActor
+enum SpriteSheets {
+    private static var cache: [String: [CGImage]] = [:]
+
+    static func frames(kind: PetKind, action: PetAction) -> [CGImage] {
+        let key = "\(kind.rawValue)/\(action.rawValue)"
+        if let hit = cache[key] { return hit }
+        var frames: [CGImage] = []
+        if let url = Bundle.main.resourceURL?.appendingPathComponent("Sprites/\(key).png"),
+           let image = NSImage(contentsOf: url),
+           let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+            let side = cg.height
+            let count = max(1, cg.width / max(1, side))
+            for i in 0..<count {
+                if let frame = cg.cropping(to: CGRect(x: i * side, y: 0, width: side, height: side)) {
+                    frames.append(frame)
+                }
+            }
+        }
+        cache[key] = frames
+        return frames
+    }
+}
+
+struct PetView: View {
+    @ObservedObject var state: PetState
+    @AppStorage(PetController.kindKey) private var kindRaw = PetKind.cat.rawValue
+    var onTap: () -> Void
+
+    private var kind: PetKind { PetKind(rawValue: kindRaw) ?? .cat }
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            sprite
+                .frame(width: PetController.spriteSide, height: PetController.spriteSide)
+                .scaleEffect(x: state.pose.facingRight ? -1 : 1, y: 1)
+                // macOS lets clicks fall through fully transparent pixels, so give the
+                // whole sprite square a barely-there fill to keep it clickable.
+                .background(Color.black.opacity(0.01))
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onTap)
+                .contextMenu {
+                    ForEach(PetKind.allCases, id: \.self) { k in
+                        Button { kindRaw = k.rawValue } label: {
+                            Text(k == kind ? "✓ \(k.label)" : k.label)
+                        }
+                    }
+                }
+            if state.pose.action == .drowsy || state.pose.action == .sleep {
+                zzz.offset(x: PetController.spriteSide - 16, y: -PetController.spriteSide + 14)
+            }
+        }
+        .frame(width: PetController.windowSize.width, height: PetController.windowSize.height,
+               alignment: .bottomLeading)
+    }
+
+    @ViewBuilder private var sprite: some View {
+        let frames = SpriteSheets.frames(kind: kind, action: state.pose.action)
+        if frames.isEmpty {
+            Text(kind.emoji)
+                .font(.system(size: 40))
+                .rotationEffect(.degrees(state.pose.action == .sleep ? 90 : 0))
+                .offset(y: state.pose.action == .walk && state.frame % 2 == 1 ? -3 : 0)
+        } else {
+            Image(decorative: frames[state.frame % frames.count], scale: 1)
+                .resizable()
+                .interpolation(.none)
+        }
+    }
+
+    /// "z Z Z" floating up; it never settles while the pet is drowsy.
+    private var zzz: some View {
+        let phase = state.frame % 8
+        let sleeping = state.pose.action == .sleep
+        return HStack(alignment: .bottom, spacing: 1) {
+            Text("z").font(.system(size: 9, weight: .bold, design: .rounded))
+            Text("Z").font(.system(size: 12, weight: .bold, design: .rounded)).opacity(phase >= 2 ? 1 : 0)
+            Text("Z").font(.system(size: 15, weight: .bold, design: .rounded)).opacity(phase >= 4 ? 1 : 0)
+        }
+        .foregroundStyle(sleeping ? Color.indigo.opacity(0.8) : Color.white)
+        .shadow(color: .black.opacity(0.6), radius: 1)
+        .offset(y: -CGFloat(phase))
+    }
+}
+
+/// A small window that holds the pet. While the planner is hidden it peeks from the right
+/// screen edge; while the planner is open it walks along the line just under it, so it never
+/// covers a control. Clicking it opens the planner.
+@MainActor
+final class PetController {
+    static let kindKey = "petKind"
+    static let spriteSide: CGFloat = 64
+    static let windowSize = CGSize(width: 84, height: 72)
+    /// How much of the pet shows past the right edge while the planner is hidden.
+    static let peekWidth: CGFloat = 34
+
+    private let window: PinnedPanel
+    private let planner: NSWindow
+    private let panelState: PanelState
+    private let store: WidgetStore
+    private let edge: EdgePanelController
+    private let forcedMood: PetMood?
+    let state = PetState()
+    private let brain = PetBrain()
+    private var target: Double?
+    private var behaviorUntil = Date.distantPast
+    private var timer: Timer?
+    private var tickCount = 0
+
+    init(planner: NSWindow, panelState: PanelState, store: WidgetStore, edge: EdgePanelController,
+         forcedMood: PetMood?) {
+        self.planner = planner
+        self.panelState = panelState
+        self.store = store
+        self.edge = edge
+        self.forcedMood = forcedMood
+        window = PinnedPanel(contentRect: NSRect(origin: .zero, size: Self.windowSize),
+                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        window.level = .floating
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        window.isMovable = false
+        window.hidesOnDeactivate = false
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        window.title = "AniPlan Pet"
+        let hosting = FirstClickHostingView(rootView: PetView(state: state) { [weak edge] in edge?.open() })
+        hosting.sizingOptions = []
+        window.contentView = hosting
+    }
+
+    /// The pet's window frame, so hovering the pet keeps the planner open.
+    var frame: NSRect { window.frame }
+
+    func start() {
+        place(animated: false)
+        window.orderFrontRegardless()
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 8.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    private var mood: PetMood {
+        forcedMood ?? PetMood.from(risk: store.risk, itemCount: store.items.count)
+    }
+
+    private func tick() {
+        tickCount += 1
+        let mood = self.mood
+        if state.mood != mood { state.mood = mood }
+        var pose = state.pose
+        if panelState.revealed {
+            let now = Date()
+            let ended = now >= behaviorUntil
+            let wasWalking = pose.action == .walk
+            (pose, target) = brain.step(pose: pose, target: target, mood: mood, dt: 1.0 / 8.0,
+                                        roll: Double.random(in: 0..<1), behaviorEnded: ended)
+            if pose.action == .idle, wasWalking || ended {
+                behaviorUntil = now.addingTimeInterval(Double.random(in: 2...5))
+            }
+        } else {
+            target = nil
+            pose = brain.edgePose(mood: mood)
+            pose.facingRight = false
+        }
+        if pose != state.pose { state.pose = pose }
+        // Sleeping animates slowly; everything else at 8 fps.
+        let slow = pose.action == .sleep || pose.action == .drowsy
+        if !slow || tickCount % 4 == 0 { state.frame &+= 1 }
+        place(animated: true)
+    }
+
+    private func place(animated: Bool) {
+        guard let screen = planner.screen ?? NSScreen.main else { return }
+        let p = planner.frame
+        let size = Self.windowSize
+        let origin: CGPoint
+        if panelState.revealed {
+            // On the line under the planner, from its left edge to its right edge.
+            let span = max(0, p.width - Self.spriteSide)
+            origin = CGPoint(x: p.minX + span * state.pose.position, y: p.minY - size.height - 2)
+        } else {
+            // Peeking from the right edge, level with the middle of the planner.
+            origin = CGPoint(x: screen.frame.maxX - Self.peekWidth, y: p.midY - size.height / 2)
+        }
+        var target = NSRect(origin: origin, size: size)
+        if animated {
+            // Ease toward the target so slides in and out look smooth.
+            let f = window.frame
+            let k: CGFloat = 0.45
+            target.origin.x = f.minX + (target.minX - f.minX) * k
+            target.origin.y = f.minY + (target.minY - f.minY) * k
+            if abs(target.minX - origin.x) < 0.5 { target.origin.x = origin.x }
+            if abs(target.minY - origin.y) < 0.5 { target.origin.y = origin.y }
+        }
+        if window.frame != target { window.setFrame(target, display: false) }
+    }
+}

@@ -1,21 +1,28 @@
-# StreakWidget
+# ani-plan
 
-A small macOS checklist that hides at the right edge of your screen, slides in when you touch that edge,
-and counts your streak.
-A day counts toward the streak only if **every** daily item is checked.
+A tiny cat or dog lives on the edge of your screen. It can only go to sleep when you finish today's checklist.
 
-Your list lives in a plain Markdown file (`GOALS.md`). Check an item in the widget and the file updates.
-Edit the file in any editor and the widget updates within about 2 seconds.
+<!-- demo gif here -->
+
+`ani-plan` (animal plan) is a macOS checklist widget backed by a plain Markdown file (`GOALS.md`).
+A day counts toward your streak only if **every** daily item is checked. Check an item in the widget and `GOALS.md` updates; edit `GOALS.md` in any editor and the widget updates within about 2 seconds.
+
+## How the pet behaves
+
+- **Peeks from the right edge:** When the planner is hidden, your cat or dog peeks in from the right edge of the screen. Click the pet (or push the pointer against the edge) to open the planner.
+- **Walks and idles under the planner:** While the planner is open, the pet walks along the bottom edge and rests in place without blocking any buttons or text.
+- **Gets drowsy before the deadline:** In the last hour before the daily reset, if items are still unchecked, the pet gets drowsy with floating `zZz` and nods off.
+- **Sleeps when you finish:** Once every daily item is checked, the pet curls up and sleeps until the next daily reset.
+
+### Choosing your pet
+
+On first launch, `ani-plan` asks you to pick a cat or a dog. You can switch anytime using the gear button in the panel footer.
 
 ## Why another habit app?
 
-- **One flick away, or always on screen.** Push the pointer against the right edge of the screen and the panel
-  slides in. Move the pointer off it and it slides away. Press the pin to keep it open. It floats above normal
-  windows on every Space, and clicking it doesn't steal focus from the app you're working in.
-- **No menu bar icon to lose.** Menu bar apps can disappear behind the notch on a MacBook. This one lives at the
-  screen edge instead.
-- **Your data is a Markdown file.** No account and no database. `GOALS.md` works with git, Obsidian, VS Code
-  or an AI agent that reads your goals.
+- **One click away, or always on screen.** Click the peeking pet (or push the pointer against the right edge) and the panel slides in. Move the pointer off it and it slides away, or press the pin button to keep it open. It floats above normal windows on every Space, and clicking it doesn't steal focus from the app you're working in.
+- **No menu bar icon to lose.** Menu bar apps can disappear behind the notch on a MacBook. This one lives at the screen edge instead.
+- **Your data is a Markdown file.** No account and no database. `GOALS.md` works with git, Obsidian, VS Code, or an AI agent that reads your goals.
 
 ## Requirements
 
@@ -26,40 +33,57 @@ Edit the file in any editor and the widget updates within about 2 seconds.
 ## Build and run
 
 ```sh
-./scripts/bundle.sh            # builds build/StreakWidget.app
-open build/StreakWidget.app
+./scripts/bundle.sh            # builds build/AniPlan.app
+open build/AniPlan.app
 ```
 
 For a quick debug run without bundling:
 
 ```sh
-swift run StreakWidget
+swift run AniPlan
 ```
+
+To start it at login, add `build/AniPlan.app` under System Settings -> General -> Login Items.
 
 ### Using the panel
 
-- **Open:** push the pointer against the right edge of the screen, near the top. The panel slides in.
+- **Open:** click the peeking pet at the right edge of the screen, or push the pointer against the edge near the top. The panel slides in.
 - **Close:** move the pointer off the panel. It slides back out after about a third of a second.
-- **Pin:** the pin button in the header keeps the panel open. Press it again to go back to hiding.
-  The choice is remembered.
+- **Pin:** the pin button in the header keeps the panel open. Press it again to go back to hiding. The choice is remembered.
 - While you type a new item, the panel stays open.
-- **Last 7 days:** a row of dots under the header. Green = all done, red = missed, outline = no record,
-  ring = today. Hover a dot for its date. **Click yesterday's dot** to flip it between done and missed,
-  for a day you finished but didn't check off before the reset. Only yesterday can be changed.
-- **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours
-  the border turns orange, within 1 hour red. It's gone once everything is checked.
-- **This week:** checkboxes under a `## 이번 주` (or `## This week`) heading in GOALS.md show in a
-  collapsible section below the daily items. Clicking one ticks it in the file. They don't count toward
-  the streak and are never unchecked automatically; clear them yourself when the week turns over.
-- **Month history:** the calendar button opens a month view (green = all done, red = missed, ring = today)
-  with the month's completion rate. Use the arrows for earlier months. **Export CSV…** saves every recorded
-  day as `date,status` (done or missed). `--show-history` opens this window at launch.
-- **Evening reminder:** at 20:00, if items are still open, a notification lists them (once a day). Allow
-  notifications for StreakWidget the first time. Change the time with `"reminder": "21:30"` in config.json,
-  or turn it off with `"reminder": "off"`.
+- **Last 7 days:** a row of dots under the header. Green = all done, red = missed, outline = no record, ring = today. Hover a dot for its date. **Click yesterday's dot** to flip it between done and missed, for a day you finished but didn't check off before the reset. Only yesterday can be changed.
+- **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours the border turns orange; within 1 hour it turns red and your pet becomes drowsy (`zZz`). Both clear once everything is checked.
+- **This week:** checkboxes under a `## 이번 주` (or `## This week`) heading in `GOALS.md` show in a collapsible section below the daily items. Clicking one ticks it in the file. They don't count toward the streak and are never unchecked automatically; clear them yourself when the week turns over.
+- **Month history:** the calendar button opens a month view (green = all done, red = missed, ring = today) with the month's completion rate. Use the arrows for earlier months. **Export CSV...** saves every recorded day as `date,status` (done or missed). `--show-history` opens this window at launch.
+- **Evening reminder:** at 20:00, if items are still open, a notification lists them (once a day). Allow notifications on first prompt. Change the time with `"reminder": "21:30"` in `config.json`, or turn it off with `"reminder": "off"`.
+- **Pet settings:** use the gear button in the footer to switch between cat and dog.
 - The backdrop is see-through glass (Liquid Glass on macOS 26, a translucent blur on older versions).
 
-To start it at login, add `build/StreakWidget.app` under System Settings → General → Login Items.
+## Make your own pet
+
+You can replace the built-in placeholder sprites by dropping PNG sprite strips into `Assets/Sprites/` and rebuilding with `./scripts/bundle.sh`:
+
+```text
+Assets/Sprites/cat/{peek,walk,idle,drowsy,sleep}.png
+Assets/Sprites/dog/{peek,walk,idle,drowsy,sleep}.png
+```
+
+Sprite format:
+
+- **Frame size:** 32x32 px per frame, transparent PNG background, crisp pixel art (nearest-neighbor scaling at 2x / 64pt on screen, no antialiasing).
+- **Layout:** Horizontal strip with frames arranged left to right in a single row (`width = 32 * frameCount`, `height = 32`). Feet sit on the bottom row (`y = 31`) for every action except `peek`.
+- **Actions and frame counts:**
+  - `peek.png` — 2 frames (`64x32`): head only, facing left on the left side of the frame (peeking in from the right screen edge); frame 2 = blink.
+  - `walk.png` — 4 frames (`128x32`): side view facing left, 4-frame walk cycle with a small body bob.
+  - `idle.png` — 2 frames (`64x32`): sitting facing the viewer; frame 2 = subtle idle motion (blink or tongue out).
+  - `drowsy.png` — 2 frames (`64x32`): sitting with half-closed eyes; frame 2 = head nodding down. Do not draw `zZz` in the PNG; the app renders it.
+  - `sleep.png` — 2 frames (`64x32`): curled up with eyes closed; frame 2 = gentle breathing (1px taller).
+
+If a sprite file is missing, the app falls back to a placeholder icon so you can add sheets one at a time. To regenerate the default placeholder sprites:
+
+```sh
+swift scripts/make-placeholder-sprites.swift
+```
 
 ## GOALS.md format
 
@@ -80,21 +104,17 @@ current: 3 · best: 7
 2. `date=` is the day those checks belong to. The widget sets it.
 3. The `current: N · best: M` line, if present, is kept up to date.
 
-You set your own items. Edit the block in any editor, or in the widget use **+** to add an item and
-right-click → **Remove item** to delete one. The 📄 button opens the file.
+You set your own items. Edit the block in any editor, or in the widget use **+** to add an item and right-click -> **Remove item** to delete one. The document button in the header opens `GOALS.md`.
 
 ## How the day and the streak work
 
-- **Reset time.** A new day starts at 04:00 by default, so a late night still counts toward the day before.
-  At the reset the widget records whether yesterday was complete, unchecks every item and moves `date=` to today.
-- **Streak.** This is the number of consecutive complete days. An unfinished *today* doesn't break it;
-  today is added once its last item is checked. A day the widget never saw (for example, the laptop was off)
-  counts as missed.
+- **Reset time.** A new day starts at 04:00 by default, so a late night still counts toward the day before. At the reset the widget records whether yesterday was complete, unchecks every item, and moves `date=` to today.
+- **Streak.** This is the number of consecutive complete days. An unfinished *today* doesn't break it; today is added once its last item is checked. A day the widget never saw (for example, the laptop was off) counts as missed.
 - **Best.** This is the longest run ever. It never goes down, and it keeps a higher `best:` you typed by hand.
 
 ## Configuration
 
-On first launch the widget creates `~/Library/Application Support/StreakWidget/config.json`:
+To preserve existing streaks and settings across the rename, the app keeps the existing storage directory (`~/Library/Application Support/StreakWidget/config.json`):
 
 ```json
 {
@@ -104,12 +124,12 @@ On first launch the widget creates `~/Library/Application Support/StreakWidget/c
 }
 ```
 
-Edit it and restart the widget. Day results are kept in `history.json` in the same folder.
+Edit it and restart the app. Day results are kept in `history.json` in the same folder.
 
 Command-line overrides are handy for trying it on a copy:
 
 ```sh
-open build/StreakWidget.app --args --goals ~/tmp/GOALS.md --state-dir ~/tmp/streak-state
+open build/AniPlan.app --args --goals ~/tmp/GOALS.md --state-dir ~/tmp/aniplan-state
 ```
 
 ## Tests
@@ -118,15 +138,16 @@ open build/StreakWidget.app --args --goals ~/tmp/GOALS.md --state-dir ~/tmp/stre
 ./scripts/test.sh
 ```
 
-This runs the Swift Testing suite with only the Command Line Tools. The script adds the framework paths that
-CLT doesn't put on the default search path; with Xcode installed, `swift test` also works.
-The suites cover reset time, check-off, streak rules, day rollover and two-way sync with a real file on disk.
+This runs the Swift Testing suite with only the Command Line Tools. The script adds the framework paths that CLT doesn't put on the default search path; with Xcode installed, `swift test` also works.
+The suites cover reset time, check-off, streak rules, day rollover, pet state logic, and two-way sync with a real file on disk.
 
 ## Layout
 
-- `Sources/StreakCore`: pure logic (parsing, day clock, streak, sync, storage). Fully tested.
-- `Sources/StreakWidget`: AppKit `NSPanel` + SwiftUI view.
-- `Tests/StreakCoreTests`: Swift Testing suites.
+- `Assets/Sprites/`: 32x32 PNG sprite strips for `cat` and `dog`.
+- `scripts/make-placeholder-sprites.swift`: standalone Swift script to generate placeholder sprites.
+- `scripts/bundle.sh`: builds `build/AniPlan.app`.
+- `Sources/`: core logic (parsing, day clock, streak, sync, storage, pet state) and AppKit `NSPanel` + SwiftUI views.
+- `Tests/`: Swift Testing suites.
 
 ## License
 

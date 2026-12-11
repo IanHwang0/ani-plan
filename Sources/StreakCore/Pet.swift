@@ -1,0 +1,103 @@
+import Foundation
+
+/// Which animal lives on the edge of the screen.
+public enum PetKind: String, CaseIterable, Sendable {
+    case cat, dog
+
+    public var emoji: String { self == .cat ? "🐱" : "🐶" }
+    public var label: String { self == .cat ? "Cat" : "Dog" }
+}
+
+/// How the pet feels, from the state of today's checklist.
+public enum PetMood: Equatable, Sendable {
+    /// Items are open and the reset is far away: it wanders around.
+    case awake
+    /// Items are open and the reset is within the last hour: it nods off but can't sleep.
+    case drowsy
+    /// Every item is done: it curls up and sleeps until the next reset.
+    case asleep
+
+    public static func from(risk: DeadlineRisk, itemCount: Int) -> PetMood {
+        switch risk {
+        case .safe: itemCount > 0 ? .asleep : .awake
+        case .urgent: .drowsy
+        case .open, .warning: .awake
+        }
+    }
+}
+
+/// One animation the pet can play. Raw values are the sprite file names.
+public enum PetAction: String, CaseIterable, Sendable {
+    case peek, walk, idle, drowsy, sleep
+}
+
+/// What the pet is doing right now and where, along the line under the planner.
+public struct PetPose: Equatable, Sendable {
+    public var action: PetAction
+    /// 0 = left end of the line, 1 = right end.
+    public var position: Double
+    /// True when facing right (sprites face left by default).
+    public var facingRight: Bool
+
+    public init(action: PetAction, position: Double, facingRight: Bool = false) {
+        self.action = action
+        self.position = position
+        self.facingRight = facingRight
+    }
+}
+
+/// Decides the pet's next move. Pure and deterministic given its random numbers,
+/// so it can be tested.
+public struct PetBrain: Sendable {
+    /// Fraction of the line covered per second of walking.
+    public var walkSpeed: Double = 0.12
+
+    public init() {}
+
+    /// The pose while the planner is hidden: only its face (or its curled back) at the edge.
+    public func edgePose(mood: PetMood) -> PetPose {
+        PetPose(action: mood == .asleep ? .sleep : (mood == .drowsy ? .drowsy : .peek), position: 1)
+    }
+
+    /// Advances the pose by `dt` seconds while the planner is open.
+    /// - Parameters:
+    ///   - target: where the current walk is heading, if walking.
+    ///   - roll: a random number in 0..<1, used when a new behavior is chosen.
+    ///   - behaviorEnded: true when the current idle behavior has run its time.
+    /// - Returns: the new pose and the new walk target (nil when not walking).
+    public func step(pose: PetPose, target: Double?, mood: PetMood, dt: Double,
+                     roll: Double, behaviorEnded: Bool) -> (PetPose, Double?) {
+        switch mood {
+        case .drowsy:
+            return (PetPose(action: .drowsy, position: pose.position, facingRight: pose.facingRight), nil)
+        case .asleep:
+            // Walk to the right end of the line, then curl up there.
+            return walk(pose: pose, to: 1, dt: dt, arrived: .sleep)
+        case .awake:
+            if pose.action == .walk, let target {
+                return walk(pose: pose, to: target, dt: dt, arrived: .idle)
+            }
+            guard behaviorEnded || pose.action == .peek || pose.action == .sleep
+                || pose.action == .drowsy else {
+                return (pose, nil)
+            }
+            if roll < 0.6 {
+                // Pick a spot far enough away that the walk is visible.
+                var next = roll / 0.6
+                if abs(next - pose.position) < 0.25 { next = pose.position > 0.5 ? next * 0.4 : 0.6 + next * 0.4 }
+                return (PetPose(action: .walk, position: pose.position, facingRight: next > pose.position), next)
+            }
+            return (PetPose(action: .idle, position: pose.position, facingRight: pose.facingRight), nil)
+        }
+    }
+
+    private func walk(pose: PetPose, to target: Double, dt: Double, arrived: PetAction) -> (PetPose, Double?) {
+        let distance = target - pose.position
+        let stepSize = walkSpeed * dt
+        if abs(distance) <= stepSize {
+            return (PetPose(action: arrived, position: target, facingRight: pose.facingRight), nil)
+        }
+        let position = pose.position + (distance > 0 ? stepSize : -stepSize)
+        return (PetPose(action: .walk, position: position, facingRight: distance > 0), target)
+    }
+}
