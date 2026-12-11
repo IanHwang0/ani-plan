@@ -3,10 +3,26 @@ import Foundation
 /// Which animal lives on the edge of the screen.
 public enum PetKind: String, CaseIterable, Codable, Sendable {
     case cat, dog
+    case redPanda = "redpanda"
 
-    /// SF Symbol for menus and cards (line icons, not emoji).
-    public var symbol: String { self == .cat ? "cat" : "dog" }
-    public var label: String { self == .cat ? "Cat" : "Dog" }
+    /// SF Symbol for menus and cards (line icons, not emoji). No red panda symbol exists.
+    public var symbol: String {
+        switch self {
+        case .cat: "cat"
+        case .dog: "dog"
+        case .redPanda: "pawprint"
+        }
+    }
+    public var label: String {
+        switch self {
+        case .cat: "Cat"
+        case .dog: "Dog"
+        case .redPanda: "Red panda"
+        }
+    }
+    /// Kinds whose sprites a photo pet can be painted onto: their palette letters map
+    /// one fur ramp, while the red panda's dark legs and white mask are its own.
+    public var takesPhotoFur: Bool { self != .redPanda }
 }
 
 /// How the pet feels, from the state of today's checklist.

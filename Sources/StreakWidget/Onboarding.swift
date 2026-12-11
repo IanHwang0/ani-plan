@@ -293,11 +293,10 @@ struct OnboardingView: View {
                 .frame(height: 108)
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 10)], spacing: 10) {
-                    BuddyCard(title: "Cat", symbol: "cat", selected: model.choice == .kind(.cat)) {
-                        model.choice = .kind(.cat)
-                    }
-                    BuddyCard(title: "Dog", symbol: "dog", selected: model.choice == .kind(.dog)) {
-                        model.choice = .kind(.dog)
+                    ForEach(PetKind.allCases, id: \.self) { kind in
+                        BuddyCard(title: kind.label, symbol: kind.symbol, selected: model.choice == .kind(kind)) {
+                            model.choice = .kind(kind)
+                        }
                     }
                     ForEach(model.pets) { pet in
                         BuddyCard(title: pet.name, picture: PetPhoto.picture(for: pet.id),

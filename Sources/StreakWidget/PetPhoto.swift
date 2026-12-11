@@ -226,7 +226,7 @@ enum PetPhoto {
         ctx.draw(cutout, in: CGRect(x: 0, y: 0, width: w, height: h))
         let fur = FurLook.detect(rgba: rgba, width: w, height: h)
         let saved = PetKind(rawValue: UserDefaults.standard.string(forKey: PetController.kindKey) ?? "") ?? .cat
-        return (PhotoPetLook(kind: species(in: photo) ?? saved, fur: fur), large)
+        return (PhotoPetLook(kind: species(in: photo) ?? (saved.takesPhotoFur ? saved : .cat), fur: fur), large)
     }
 
     /// Cat or dog, if Vision recognises either.

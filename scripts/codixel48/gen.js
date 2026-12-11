@@ -3,7 +3,7 @@
 // Writes <out>/<kind>/<action>.png (frames left to right, facing left like the old set)
 // and <action>.txt (palette letters for photo pets: K W O D C P B .).
 const fs = require("fs");
-const M = require("../../docs/concepts/codixel48/pet.js"), { P, render, walkPose, sitPose, headParts, tailParts, ell, cap, SPECIES, GROUND } = M;
+const M = require("../../docs/concepts/codixel48/pet.js"), { P, render, walkPose, sitPose, headParts, tailParts, paintMask, solidTail, ell, cap, SPECIES, GROUND } = M;
 const G = GROUND;
 
 // ---------- front view ----------
@@ -12,6 +12,7 @@ function frontFace(cx, cy, opt = {}) {
   return (b, k) => {
     const X = Math.round(cx - 0.5), Y = Math.round(cy), L = P.col(k.line), W = P.rgb(255, 255, 255);
     const eyes = [X - 4, X + 4]; // 2px wide eyes, symmetric about X + 0.5
+    paintMask(b, k, [[X + 1, Y + 3.4, 4.6, 2.6], [X - 6, Y + 2.4, 2.2, 1.8], [X + 7, Y + 2.4, 2.2, 1.8], [X - 3.5, Y - 2.8, 1.3, 0.9], [X + 4.5, Y - 2.8, 1.3, 0.9]]);
     for (const ex of eyes) {
       if (opt.closed) { b.pset(ex - 1, Y, L); b.pset(ex, Y + 1, L); b.pset(ex + 1, Y + 1, L); b.pset(ex + 2, Y, L); }
       else if (opt.happy) { b.pset(ex - 1, Y + 1, L); b.pset(ex, Y, L); b.pset(ex + 1, Y, L); b.pset(ex + 2, Y + 1, L); }
@@ -31,11 +32,26 @@ function frontHead(sp, cx, cy, opt = {}) {
   if (k.ears === "point") {
     ears = [cap(cx - 5.5, cy - 4.5, cx - 7.5, cy - 11.5, 3.4, 0.8), cap(cx + 5.5, cy - 4.5, cx + 7.5, cy - 11.5, 3.4, 0.8)];
     inner = [cap(cx - 5.8, cy - 6, cx - 7.1, cy - 10, 1.4, 0.5), cap(cx + 5.8, cy - 6, cx + 7.1, cy - 10, 1.4, 0.5)];
+  } else if (k.ears === "round") {
+    ears = [cap(cx - 6, cy - 4.5, cx - 8, cy - 9.8, 3.6, 2.6), cap(cx + 6, cy - 4.5, cx + 8, cy - 9.8, 3.6, 2.6)];
+    inner = [cap(cx - 6.2, cy - 6, cx - 7.6, cy - 9.3, 1.7, 1.2), cap(cx + 6.2, cy - 6, cx + 7.6, cy - 9.3, 1.7, 1.2)];
   } else ears = [cap(cx - 8, cy - 5.5, cx - 10.8, cy + 1.5, 2.8, 2.4), cap(cx + 8, cy - 5.5, cx + 10.8, cy + 1.5, 2.8, 2.4)];
-  return { head: parts, ears, inner, earsBehind: k.ears === "point", face: frontFace(cx, cy + 0.5, opt),
+  return { head: parts, ears, inner, earsBehind: k.ears !== "flop", face: frontFace(cx, cy + 0.5, opt),
            chest: k.snout ? [[cx, cy + 3.4, 4.4, 2.9]] : [] };
 }
-const frontTail = (sp, t, lift = 0) => SPECIES[sp].tail === "up"
+// Bushy ringed tail along a polyline, cut into short caps so solidTail can alternate rings.
+function bushy(pts, n = 7, r0 = 2.7, r1 = 2.1) {
+  const segs = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1])), total = segs.reduce((a, b) => a + b, 0);
+  const at = (d) => { for (let i = 0; i < segs.length; i++) { if (d <= segs[i] || i === segs.length - 1) { const u = Math.min(1, d / segs[i]); return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= segs[i]; } };
+  const caps = [];
+  for (let i = 0; i < n; i++) caps.push(cap(...at(total * i / n), ...at(total * (i + 1) / n), r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n));
+  return caps;
+}
+// The cat and dog keep their own tails; a bushy-tailed species swaps in a ringed tail on the same path.
+const tailOn = (sp, caps, pts) => SPECIES[sp].tail === "bushy" ? bushy(pts) : caps;
+const frontTail = (sp, t, lift = 0) => SPECIES[sp].tail === "bushy"
+  ? bushy([[30, G - 2.5], [37, G - 3.5 - lift], [40 + Math.sin(t * 6.28) * 0.8, G - 11 - lift]])
+  : SPECIES[sp].tail === "up"
   ? [cap(31, G - 2, 36.5, G - 3 - lift, 1.9, 1.8), cap(36.5, G - 3 - lift, 39, G - 8 - lift, 1.8, 1.6), cap(39, G - 8 - lift, 38 + Math.sin(t * 6.28), G - 13 - lift, 1.6, 1.4)]
   : [cap(30.5, G - 4, 34, G - 7, 1.9, 1.7), cap(34, G - 7, 33 + Math.sin(t * 6.28) * 0.8, G - 10, 1.7, 1.4)];
 const paw = (x, y, r = 2.2) => ell(x, y, r, r * 0.75);
@@ -47,7 +63,8 @@ function frontSit(sp, t, o = {}) {
   if (o.lick) fl[1] = [hx + 4, by - 2, hx + 2 + o.lick, hy + 6];
   const arms = fl.map(([ax, ay, bx, by2]) => [cap(ax, ay, bx, by2, 2.1, 1.9), paw(bx, by2 + (o.armsUp ? -0.5 : -0.3))]).flat();
   const h = frontHead(sp, hx, hy, o.face || {});
-  return { legs: [], body: [...body, ...(o.armsUp || o.lick ? [] : arms)], extra: o.armsUp || o.lick ? arms : null,
+  const dark = !!SPECIES[sp].dark, down = o.armsUp || o.lick ? [] : arms;
+  return { legs: [], body: [...body, ...(dark ? [] : down)], limbs: dark ? down : null, extra: o.armsUp || o.lick ? arms : null,
            tail: frontTail(sp, t, up), tailBehind: true, ...h,
            chest: [[hx, by - 3, 4, 4.5], ...h.chest] };
 }
@@ -55,7 +72,7 @@ function frontLoaf(sp, t, opt = {}) {
   const br = 0.4 * Math.sin(2 * Math.PI * t);
   const h = frontHead(sp, 24, 30.5 - br * 0.4, opt);
   return { legs: [], body: [ell(24, G - 5.5, 14, 5.6 + br * 0.4), paw(19.5, G - 1.5, 2.4), paw(28.5, G - 1.5, 2.4)],
-           tail: [cap(36, G - 2, 42, G - 3.5, 1.9, 1.6)], tailBehind: true, ...h, chest: h.chest };
+           tail: tailOn(sp, [cap(36, G - 2, 42, G - 3.5, 1.9, 1.6)], [[34, G - 2.5], [44, G - 3.5]]), tailBehind: true, ...h, chest: h.chest };
 }
 // ---------- side poses (facing right; mirrored on export) ----------
 const legArgs = (hx, hy, fx, fy, dir, far, r = 1.85, l = 5.2) => ({ far, args: [hx + (far ? 1.5 : 0), hy, fx + (far ? 1.5 : 0), fy, l, l, dir, r] });
@@ -94,7 +111,7 @@ function lie(sp, t, opt = {}) {
   const k = SPECIES[sp], br = 0.3 * Math.sin(2 * Math.PI * t);
   const h = headParts(sp, 34, 32.5 + (opt.headDrop || 0), 0, opt.face || {});
   return { legs: [], body: [ell(22, G - 5.5, 13, 5.5 + br, 0), cap(30, G - 1.5, 40, G - 1.2, 1.9, 1.7)],
-    tail: [cap(10, G - 3, 4, G - 1.5 - (opt.flick || 0), 1.9, 1.5)], tailBehind: true, ...h,
+    tail: tailOn(sp, [cap(10, G - 3, 4, G - 1.5 - (opt.flick || 0), 1.9, 1.5)], [[11, G - 3], [3.5, G - 2.5 - (opt.flick || 0)]]), tailBehind: true, ...h,
     chest: k.snout ? [[38.5, 36.2 + (opt.headDrop || 0), 4.2, 3]] : [] };
 }
 function onBack(sp, a, kick) {
@@ -103,7 +120,7 @@ function onBack(sp, a, kick) {
   const up = (x, l) => cap(x, by - 3, x + kick * (l % 2 ? 1 : -1), by - 3 - 6 * a, 1.8, 1.6);
   const legsUp = a > 0.2 ? [up(16, 0), up(19, 1), up(27, 2), up(30, 3)].concat([16, 19, 27, 30].map((x, i) => paw(x + kick * (i % 2 ? 1 : -1), by - 3.5 - 6 * a, 1.9))) : [];
   const h = headParts(sp, 35, 35, 0.3 * a, { happy: true });
-  return { legs: [], body: [ell(23, by, 12.5, 5.8, 0)], extra: legsUp, tail: [cap(11, G - 3, 4, G - 2 - 2 * a, 1.9, 1.5)], tailBehind: true, ...h,
+  return { legs: [], body: [ell(23, by, 12.5, 5.8, 0)], extra: legsUp, tail: tailOn(sp, [cap(11, G - 3, 4, G - 2 - 2 * a, 1.9, 1.5)], [[12, G - 3], [3.5, G - 2.5 - 2 * a]]), tailBehind: true, ...h,
     chest: a > 0.5 ? [[23, by - 2.5, 8, 2.8]] : [] };
 }
 // ---------- render, mark, export ----------
@@ -126,16 +143,17 @@ function renderWithExtra(sp, pose, extra) {
   return renderX(sp, p2);
 }
 function renderX(sp, pose) {
-  const k = SPECIES[sp], Z = 4, F = 48, big = new P.Buf(F * Z, F * Z), pal = k.ramp;
-  if (pose.tailBehind && pose.tail) P.solid(big, pose.tail, pal, { dark: 0.9 });
+  const k = SPECIES[sp], Z = 4, F = 48, big = new P.Buf(F * Z, F * Z), pal = k.ramp, legPal = k.dark || pal;
+  if (pose.tailBehind && pose.tail) solidTail(big, k, pose.tail, pal, { dark: 0.9 });
   P.solid(big, pose.body, pal);
+  if (pose.limbs) P.solid(big, pose.limbs, legPal);
   if (pose.ears && pose.earsBehind) P.solid(big, pose.ears, pal);
   P.solid(big, pose.head, pal);
   if (pose.ears && !pose.earsBehind) P.solid(big, pose.ears, pal, { dark: 0.82 });
   if (pose.inner) P.solid(big, pose.inner, [k.nose, k.ear, k.blush], { ambient: 0.6 });
-  P.solid(big, pose._extra, pal);
+  P.solid(big, pose._extra, pose.extraDark ? legPal : pal); // raised arms over the face stay in fur colour
   let small = P.resize(big, F, F);
-  small = P.quantize(small, 8, { palette: [...pal, P.col(k.ear), P.col(k.blush), P.col(k.nose)], dither: 0.2 }).buf;
+  small = P.quantize(small, 8 + (k.dark ? k.dark.length : 0), { palette: [...pal, ...(k.dark || []), P.col(k.ear), P.col(k.blush), P.col(k.nose)], dither: 0.2 }).buf;
   small = P.smoothEdge(small); small = P.cleanup(small, { tol: 20 });
   let out = P.selout(P.rimLight(small, pal), k.lit, k.line);
   out = P.crop(out, 1, 1, F, F);
@@ -147,6 +165,8 @@ function letters(sp, buf, chest) {
   map.set(P.col(k.line), "K"); map.set(P.col(k.lit), "K"); map.set(P.rgb(255, 255, 255), "W");
   map.set(P.col(k.ear), "P"); map.set(P.col(k.blush), "B"); map.set(P.col(k.nose), k.snout ? "K" : "P");
   k.ramp.forEach((c, i) => { if (!map.has(P.col(c))) map.set(P.col(c), i === 0 ? "D" : "O"); });
+  (k.dark || []).forEach((c) => { if (!map.has(P.col(c))) map.set(P.col(c), "D"); });
+  if (k.mask && !map.has(P.col(k.mask))) map.set(P.col(k.mask), "W");
   const keys = [...map.keys()];
   const near = (c) => { const [r, g, b] = P.unpack(c); let best = keys[0], bd = 1e9; for (const q of keys) { const [r2, g2, b2] = P.unpack(q); const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2; if (d < bd) { bd = d; best = q; } } return map.get(best); };
   const inChest = (x, y) => chest.some(([cx, cy, rx, ry]) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1);
@@ -166,7 +186,7 @@ function letters(sp, buf, chest) {
 }
 // dog: chest and muzzle in the light end of the ramp, as the old set had
 function lightChest(sp, buf, chest) {
-  const k = SPECIES[sp]; if (!k.snout) return;
+  const k = SPECIES[sp]; if (!k.snout || k.mask) return; // a masked face keeps its own colours
   const ramp = k.ramp.map(P.col), light = ramp[ramp.length - 1], mid = ramp[ramp.length - 2];
   for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
     const c = buf.px[y * 48 + x], i = ramp.indexOf(c);
@@ -183,7 +203,7 @@ const ACTIONS = {
   run: (sp) => [...Array(6)].map((_, i) => run(sp, i)),
   sleep: (sp) => [0, 1, 2, 3].map((i) => {
     const br = 0.45 * Math.sin(2 * Math.PI * i / 4), h = headParts(sp, 32, 35.5 + br * 0.3, 0.15, { closed: true });
-    return { legs: [], body: [ell(22, G - 6.5 - br * 0.5, 13, 6.5 + br * 0.5, 0)], tail: [cap(10, G - 2.5, 20, G - 1.2, 2, 1.8), cap(20, G - 1.2, 28, G - 1.5, 1.8, 1.5)], tailBehind: false, ...h, chest: [] };
+    return { legs: [], body: [ell(22, G - 6.5 - br * 0.5, 13, 6.5 + br * 0.5, 0)], tail: tailOn(sp, [cap(10, G - 2.5, 20, G - 1.2, 2, 1.8), cap(20, G - 1.2, 28, G - 1.5, 1.8, 1.5)], [[9, G - 3], [19, G - 1.8], [29, G - 2.2]]), tailBehind: false, ...h, chest: [] };
   }),
   drowsy: (sp) => [0, 1].map((i) => frontSit(sp, 0, { headDrop: i, face: { half: i === 0, closed: i === 1 } })),
   done: (sp) => [0, 1].map((i) => frontLoaf(sp, i / 2, { happy: true })),
@@ -203,12 +223,12 @@ function hangPose(sp, t) {
   const h = frontHead(sp, bx, 21.5, {});
   return { legs: [], body: [ell(bx + sw * 0.3, 34, 7, 7.5, 0.05 * sw), cap(bx - 2.5 + sw * 0.5, 39, bx - 3 + sw * 1.4, 45, 1.8, 1.6), cap(bx + 2.5 + sw * 0.5, 39, bx + 3 + sw * 1.4, 45, 1.8, 1.6)],
     extra: [cap(bx - 6, 28, bx - 13, bar, 1.9, 1.7), cap(bx + 6, 28, bx + 13, bar, 1.9, 1.7), paw(bx - 13, bar - 0.5), paw(bx + 13, bar - 0.5)],
-    tail: tailParts(sp, bx - 3, 40, t, 0.8), tailBehind: true, ...h, chest: h.chest };
+    tail: tailParts(sp, bx - 3, 40, t, 0.8), tailBehind: true, extraDark: true, ...h, chest: h.chest };
 }
 module.exports = { ACTIONS, draw, letters, lightChest, flip, flipRows };
 if (require.main === module) {
-  const out = process.argv[2], only = process.argv[3];
-  for (const sp of ["cat", "dog"]) {
+  const out = process.argv[2], only = process.argv[3], kinds = (process.argv[4] || "cat,dog,redpanda").split(",");
+  for (const sp of kinds) {
     fs.mkdirSync(`${out}/${sp}`, { recursive: true });
     for (const [name, make] of Object.entries(ACTIONS)) {
       if (only && only !== name) continue;

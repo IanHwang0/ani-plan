@@ -1,13 +1,15 @@
 # Backgrounds and more animals (decided 2026-12-12)
 
-## Animals (six)
-- cat, dog (existing), fish, bird (budgie or parrot), red panda, rabbit.
+## Animals (four for now)
+- cat, dog (existing), red panda, rabbit. Fish and bird are set aside (2026-12-12); the notes
+  below stay for when they come back.
 - Fish: the whole planner becomes a tank. The fish swims behind the list (water, bubbles,
   seaweed, sand). Ticking an item drops a food pellet and the fish swims up to eat it.
   It does not peek from the screen edge.
 - Bird: lives on the planner's top edge (hops, short flights).
 - Red panda (replaces the turtle, 2026-12-12): on the bottom sill, like the cat; curls up
-  to sleep with its striped tail.
+  to sleep with its striped tail. Pixel sprites done: rust fur, dark legs, white mask,
+  round ears, ringed bushy tail (pet.js SPECIES.redpanda, gen.js). Photo pets stay cat or dog.
 - Rabbit: on the bottom sill, hops.
 
 ## Art style (user picks after choosing the animal)
@@ -21,18 +23,18 @@
 - Applies to the planner's inner background only. Text colour adapts to stay readable.
 - Options: blank (plain), glass, paper (current default), plus one or two per animal
   (for example aquarium, grass, window, night). Any background goes with any animal;
-  a fish defaults to the aquarium.
+  a fish would default to the aquarium.
 
 ## Build order (one session and commit each)
 1. Background system: paper, plain, mint, glass in the gear menu. Done (b8bc555).
-2. Fish + aquarium background.
-3. Bird on the top edge.
-4. Red panda on the sill.
-5. Rabbit on the sill.
-6. Soft art style for all six, with the style picker.
+2. Red panda on the sill (pixel). Done.
+3. Rabbit on the sill (pixel).
+4. Soft art style for all four, with the style picker.
+5. Per-animal backgrounds.
+Later, maybe: fish + aquarium, bird on the top edge.
 
 ## Open
 - Reference images: rabbit and red panda sheets were shown as screenshots (soft style,
   2026-12-12) but the temp files are gone; save them to docs/references/ (git-ignored).
-  Fish and bird references not received yet.
+  Still empty as of the red panda step.
 - Feedback from the first-run walkthrough (pending).

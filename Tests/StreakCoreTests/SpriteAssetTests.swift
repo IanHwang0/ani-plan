@@ -19,7 +19,7 @@ struct SpriteAssetTests {
     static let actions = ["idle", "walk", "run", "sleep", "drowsy", "done", "cheer", "groom",
                           "stretch", "hang", "peek", "jump", "turn", "pounce", "roll"]
 
-    @Test(arguments: ["cat", "dog"])
+    @Test(arguments: ["cat", "dog", "redpanda"])
     func everyGridIs48Square(kind: String) throws {
         for action in Self.actions {
             let fs = try Self.frames(kind, action)
@@ -30,6 +30,18 @@ struct SpriteAssetTests {
                 #expect(Set(f.joined()).isSubset(of: Set(".KWODCPB")), "\(kind)/\(action) letters")
             }
         }
+    }
+
+    @Test(arguments: PetKind.allCases)
+    func everyKindShipsEveryStrip(kind: PetKind) {
+        for action in Self.actions {
+            let png = Self.root.appendingPathComponent("\(kind.rawValue)/\(action).png").path
+            #expect(FileManager.default.fileExists(atPath: png), "\(kind.rawValue)/\(action).png")
+        }
+    }
+
+    @Test func photoPetsOnlyWearCatOrDogSprites() {
+        #expect(PetKind.allCases.filter(\.takesPhotoFur) == [.cat, .dog])
     }
 
     @Test(arguments: ["idle", "walk"])

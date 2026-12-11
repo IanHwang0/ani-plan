@@ -9,7 +9,32 @@ const SPECIES = {
   dog: { ramp: P.hueRamp(5, { hue: 34, sat: 0.55, shift: 40, light: [0.46, 0.86] }),
          line: [58, 40, 36], lit: [150, 108, 84], ear: [196, 120, 84], nose: [52, 38, 40], blush: [244, 164, 150],
          head: { r: 9.2, rx: 10, ry: 8.6 }, ears: "flop", tail: "curl", snout: 1 },
+  // Rust fur, dark brown legs and tail rings, a white mask (muzzle, cheeks, brow spots), round
+  // ears with white inner fur.
+  redpanda: { ramp: P.hueRamp(5, { hue: 20, sat: 0.72, shift: 22, light: [0.36, 0.74] }),
+         line: [56, 30, 26], lit: [168, 96, 64], ear: [250, 244, 232], nose: [46, 30, 30], blush: [248, 160, 140],
+         head: { r: 9.2, rx: 10.4, ry: 8.6 }, ears: "round", tail: "bushy", snout: 1,
+         dark: P.hueRamp(3, { hue: 14, sat: 0.42, shift: 10, light: [0.15, 0.3] }),
+         mask: [250, 244, 232], ringEvery: 1 },
 };
+
+// Paints the white mask onto a finished 48px frame: only fur pixels inside the ellipses change,
+// so the outline and the eyes stay. Ellipses are [cx, cy, rx, ry] in frame pixels.
+function paintMask(b, k, spots) {
+  if (!k.mask) return;
+  const fur = new Set([...k.ramp, ...(k.dark || [])].map(P.col)), white = P.col(k.mask);
+  for (const [cx, cy, rx, ry] of spots)
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 > 1) continue;
+        if (fur.has(b.get(x, y))) b.pset(x, y, white);
+      }
+}
+// Draws a tail list cap by cap, every `ringEvery`-th cap in the dark ramp: a ringed tail.
+function solidTail(big, k, tail, pal, opt) {
+  if (!k.ringEvery) return P.solid(big, tail, pal, opt);
+  tail.forEach((c, i) => P.solid(big, [c], Math.floor(i / k.ringEvery) % 2 ? k.dark : pal, opt));
+}
 
 // all geometry in 1x units, scaled by Z when drawn
 const s = (v) => v * Z;
@@ -25,19 +50,21 @@ function leg(hx, hy, fx, fy, l1, l2, dir, r0) {
 function render(sp, pose) {
   const k = SPECIES[sp], big = new P.Buf(F * Z, F * Z), pal = k.ramp;
   const far = pose.legs.filter((l) => l.far), near = pose.legs.filter((l) => !l.far);
-  for (const l of far) P.solid(big, leg(...l.args), pal, { dark: 0.78 });
-  if (pose.tailBehind) P.solid(big, pose.tail, pal, { dark: 0.9 });
+  const legPal = k.dark || pal;
+  for (const l of far) P.solid(big, leg(...l.args), legPal, { dark: 0.78 });
+  if (pose.tailBehind) solidTail(big, k, pose.tail, pal, { dark: 0.9 });
   P.solid(big, pose.body, pal);
-  if (!pose.armsFront) for (const l of near) P.solid(big, leg(...l.args), pal);
-  if (!pose.tailBehind && pose.tail) P.solid(big, pose.tail, pal);
+  if (pose.limbs) P.solid(big, pose.limbs, legPal);
+  if (!pose.armsFront) for (const l of near) P.solid(big, leg(...l.args), legPal);
+  if (!pose.tailBehind && pose.tail) solidTail(big, k, pose.tail, pal);
   if (pose.ears && pose.earsBehind) P.solid(big, pose.ears, pal);
   P.solid(big, pose.head, pal);
   if (pose.ears && !pose.earsBehind) P.solid(big, pose.ears, pal, { dark: 0.82 });
-  if (pose.armsFront) for (const l of near) P.solid(big, leg(...l.args), pal);
+  if (pose.armsFront) for (const l of near) P.solid(big, leg(...l.args), legPal);
   if (pose.inner) P.solid(big, pose.inner, [k.nose, k.ear, k.blush], { ambient: 0.6 });
   // reduce: average each 4x4 block, snap to the ramp with a thin dither strip
   let small = P.resize(big, F, F);
-  small = P.quantize(small, 8, { palette: [...pal, P.col(k.ear), P.col(k.blush), P.col(k.nose)], dither: 0.2 }).buf;
+  small = P.quantize(small, 8 + (k.dark ? k.dark.length : 0), { palette: [...pal, ...(k.dark || []), P.col(k.ear), P.col(k.blush), P.col(k.nose)], dither: 0.2 }).buf;
   small = P.smoothEdge(small);
   small = P.cleanup(small, { tol: 20 });
   // outline in the sprite's own colours, light from the top left
@@ -54,6 +81,7 @@ function face(cx, cy, opt = {}) {
   return (b, k) => {
     const X = Math.round(cx), Y = Math.round(cy), L = P.col(k.line), W = P.rgb(255, 255, 255);
     const eyes = [X - 2, X + 4];
+    paintMask(b, k, [[X + 3, Y + 3.2, 4.2, 2.6], [X - 3.5, Y + 2.6, 2.4, 1.8], [X - 1.5, Y - 2.6, 1.3, 0.9], [X + 4.8, Y - 2.6, 1.3, 0.9]]);
     if (opt.closed) for (const ex of eyes) { b.pset(ex, Y, L); b.pset(ex + 1, Y + 1, L); b.pset(ex + 2, Y, L); }
     else if (opt.happy) for (const ex of eyes) { b.pset(ex, Y + 1, L); b.pset(ex + 1, Y, L); b.pset(ex + 2, Y + 1, L); }
     else for (const ex of eyes) { box(b, ex, Y - 1, ex + 1, Y + 1, L); b.pset(ex, Y - 1, W); }
@@ -71,19 +99,25 @@ function headParts(sp, cx, cy, tilt = 0, opt = {}) {
   if (k.ears === "point") {
     ears = [cap(cx - 5.5, cy - 4.5, cx - 7, cy - 11.5, 3.4, 0.8), cap(cx + 4.5, cy - 5, cx + 6.5, cy - 11.8, 3.4, 0.8)];
     inner = [cap(cx - 5.6, cy - 6, cx - 6.6, cy - 10, 1.4, 0.5), cap(cx + 4.8, cy - 6.4, cx + 6.2, cy - 10.2, 1.4, 0.5)];
+  } else if (k.ears === "round") {
+    ears = [cap(cx - 5.5, cy - 4.5, cx - 7.6, cy - 9.6, 3.6, 2.6), cap(cx + 4.8, cy - 5, cx + 6.8, cy - 9.8, 3.6, 2.6)];
+    inner = [cap(cx - 5.8, cy - 6, cx - 7.2, cy - 9.2, 1.7, 1.2), cap(cx + 5, cy - 6.4, cx + 6.5, cy - 9.4, 1.7, 1.2)];
   } else ears = [cap(cx - 6.5, cy - 6.5, cx - 9.5, cy - 0.5, 2.8, 2.4), cap(cx + 6.5, cy - 6.5, cx + 9.6, cy - 0.8, 2.8, 2.4)];
-  return { head: parts, ears, inner, earsBehind: k.ears === "point", face: face(cx + 1, cy + 0.5, opt) };
+  return { head: parts, ears, inner, earsBehind: k.ears !== "flop", face: face(cx + 1, cy + 0.5, opt) };
 }
 
 function tailParts(sp, bx, by, t, amp = 1) {
   const k = SPECIES[sp], pts = [];
   if (k.tail === "up") { // long tail rising in an S, tip sways
     for (let i = 0; i <= 5; i++) { const u = i / 5; pts.push([bx - 4 * Math.sin(u * 1.4) + amp * 1.6 * Math.sin(t * 2 * Math.PI + u * 2) * u, by - 12 * u]); }
+  } else if (k.tail === "bushy") { // long thick tail sweeping back and up a little, ringed
+    for (let i = 0; i <= 7; i++) { const u = i / 7; pts.push([bx - 9.5 * u + amp * 0.8 * Math.sin(t * 2 * Math.PI + u * 2) * u, by + 1 - 7 * u * u]); }
   } else { // short curl over the back
     for (let i = 0; i <= 4; i++) { const u = i / 4, a = Math.PI * 0.95 * u; pts.push([bx - 3.5 * Math.sin(a) + amp * 0.6 * Math.sin(t * 4 * Math.PI) * u, by - 3.5 * (1 - Math.cos(a)) - 2 * u]); }
   }
   const caps = [];
-  for (let i = 0; i < pts.length - 1; i++) caps.push(cap(...pts[i], ...pts[i + 1], 1.9 - i * 0.12, 1.9 - (i + 1) * 0.12));
+  const r0 = k.tail === "bushy" ? 2.9 : 1.9, dr = k.tail === "bushy" ? 0.06 : 0.12;
+  for (let i = 0; i < pts.length - 1; i++) caps.push(cap(...pts[i], ...pts[i + 1], r0 - i * dr, r0 - (i + 1) * dr));
   return caps;
 }
 
@@ -117,11 +151,11 @@ function sitPose(sp, t) {
   return { legs, body, tail: tailParts(sp, 12, GROUND - 2, t * 0.5, 0.6).map((c) => c), tailBehind: true, ...h };
 }
 
-module.exports = { P, render, walkPose, sitPose, headParts, tailParts, face, ell, cap, leg, SPECIES, GROUND, STRIDE, DUTY };
+module.exports = { P, paintMask, solidTail, render, walkPose, sitPose, headParts, tailParts, face, ell, cap, leg, SPECIES, GROUND, STRIDE, DUTY };
 
 if (require.main === module) {
   const out = process.argv[2], items = [];
-  for (const sp of ["cat", "dog"]) {
+  for (const sp of (process.argv[3] || "cat,dog").split(",")) {
     const frames = []; for (let i = 0; i < 8; i++) frames.push(render(sp, walkPose(sp, i / 8)));
     frames.forEach((f, i) => items.push({ buf: f, label: sp + " w" + i }));
     items.push({ buf: render(sp, sitPose(sp, 0)), label: sp + " sit" });
