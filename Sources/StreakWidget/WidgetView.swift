@@ -12,6 +12,8 @@ struct WidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             header
+            recentDots
+            deadlineLine
             if let error = store.error {
                 Text(error)
                     .font(.caption)
@@ -36,6 +38,11 @@ struct WidgetView: View {
         }
         .padding(14)
         .frame(width: 280, alignment: .leading)
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(riskColor ?? .clear, lineWidth: 2)
+                .animation(.easeInOut(duration: 0.4), value: riskColor)
+        )
         .fixedSize(horizontal: false, vertical: true)
         .background(GeometryReader { proxy in
             Color.clear
@@ -44,6 +51,69 @@ struct WidgetView: View {
         })
         .frame(maxHeight: .infinity, alignment: .top)
         .onChange(of: adding) { _, value in panel.editing = value }
+    }
+
+    /// Orange within 4 hours of the reset, red within 1 hour, while items are still open.
+    private var riskColor: Color? {
+        switch store.risk {
+        case .warning: .orange
+        case .urgent: .red
+        case .safe, .open: nil
+        }
+    }
+
+    @ViewBuilder
+    private var deadlineLine: some View {
+        if let remaining = store.risk.remaining {
+            HStack(spacing: 4) {
+                Image(systemName: "hourglass")
+                Text("\(Deadline.format(remaining)) left to keep the streak")
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(riskColor ?? .secondary)
+            .help("Time until the day resets")
+        }
+    }
+
+    private var recentDots: some View {
+        HStack(spacing: 6) {
+            ForEach(store.recent, id: \.day) { mark in
+                dot(mark)
+            }
+            Spacer(minLength: 0)
+            Text("last 7 days")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func dot(_ mark: DayMark) -> some View {
+        let size: CGFloat = 10
+        return Group {
+            switch mark.state {
+            case .done:
+                Circle().fill(Color.green)
+            case .missed:
+                Circle().fill(Color.red.opacity(0.55))
+            case .noRecord:
+                Circle().strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
+            case .today(let done):
+                Circle()
+                    .fill(done ? Color.green : Color.clear)
+                    .overlay(Circle().strokeBorder(done ? Color.green : Color.primary.opacity(0.7), lineWidth: 1.5))
+            }
+        }
+        .frame(width: size, height: size)
+        .help(Self.dotHelp(mark))
+    }
+
+    private static func dotHelp(_ mark: DayMark) -> String {
+        switch mark.state {
+        case .done: "\(mark.day): all done"
+        case .missed: "\(mark.day): missed"
+        case .noRecord: "\(mark.day): no record"
+        case .today(let done): "\(mark.day) (today): " + (done ? "all done" : "in progress")
+        }
     }
 
     private var header: some View {

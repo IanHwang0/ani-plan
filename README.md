@@ -43,6 +43,10 @@ swift run StreakWidget
 - **Pin:** the pin button in the header keeps the panel open. Press it again to go back to hiding.
   The choice is remembered.
 - While you type a new item, the panel stays open.
+- **Last 7 days:** a row of dots under the header. Green = all done, red = missed, outline = no record,
+  ring = today. Hover a dot for its date.
+- **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours
+  the border turns orange, within 1 hour red. It's gone once everything is checked.
 - The backdrop is see-through glass (Liquid Glass on macOS 26, a translucent blur on older versions).
 
 To start it at login, add `build/StreakWidget.app` under System Settings → General → Login Items.

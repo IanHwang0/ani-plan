@@ -9,6 +9,11 @@ final class WidgetStore: ObservableObject {
     @Published private(set) var best = 0
     @Published private(set) var day: Day?
     @Published private(set) var error: String?
+    /// How close today is to ending with open items. Updated every tick.
+    @Published private(set) var risk: DeadlineRisk = .safe
+    /// The last 7 days, oldest first, for the dots row.
+    @Published private(set) var recent: [DayMark] = []
+    private let deadline = Deadline()
 
     private let state: StateStore
     private var config: WidgetConfig
@@ -46,6 +51,28 @@ final class WidgetStore: ObservableObject {
         let today = clock.day(for: Date())
         if modified != lastSeenModification || today != lastDay {
             refresh()
+        } else {
+            updateRisk()
+        }
+    }
+
+    private func updateRisk() {
+        let next = deadline.risk(now: Date(), clock: clock,
+                                 allDone: !items.isEmpty && items.allSatisfy(\.done),
+                                 itemCount: items.count)
+        // Publish only when the shown text or color would change (minute resolution).
+        if next != risk, next.remaining.map({ Int($0 / 60) }) != risk.remaining.map({ Int($0 / 60) })
+            || Self.level(next) != Self.level(risk) {
+            risk = next
+        }
+    }
+
+    private static func level(_ r: DeadlineRisk) -> Int {
+        switch r {
+        case .safe: 0
+        case .open: 1
+        case .warning: 2
+        case .urgent: 3
         }
     }
 
@@ -86,7 +113,9 @@ final class WidgetStore: ObservableObject {
             current = result.current
             best = result.best
             day = result.day
+            recent = Streak.recent(history: history, today: result.day)
             error = nil
+            updateRisk()
         } catch {
             self.error = "\(error)"
         }
