@@ -2,7 +2,7 @@
 
 A tiny cat or dog lives on the edge of your screen. It can only go to sleep when you finish today's checklist.
 
-<!-- demo gif here -->
+<p align="center"><img src="docs/media/demo.gif" width="360" alt="A pixel cat peeks from the screen edge, then walks and hangs inside the open planner"></p>
 
 `ani-plan` (animal plan) is a macOS checklist widget backed by a plain Markdown file (`GOALS.md`).
 A day counts toward your streak only if **every** daily item is checked. Check an item in the widget and `GOALS.md` updates; edit `GOALS.md` in any editor and the widget updates within about 2 seconds.
@@ -10,9 +10,9 @@ A day counts toward your streak only if **every** daily item is checked. Check a
 ## How the pet behaves
 
 - **Peeks from the right edge:** When the planner is hidden, your cat or dog peeks in from the right edge of the screen. Click the pet (or push the pointer against the edge) to open the planner.
-- **Walks and idles under the planner:** While the planner is open, the pet walks along the bottom edge and rests in place without blocking any buttons or text.
+- **Lives inside the open planner:** While the planner is open, the pet picks something at random: walking along the bottom edge, hanging from the top edge, grooming a paw, stretching, or just sitting. Clicks pass through it to the planner.
 - **Gets drowsy before the deadline:** In the last hour before the daily reset, if items are still unchecked, the pet gets drowsy with floating `zZz` and nods off.
-- **Sleeps when you finish:** Once every daily item is checked, the pet curls up and sleeps until the next daily reset.
+- **Rests when you finish:** Once every daily item is checked, the pet walks to the middle and rests its chin on the planner's bottom edge, eyes closed, until the next daily reset. With the planner closed it sleeps at the screen edge.
 
 ### Choosing your pet
 
@@ -64,22 +64,26 @@ To start it at login, add `build/AniPlan.app` under System Settings -> General -
 You can replace the built-in placeholder sprites by dropping PNG sprite strips into `Assets/Sprites/` and rebuilding with `./scripts/bundle.sh`:
 
 ```text
-Assets/Sprites/cat/{peek,walk,idle,drowsy,sleep}.png
-Assets/Sprites/dog/{peek,walk,idle,drowsy,sleep}.png
+Assets/Sprites/cat/{peek,walk,idle,drowsy,sleep,hang,groom,stretch,done}.png
+Assets/Sprites/dog/{peek,walk,idle,drowsy,sleep,hang,groom,stretch,done}.png
 ```
 
 Sprite format:
 
 - **Frame size:** 32x32 px per frame, transparent PNG background, crisp pixel art (nearest-neighbor scaling at 2x / 64pt on screen, no antialiasing).
-- **Layout:** Horizontal strip with frames arranged left to right in a single row (`width = 32 * frameCount`, `height = 32`). Feet sit on the bottom row (`y = 31`) for every action except `peek`.
+- **Layout:** Horizontal strip with frames arranged left to right in a single row (`width = 32 * frameCount`, `height = 32`). Feet sit on the bottom row (`y = 31`) for every action except `peek`, `hang` and `done`.
 - **Actions and frame counts:**
-  - `peek.png` — 2 frames (`64x32`): head only, facing left on the left side of the frame (peeking in from the right screen edge); frame 2 = blink.
+  - `peek.png` — 2 frames (`64x32`): lying flat with the head upright and both front paws reaching left. Only the left 20 px show (peeking in from the right screen edge); frame 2 = blink.
   - `walk.png` — 4 frames (`128x32`): side view facing left, 4-frame walk cycle with a small body bob.
   - `idle.png` — 2 frames (`64x32`): sitting facing the viewer; frame 2 = subtle idle motion (blink or tongue out).
   - `drowsy.png` — 2 frames (`64x32`): sitting with half-closed eyes; frame 2 = head nodding down. Do not draw `zZz` in the PNG; the app renders it.
   - `sleep.png` — 2 frames (`64x32`): curled up with eyes closed; frame 2 = gentle breathing (1px taller).
+  - `hang.png` — 2 frames (`64x32`): front paws hooked over a ledge at the top rows, body dangling; the top 3 px sit above the planner's top edge.
+  - `groom.png` — 4 frames (`128x32`): sitting and licking a raised front paw.
+  - `stretch.png` — 4 frames (`128x32`): a play-bow stretch, front paws forward.
+  - `done.png` — 2 frames (`64x32`): only the head and front paws, resting on the bottom rows, eyes closed and smiling.
 
-If a sprite file is missing, the app falls back to a placeholder icon so you can add sheets one at a time. To regenerate the default placeholder sprites:
+If a sprite file is missing, the app uses `idle.png` in its place (or an emoji if that is missing too), so you can add sheets one at a time. To regenerate the default placeholder sprites:
 
 ```sh
 swift scripts/make-placeholder-sprites.swift
