@@ -107,6 +107,9 @@ public struct PetBrain: Sendable {
     ///   - roll: a random number in 0..<1, used when a new behavior is chosen.
     ///   - behaviorEnded: true when the current idle behavior has run its time.
     /// - Returns: the new pose and the new walk target (nil when not walking).
+    /// Where along the top edge the pet may hang: the empty middle of the planner's header.
+    public static let hangSpots: ClosedRange<Double> = 0.4...0.6
+
     public func step(pose: PetPose, target: Double?, mood: PetMood, dt: Double,
                      roll: Double, behaviorEnded: Bool) -> (PetPose, Double?) {
         switch mood {
@@ -130,9 +133,14 @@ public struct PetBrain: Sendable {
                 return (PetPose(action: .walk, position: pose.position, facingRight: next > pose.position), next)
             }
             if roll >= 0.84 {
-                // Climb up and hang from the top edge somewhere along it.
-                let spot = min(1, (roll - 0.84) / 0.16)
-                return (PetPose(action: .hang, position: spot, facingRight: pose.facingRight), nil)
+                // Climb straight up and hang from the top edge, but only from the middle,
+                // where the header has no text; from elsewhere, walk there first.
+                if Self.hangSpots.contains(pose.position) {
+                    return (PetPose(action: .hang, position: pose.position, facingRight: pose.facingRight), nil)
+                }
+                let spot = Self.hangSpots.lowerBound
+                    + (Self.hangSpots.upperBound - Self.hangSpots.lowerBound) * min(1, (roll - 0.84) / 0.16)
+                return (PetPose(action: .walk, position: pose.position, facingRight: spot > pose.position), spot)
             }
             let action: PetAction = roll < 0.6 ? .idle : (roll < 0.72 ? .groom : .stretch)
             return (PetPose(action: action, position: pose.position, facingRight: pose.facingRight), nil)

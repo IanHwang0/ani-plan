@@ -76,6 +76,17 @@ import Testing
         #expect(seen == [.walk, .idle, .groom, .stretch, .hang])
     }
 
+    @Test func hangsOnlyFromTheMiddleOfTheHeader() {
+        // From the side, it walks into the middle first instead of hanging over the title.
+        let (walk, target) = brain.step(pose: PetPose(action: .idle, position: 0.1), target: nil, mood: .awake,
+                                        dt: 0.1, roll: 0.9, behaviorEnded: true)
+        #expect(walk.action == .walk && walk.facingRight)
+        #expect(target.map { PetBrain.hangSpots.contains($0) } == true)
+        let (hang, _) = brain.step(pose: PetPose(action: .idle, position: 0.45), target: nil, mood: .awake,
+                                   dt: 0.1, roll: 0.9, behaviorEnded: true)
+        #expect(hang.action == .hang && hang.position == 0.45)
+    }
+
     @Test func wakingUpLeavesThePeekOrSleepPose() {
         let (pose, _) = brain.step(pose: PetPose(action: .sleep, position: 1), target: nil, mood: .awake,
                                    dt: 0.1, roll: 0.5, behaviorEnded: false)
