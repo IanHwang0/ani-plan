@@ -4,7 +4,7 @@ A tiny cat or dog lives on the edge of your screen. It can only go to sleep when
 
 Most desktop pets are just decoration, and most habit pets live on your phone. `ani-plan` puts a pet that reacts to your to-do list right on the edge of your Mac screen.
 
-<p align="center"><img src="docs/media/demo.gif" width="360" alt="A pixel cat peeks from the screen edge, then walks and hangs inside the open planner"> <img src="docs/media/cheer.gif" width="240" alt="Check off an item and the cat jumps up with a heart; finish the last one and it cheers with a burst of hearts"></p>
+<p align="center"><img src="docs/media/demo.gif" width="360" alt="A pixel cat peeks from the screen edge, then walks and hangs inside the open planner"> <img src="docs/media/cheer.gif" width="360" alt="Check off items in the open planner: the cat jumps with a heart, and when the last one is done the streak goes up and hearts burst"></p>
 
 `ani-plan` (animal plan) is a macOS checklist widget backed by a plain Markdown file (`GOALS.md`).
 A day counts toward your streak only if **every** daily item is checked. Check an item in the widget and `GOALS.md` updates; edit `GOALS.md` in any editor and the widget updates within about 2 seconds.
