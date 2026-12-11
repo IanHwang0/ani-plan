@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ani-plan: a Mac checklist with a cat that naps when you finish</title>
+<meta name="description" content="A free macOS checklist widget. A pixel cat or dog lives at your screen edge and only goes to sleep when today's list is done.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="nav">
+  <div class="container nav__row">
+    <a class="wordmark" href="#main" aria-label="ani-plan, top of page">
+      <span class="sprite sprite--nav" aria-hidden="true" style="--n:2; --s:48px; --dur:2s"><img src="sprites/cat/idle.png" alt="" width="96" height="48"></span>
+      ani-plan
+    </a>
+    <a class="nav__link" href="https://github.com/IanHwang0/ani-plan">Source on GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-head">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <h1 id="hero-head">Check off today and the cat naps</h1>
+        <p class="lead">A Mac checklist with a pixel cat living at your screen’s edge.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="https://github.com/IanHwang0/ani-plan/releases/latest">Download for Mac</a>
+          <a class="btn btn--quiet" href="https://github.com/IanHwang0/ani-plan">Read the source</a>
+        </div>
+      </div>
+      <figure class="hero__visual" data-loop>
+        <div class="mat">
+          <div class="planner" data-slot="planner" data-kind="product" data-alt="The ani-plan planner: today's three items, one checked, a seven-day strip and this week's goals">
+            <img src="img/planner.png" alt="The ani-plan planner: today's three items, one checked, a seven-day strip and this week's goals" width="560" height="802" fetchpriority="high">
+            <div class="walker" data-keep aria-hidden="true">
+              <span class="sprite" style="--n:8; --dur:1s"><img src="sprites/cat/walk.png" alt="" width="384" height="48"></span>
+            </div>
+          </div>
+        </div>
+        <figcaption class="loop-row">
+          <span>The real app, with its cat walking the planner’s bottom edge.</span>
+          <button class="btn-text" type="button" data-loop-toggle>Pause</button>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="day" aria-labelledby="day-head" data-loop>
+    <div class="container">
+      <div class="head-row">
+        <h2 id="day-head">What the cat does all day</h2>
+        <button class="btn-text" type="button" data-loop-toggle>Pause</button>
+      </div>
+      <ul class="bento" role="list">
+        <li class="tile tile--lead">
+          <div class="tile__stage tile__stage--sill">
+            <span class="sprite" aria-hidden="true" style="--n:8; --s:192px; --dur:1s"><img src="sprites/cat/walk.png" alt="" width="1536" height="192"></span>
+          </div>
+          <h3>Walks the bottom of your planner</h3>
+          <p>Clicks pass straight through it to your list.</p>
+        </li>
+        <li class="tile tile--peek">
+          <div class="tile__stage tile__stage--edge">
+            <span class="sprite" aria-hidden="true" style="--n:2; --s:144px; --dur:1s"><img src="sprites/cat/peek.png" alt="" width="288" height="144"></span>
+          </div>
+          <h3>Peeks in from the right edge</h3>
+          <p>Click it and the planner slides out.</p>
+        </li>
+        <li class="tile tile--cheer">
+          <div class="tile__stage">
+            <span class="sprite" aria-hidden="true" style="--n:4; --s:144px; --dur:0.5s"><img src="sprites/cat/cheer.png" alt="" width="576" height="144"></span>
+          </div>
+          <h3>Jumps for every tick</h3>
+          <p>The last one of the day gets a bigger one.</p>
+        </li>
+        <li class="tile tile--file">
+          <pre class="code" aria-label="An example GOALS.md file"><code># Goals
+
+&lt;!-- daily:start --&gt;
+- [x] Write 300 words
+- [ ] 20 min walk
+- [ ] Read one chapter
+&lt;!-- daily:end --&gt;</code></pre>
+          <h3>Your list is GOALS.md</h3>
+          <p>Edit it in any editor. The widget catches up in about two seconds.</p>
+        </li>
+        <li class="tile tile--drowsy">
+          <div class="tile__stage">
+            <span class="sprite" aria-hidden="true" style="--n:2; --s:144px; --dur:1s"><img src="sprites/cat/drowsy.png" alt="" width="288" height="144"></span>
+          </div>
+          <h3>Nods off near the deadline</h3>
+          <p>In the last hour, if items are left.</p>
+        </li>
+        <li class="tile tile--dog">
+          <div class="tile__stage">
+            <span class="sprite" aria-hidden="true" style="--n:8; --s:144px; --dur:1s"><img src="sprites/dog/walk.png" alt="" width="1152" height="144"></span>
+          </div>
+          <h3>Or a dog</h3>
+          <p>Pick one on first launch, switch any time.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="try" aria-labelledby="try-head">
+    <div class="container try__grid">
+      <div class="try__text">
+        <h2 id="try-head">Finish all three and it sleeps</h2>
+        <p class="lead">A day only counts toward your streak when every item is checked.</p>
+        <fieldset class="checks">
+          <legend class="visually-hidden">A sample list for today</legend>
+          <label class="check"><input type="checkbox" data-check><span class="check__box" aria-hidden="true"></span>Write 300 words</label>
+          <label class="check"><input type="checkbox" data-check><span class="check__box" aria-hidden="true"></span>20 min walk</label>
+          <label class="check"><input type="checkbox" data-check><span class="check__box" aria-hidden="true"></span>Read one chapter</label>
+        </fieldset>
+      </div>
+      <div class="try__stage">
+        <div class="bed">
+          <span class="sprite" id="try-cat" aria-hidden="true" style="--n:2; --s:240px; --dur:2s"><img src="sprites/cat/idle.png" alt="" width="480" height="240"></span>
+        </div>
+        <p class="try__status" role="status" id="try-status">Three left. Still awake.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="facts" aria-labelledby="facts-head">
+    <div class="container facts__grid">
+      <h2 id="facts-head">Nothing leaves your Mac</h2>
+      <table class="facts__table">
+        <tbody>
+          <tr><th scope="row">Price</th><td>Free and open source, MIT license</td></tr>
+          <tr><th scope="row">Runs on</th><td>macOS 14 or later</td></tr>
+          <tr><th scope="row">Network</th><td>None of its own: no account, no analytics, no update checks</td></tr>
+          <tr><th scope="row">Your data</th><td>One Markdown file that works with git and Obsidian</td></tr>
+          <tr><th scope="row">A missed day</th><td>Every seven finished days save a rest day</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="coat" aria-labelledby="coat-head">
+    <div class="container coat__grid">
+      <div class="coat__stage">
+        <span class="sprite sprite--still" aria-hidden="true" style="--n:2; --s:384px"><img src="sprites/cat/idle.png" alt="" width="768" height="384"></span>
+        <canvas id="coat-canvas" width="48" height="48" role="img" aria-label="The ani-plan cat in the chosen coat"></canvas>
+      </div>
+      <div class="coat__text">
+        <h2 id="coat-head">Your own pet, from one photo</h2>
+        <p class="lead">The app reads fur colour and pattern on your Mac. The photo is never kept.</p>
+        <fieldset class="seg" id="coat-pick">
+          <legend class="visually-hidden">Sample coat</legend>
+          <input type="radio" name="coat" id="c-white" value="white" checked><label for="c-white">White</label>
+          <input type="radio" name="coat" id="c-ginger" value="ginger"><label for="c-ginger">Ginger</label>
+          <input type="radio" name="coat" id="c-tux" value="tux"><label for="c-tux">Tuxedo</label>
+          <input type="radio" name="coat" id="c-grey" value="grey"><label for="c-grey">Grey</label>
+        </fieldset>
+        <p class="note">Sample coats. In the app they come from your photo, and you set the ears and fur length.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-head">
+    <div class="container close__grid">
+      <div class="close__text">
+        <h2 id="close-head">Put a cat at your screen’s edge</h2>
+        <a class="btn" href="https://github.com/IanHwang0/ani-plan/releases/latest">Download for Mac</a>
+        <p class="note">Not notarized yet. On first launch, choose Open Anyway in System Settings, Privacy &amp; Security.</p>
+      </div>
+      <figure class="close__shot" data-slot="welcome" data-kind="product" data-alt="The ani-plan welcome screen: the white cat in a circle and a Let's begin button">
+        <img src="img/welcome.png" alt="The ani-plan welcome screen: the white cat in a circle and a Let's begin button" width="960" height="1224" loading="lazy">
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="container">
+    <p class="foot__mark">ani-plan</p>
+    <ul class="foot__links" role="list">
+      <li><a href="https://github.com/IanHwang0/ani-plan/releases">Releases</a></li>
+      <li><a href="https://github.com/IanHwang0/ani-plan">Source</a></li>
+      <li><a href="https://github.com/IanHwang0/ani-plan#readme">Read me</a></li>
+      <li><a href="https://github.com/IanHwang0/ani-plan/blob/main/LICENSE">MIT license</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script type="text/plain" id="cat-grid">
+................................................
+................................................
+................................................
+................................................
+................................................
+................................................
+................................................
+................................................
+................................................
+................KK..............................
+...............KOOK..........KK.................
+..............KOPBOK........KOPK................
+..............KDOPOKKKKKKKKKOOPOK...............
+..............KDPPBOOOOOOOOOOPPOK...............
+..............KDOPPOOOOOOOOOBPPOOK..............
+..............KDOPPBOOOOOOOOBPPOOK..............
+..............KDOBBOOOOOOOOOOBOOOK..............
+..............KOOOOOOOOOOOOOOOOOOK..............
+.............KOOOOOOOOOOOOOOOOOOOK..............
+.............KDDOOOOOOOOOOOOOOOOOOK.............
+.............KDDOOOOOOOOOOOOOOOOOOK.............
+.............KDDDOKWOOOOOOKWOOOOOOK.............
+.............KDDDDKKOOOOOOKKOOOOOOK.............
+.............KDDDDKKOOOOOOKKOOOOOK..............
+..............KBBDDDOOPPOOOOOBBOOK..............
+..............KDDDDDDKKKKOOOOOOOK...............
+...............KDDDDDDDDDOOOOOOK................
+................KDDDDCCCCCCDDDOK................
+................KOOODCCCCCCDOOOK................
+...............KOOOOCCCCCCCCOOOK................
+...............KDOOOCCCCCCCCOOOOK...............
+...............KDOOOCCCCCCCCOOOOK...............
+..............KODOOOCCCCCCCCOOOOK...............
+........KKK...KDDDOOOCCCCCCOOOOOOK..............
+.......KOOOK..KDDDOOOCCCCCCOOOOOOK..............
+......KOOOOK..KDDDDOOOOOOOOOOOOOK...............
+......KDOOOK..KDDDDDOOOOOOOOOOOOK...............
+.......KDOOOK.KODDDDDOOOOOOOOOOOOK..............
+.......KDOOOKKOOODDDDDOOOOOOOOOOOOK.............
+........KDOOOOOOOODDDDDOOOOOOOOOOOK.............
+........KDOOODOOOOODDDDDDOOOOOOOOOOK............
+.........KDOODDOOOOODDDDDDDDOOOOOOOK............
+..........KDDDDDDOOOODDDDDDDDOOOOOK.............
+...........KKKDDDDDOOOOKKDDDDDDOOK..............
+..............KKKDOKKKK..KKKKDOKK...............
+.................KK..........KK.................
+................................................
+................................................
+</script>
+<script src="main.js"></script>
+</body>
+</html>

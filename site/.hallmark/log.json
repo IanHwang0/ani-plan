@@ -1,0 +1,28 @@
+[
+ {
+  "shape": "bento-grid",
+  "theme": "hum",
+  "axes": "light/rounded-sans/chromatic-yellow",
+  "hero": "stage",
+  "nav": "edge-aligned",
+  "footer": "mast",
+  "imagery": "product-screens",
+  "photos": 0,
+  "entry": "hero",
+  "fingerprint": "8493e1",
+  "sections": [
+   "hero",
+   "bento",
+   "try",
+   "facts",
+   "coat",
+   "close",
+   "footer"
+  ],
+  "signature": "the real planner with its pixel cat walking the sill",
+  "waived": [],
+  "prompt": "Landing page for ani-plan, macOS checklist with a pixel cat",
+  "date": "2026-12-11",
+  "mode": "build"
+ }
+]
