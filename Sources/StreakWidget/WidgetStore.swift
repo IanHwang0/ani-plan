@@ -109,6 +109,11 @@ final class WidgetStore: ObservableObject {
         perform { try $0.addItem(text) }
     }
 
+    /// Replaces today's items with `texts` (the first-run list).
+    func replaceDaily(with texts: [String]) {
+        perform { try $0.replaceItems(with: texts) }
+    }
+
     func remove(_ index: Int) {
         perform { try $0.removeItem(at: index) }
     }

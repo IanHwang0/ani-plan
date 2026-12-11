@@ -255,6 +255,7 @@ struct WidgetView: View {
                     Button("Use another Markdown file…") { store.chooseGoalsFile() }
                     Button("Show in Finder") { store.revealGoals() }
                 }
+                Button("Welcome tour…") { (NSApp.delegate as? AppDelegate)?.showOnboarding() }
             } label: { Image(systemName: "gearshape") }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)

@@ -171,6 +171,16 @@ public struct GoalsDocument: Equatable, Sendable {
 
 extension GoalsDocument {
     /// What a new list file starts with: a few example daily items to edit or remove.
+    /// The daily items in `starterText`, so the first-run tour can tell an untouched list.
+    public static let starterItems = ["Drink a glass of water", "Move for 10 minutes",
+                                      "One small step on something that matters"]
+
+    /// Replaces every daily item with `texts`, all unchecked (the first-run list).
+    public mutating func replaceItems(with texts: [String]) throws {
+        while !items.isEmpty { try removeItem(at: 0) }
+        for text in texts { try addItem(text) }
+    }
+
     public static let starterText = """
         # My goals
 

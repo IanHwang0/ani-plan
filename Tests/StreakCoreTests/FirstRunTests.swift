@@ -32,4 +32,16 @@ import Testing
         // Adding to a file without a trailing newline keeps the original last line intact.
         #expect(fixed.contains("Some text.\n"))
     }
+
+    @Test func firstListReplacesTheStarterItems() throws {
+        var doc = try GoalsDocument(text: GoalsDocument.starterText)
+        #expect(doc.items.map(\.text) == GoalsDocument.starterItems)
+        try doc.replaceItems(with: ["Read 10 pages", "Stretch"])
+        #expect(doc.items.map(\.text) == ["Read 10 pages", "Stretch"])
+        #expect(doc.items.allSatisfy { !$0.done })
+        // The weekly list and the rest of the file stay.
+        #expect(doc.weeklyItems.count == 1)
+        let again = try GoalsDocument(text: doc.text)
+        #expect(again.items.count == 2)
+    }
 }
