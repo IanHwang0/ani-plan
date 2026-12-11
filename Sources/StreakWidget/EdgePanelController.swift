@@ -51,6 +51,9 @@ final class EdgePanelController {
         sizeObserver = state.$contentSize
             .removeDuplicates()
             .filter { $0.width > 0 && $0.height > 0 }
+            // Resize after SwiftUI finishes its layout pass, not inside it; resizing the
+            // window mid-pass left the content laid out at a stale offset.
+            .receive(on: RunLoop.main)
             .sink { [weak self] size in
                 MainActor.assumeIsolated { self?.resize(to: size) }
             }
@@ -129,7 +132,15 @@ final class EdgePanelController {
         let target = NSRect(origin: origin, size: size)
         guard panel.frame != target else { return }
         guard animated else {
-            panel.setFrame(target, display: true)
+            panel.setFrame(target, display: false)
+            // Lay the content out at the new size right away; otherwise it keeps the old
+            // height for a frame and shows shifted (header or footer cut off).
+            if let content = panel.contentView {
+                content.frame = NSRect(origin: .zero, size: size)
+                content.needsLayout = true
+                content.layoutSubtreeIfNeeded()
+            }
+            panel.display()
             panel.alphaValue = revealed ? 1 : 0
             return
         }
