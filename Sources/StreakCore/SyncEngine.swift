@@ -58,3 +58,32 @@ public enum SyncEngine {
         return sync(document: doc, history: first.history, today: today)
     }
 }
+
+public enum BackfillError: Error, Equatable, CustomStringConvertible {
+    /// Only the day right before today can be changed.
+    case notYesterday(Day)
+    public var description: String {
+        switch self {
+        case .notYesterday(let d): "Only yesterday can be back-filled (asked for \(d))"
+        }
+    }
+}
+
+extension SyncEngine {
+    /// Marks yesterday as done or missed after the fact, then recomputes the streak.
+    /// Rolls the day over first, so a stale block can't overwrite the back-filled value.
+    public static func backfill(
+        text: String,
+        history: [Day: Bool],
+        today: Day,
+        day: Day,
+        done: Bool
+    ) throws -> SyncResult {
+        let first = try sync(text: text, history: history, today: today)
+        guard day == first.day.adding(days: -1) else { throw BackfillError.notYesterday(day) }
+        var updated = first.history
+        updated[day] = done
+        // "best" is never lowered: it also keeps a record older than history.json.
+        return sync(document: first.document, history: updated, today: today)
+    }
+}

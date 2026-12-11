@@ -44,7 +44,8 @@ swift run StreakWidget
   The choice is remembered.
 - While you type a new item, the panel stays open.
 - **Last 7 days:** a row of dots under the header. Green = all done, red = missed, outline = no record,
-  ring = today. Hover a dot for its date.
+  ring = today. Hover a dot for its date. **Click yesterday's dot** to flip it between done and missed,
+  for a day you finished but didn't check off before the reset. Only yesterday can be changed.
 - **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours
   the border turns orange, within 1 hour red. It's gone once everything is checked.
 - The backdrop is see-through glass (Liquid Glass on macOS 26, a translucent blur on older versions).

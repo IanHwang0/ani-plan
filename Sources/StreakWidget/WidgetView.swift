@@ -89,7 +89,8 @@ struct WidgetView: View {
 
     private func dot(_ mark: DayMark) -> some View {
         let size: CGFloat = 10
-        return Group {
+        let isYesterday = store.day.map { mark.day == $0.adding(days: -1) } ?? false
+        let shape = Group {
             switch mark.state {
             case .done:
                 Circle().fill(Color.green)
@@ -104,7 +105,19 @@ struct WidgetView: View {
             }
         }
         .frame(width: size, height: size)
-        .help(Self.dotHelp(mark))
+        .help(Self.dotHelp(mark) + (isYesterday ? " — click to change" : ""))
+
+        return Group {
+            if isYesterday {
+                Button { store.toggleYesterday() } label: {
+                    shape.padding(3).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(-3)
+            } else {
+                shape
+            }
+        }
     }
 
     private static func dotHelp(_ mark: DayMark) -> String {

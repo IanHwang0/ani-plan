@@ -95,6 +95,26 @@ final class WidgetStore: ObservableObject {
         perform { try $0.removeItem(at: index) }
     }
 
+    /// Flips yesterday between done and missed (for a day finished but not checked off in time).
+    func toggleYesterday() {
+        guard let today = day else { return }
+        let yesterday = today.adding(days: -1)
+        let done = history[yesterday] != true
+        let now = clock.day(for: Date())
+        do {
+            let original = try file.read()
+            let result = try SyncEngine.backfill(text: original, history: history, today: now,
+                                                 day: yesterday, done: done)
+            try file.writeIfChanged(result.text, original: original)
+            history = result.history
+            try state.saveHistory(history)
+        } catch {
+            self.error = "\(error)"
+            return
+        }
+        refresh()
+    }
+
     func openGoals() {
         NSWorkspace.shared.open(file.url)
     }

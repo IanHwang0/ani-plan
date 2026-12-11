@@ -36,6 +36,7 @@ final class EdgePanelController {
     private var timer: Timer?
     private var animating = false
     private var sizeObserver: AnyCancellable?
+    private let glass = GlassTuner()
 
     init(panel: NSPanel, state: PanelState) {
         self.panel = panel
@@ -72,6 +73,8 @@ final class EdgePanelController {
     private var screen: NSScreen? { NSScreen.main ?? NSScreen.screens.first }
 
     private func tick() {
+        // AppKit flips the glass's vibrant layer on key changes; pin it back every frame.
+        glass.apply(to: panel.contentView)
         guard let screen, !animating else { return }
         let point = NSEvent.mouseLocation
         let now = Date()
