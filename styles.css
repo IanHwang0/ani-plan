@@ -30,6 +30,7 @@ p, li, td, th { font-weight: 500; }
 .sprite { --s: 96px; display: block; width: var(--s); height: var(--s); overflow: hidden; flex: none; }
 .sprite img { width: calc(var(--n) * var(--s)); max-width: none; height: var(--s); image-rendering: pixelated; animation: strip var(--dur, 1s) steps(var(--n)) infinite; }
 .sprite--still img { animation: none; }
+.sprite--soft img { image-rendering: auto; }
 @keyframes strip { to { transform: translateX(-100%); } }
 
 /* Nav: edge-aligned, the wordmark and one link. */
@@ -97,6 +98,7 @@ html:not(.js) [data-loop-toggle] { display: none; }
 .tile--file { grid-column: 1 / 6; }
 .tile--drowsy { grid-column: 6 / 9; }
 .tile--dog { grid-column: 9 / 13; }
+.tile__stage--trio { display: flex; justify-content: center; align-items: end; }
 .code { flex: 1; margin: 0 0 var(--space-md); font-family: var(--font-outlier); font-size: var(--text-sm); line-height: 1.6; color: var(--color-ink-2); white-space: pre; overflow-x: auto; }
 
 /* Try it: the one band of paper-2. */

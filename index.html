@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ani-plan: a Mac checklist with a cat that naps when you finish</title>
-<meta name="description" content="A free macOS checklist widget. A pixel cat or dog lives at your screen edge and only goes to sleep when today's list is done.">
+<meta name="description" content="A free macOS checklist widget. A pixel or soft-drawn cat, dog, red panda or rabbit lives at your screen edge and only goes to sleep when today's list is done.">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -98,11 +98,13 @@
           <p>In the last hour, if items are left.</p>
         </li>
         <li class="tile tile--dog">
-          <div class="tile__stage">
-            <span class="sprite" aria-hidden="true" style="--n:8; --s:144px; --dur:1s"><img src="sprites/dog/walk.png" alt="" width="1152" height="144"></span>
+          <div class="tile__stage tile__stage--trio">
+            <span class="sprite sprite--soft" aria-hidden="true" style="--n:8; --s:72px; --dur:1s"><img src="sprites/soft/dog-walk.png" alt="" width="576" height="72"></span>
+            <span class="sprite sprite--soft" aria-hidden="true" style="--n:8; --s:72px; --dur:1s"><img src="sprites/soft/redpanda-walk.png" alt="" width="576" height="72"></span>
+            <span class="sprite sprite--soft" aria-hidden="true" style="--n:8; --s:72px; --dur:1s"><img src="sprites/soft/rabbit-walk.png" alt="" width="576" height="72"></span>
           </div>
-          <h3>Or a dog</h3>
-          <p>Pick one on first launch, switch any time.</p>
+          <h3>Or a dog, red panda or rabbit</h3>
+          <p>Pixel or soft art, and a backdrop made for each.</p>
         </li>
       </ul>
     </div>
@@ -168,7 +170,7 @@
   <section class="close" aria-labelledby="close-head">
     <div class="container close__grid">
       <div class="close__text">
-        <h2 id="close-head">Put a cat at your screen’s edge</h2>
+        <h2 id="close-head">Put a pet at your screen’s edge</h2>
         <a class="btn" href="https://github.com/IanHwang0/ani-plan/releases/latest">Download for Mac</a>
         <p class="note">Not notarized yet. On first launch, choose Open Anyway in System Settings, Privacy &amp; Security.</p>
       </div>
