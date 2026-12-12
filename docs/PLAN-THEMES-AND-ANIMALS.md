@@ -10,7 +10,9 @@
 - Red panda (replaces the turtle, 2026-12-12): on the bottom sill, like the cat; curls up
   to sleep with its striped tail. Pixel sprites done: rust fur, dark legs, white mask,
   round ears, ringed bushy tail (pet.js SPECIES.redpanda, gen.js). Photo pets stay cat or dog.
-- Rabbit: on the bottom sill, hops.
+- Rabbit: on the bottom sill, hops. Pixel sprites done: white fur shaded cool grey, long
+  upright ears with pink inside (they sweep back near the frame top), a puff tail, and an
+  8-frame hop in place of the walk.
 
 ## Art style (user picks after choosing the animal)
 - Two styles per animal: pixel (48px codixel, always kept) and soft (smooth, outline-free,
@@ -28,7 +30,7 @@
 ## Build order (one session and commit each)
 1. Background system: paper, plain, mint, glass in the gear menu. Done (b8bc555).
 2. Red panda on the sill (pixel). Done.
-3. Rabbit on the sill (pixel).
+3. Rabbit on the sill (pixel). Done.
 4. Soft art style for all four, with the style picker.
 5. Per-animal backgrounds.
 Later, maybe: fish + aquarium, bird on the top edge.

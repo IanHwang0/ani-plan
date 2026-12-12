@@ -19,7 +19,7 @@ struct SpriteAssetTests {
     static let actions = ["idle", "walk", "run", "sleep", "drowsy", "done", "cheer", "groom",
                           "stretch", "hang", "peek", "jump", "turn", "pounce", "roll"]
 
-    @Test(arguments: ["cat", "dog", "redpanda"])
+    @Test(arguments: ["cat", "dog", "redpanda", "rabbit"])
     func everyGridIs48Square(kind: String) throws {
         for action in Self.actions {
             let fs = try Self.frames(kind, action)

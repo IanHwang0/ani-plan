@@ -4,6 +4,7 @@ import Foundation
 public enum PetKind: String, CaseIterable, Codable, Sendable {
     case cat, dog
     case redPanda = "redpanda"
+    case rabbit
 
     /// SF Symbol for menus and cards (line icons, not emoji). No red panda symbol exists.
     public var symbol: String {
@@ -11,6 +12,7 @@ public enum PetKind: String, CaseIterable, Codable, Sendable {
         case .cat: "cat"
         case .dog: "dog"
         case .redPanda: "pawprint"
+        case .rabbit: "hare"
         }
     }
     public var label: String {
@@ -18,11 +20,12 @@ public enum PetKind: String, CaseIterable, Codable, Sendable {
         case .cat: "Cat"
         case .dog: "Dog"
         case .redPanda: "Red panda"
+        case .rabbit: "Rabbit"
         }
     }
-    /// Kinds whose sprites a photo pet can be painted onto: their palette letters map
-    /// one fur ramp, while the red panda's dark legs and white mask are its own.
-    public var takesPhotoFur: Bool { self != .redPanda }
+    /// Kinds whose sprites a photo pet can be painted onto. Photos are read as a cat or a
+    /// dog; the red panda's dark legs and mask and the rabbit's ears are their own.
+    public var takesPhotoFur: Bool { self == .cat || self == .dog }
 }
 
 /// How the pet feels, from the state of today's checklist.

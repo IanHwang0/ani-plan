@@ -1,6 +1,6 @@
 // 48px pet built with codixel core: P.solid bodies, P.ik legs, drawn at 4x then reduced.
 const P = require(process.env.HOME + "/.claude/skills/codixel/core/pixel.js");
-const Z = 4, F = 48, GROUND = 44;
+const Z = 4, F = 48, GROUND = 44, EAR_TOP = 3.2; // long ears bend back above EAR_TOP
 
 const SPECIES = {
   cat: { ramp: P.hueRamp(5, { hue: 40, sat: 0.22, shift: 50, light: [0.66, 0.985] }),
@@ -16,6 +16,11 @@ const SPECIES = {
          head: { r: 9.2, rx: 10.4, ry: 8.6 }, ears: "round", tail: "bushy", snout: 1,
          dark: P.hueRamp(3, { hue: 14, sat: 0.42, shift: 10, light: [0.15, 0.3] }),
          mask: [250, 244, 232], ringEvery: 1 },
+  // White fur shaded cool grey, long upright ears with pink inside, a round puff tail, and a
+  // hopping gait instead of the walk.
+  rabbit: { ramp: P.hueRamp(5, { hue: 235, sat: 0.1, shift: 20, light: [0.64, 0.985] }),
+         line: [68, 62, 90], lit: [160, 156, 184], ear: [246, 168, 186], nose: [232, 124, 150], blush: [250, 186, 198],
+         head: { r: 9.2, rx: 10, ry: 8.6 }, ears: "long", tail: "puff", snout: 0, gait: "hop" },
 };
 
 // Paints the white mask onto a finished 48px frame: only fur pixels inside the ellipses change,
@@ -99,6 +104,10 @@ function headParts(sp, cx, cy, tilt = 0, opt = {}) {
   if (k.ears === "point") {
     ears = [cap(cx - 5.5, cy - 4.5, cx - 7, cy - 11.5, 3.4, 0.8), cap(cx + 4.5, cy - 5, cx + 6.5, cy - 11.8, 3.4, 0.8)];
     inner = [cap(cx - 5.6, cy - 6, cx - 6.6, cy - 10, 1.4, 0.5), cap(cx + 4.8, cy - 6.4, cx + 6.2, cy - 10.2, 1.4, 0.5)];
+  } else if (k.ears === "long") { // upright, leaning back a little; swept back near the frame top
+    const e = (x0, y0, x1, y1, r0, r1) => { const over = Math.max(0, EAR_TOP - y1); return cap(x0, y0, x1 - over, y1 + over, r0, r1); };
+    ears = [e(cx - 4, cy - 5.5, cx - 7.5, cy - 16.5, 2.7, 2.1), e(cx + 0.5, cy - 6.5, cx - 1.5, cy - 17.5, 2.7, 2.1)];
+    inner = [e(cx - 4.6, cy - 7.5, cx - 7.2, cy - 15.2, 1.1, 0.9), e(cx + 0.2, cy - 8.5, cx - 1.3, cy - 16.2, 1.1, 0.9)];
   } else if (k.ears === "round") {
     ears = [cap(cx - 5.5, cy - 4.5, cx - 7.6, cy - 9.6, 3.6, 2.6), cap(cx + 4.8, cy - 5, cx + 6.8, cy - 9.8, 3.6, 2.6)];
     inner = [cap(cx - 5.8, cy - 6, cx - 7.2, cy - 9.2, 1.7, 1.2), cap(cx + 5, cy - 6.4, cx + 6.5, cy - 9.4, 1.7, 1.2)];
@@ -115,6 +124,7 @@ function tailParts(sp, bx, by, t, amp = 1) {
   } else { // short curl over the back
     for (let i = 0; i <= 4; i++) { const u = i / 4, a = Math.PI * 0.95 * u; pts.push([bx - 3.5 * Math.sin(a) + amp * 0.6 * Math.sin(t * 4 * Math.PI) * u, by - 3.5 * (1 - Math.cos(a)) - 2 * u]); }
   }
+  if (k.tail === "puff") { const w = amp * 0.4 * Math.sin(t * 2 * Math.PI); return [cap(bx + 0.5, by + 1.5 + w, bx - 0.3, by + 1 + w, 2.6, 2.4)]; }
   const caps = [];
   const r0 = k.tail === "bushy" ? 2.9 : 1.9, dr = k.tail === "bushy" ? 0.06 : 0.12;
   for (let i = 0; i < pts.length - 1; i++) caps.push(cap(...pts[i], ...pts[i + 1], r0 - i * dr, r0 - (i + 1) * dr));

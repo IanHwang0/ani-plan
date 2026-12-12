@@ -32,6 +32,10 @@ function frontHead(sp, cx, cy, opt = {}) {
   if (k.ears === "point") {
     ears = [cap(cx - 5.5, cy - 4.5, cx - 7.5, cy - 11.5, 3.4, 0.8), cap(cx + 5.5, cy - 4.5, cx + 7.5, cy - 11.5, 3.4, 0.8)];
     inner = [cap(cx - 5.8, cy - 6, cx - 7.1, cy - 10, 1.4, 0.5), cap(cx + 5.8, cy - 6, cx + 7.1, cy - 10, 1.4, 0.5)];
+  } else if (k.ears === "long") { // near the frame top the ears splay outward instead of clipping
+    const e = (s, x0, y0, x1, y1, r0, r1) => { const over = Math.max(0, 3.2 - y1); return cap(x0, y0, x1 + s * over, y1 + over, r0, r1); };
+    ears = [e(-1, cx - 4, cy - 6, cx - 5.5, cy - 16, 2.7, 2.1), e(1, cx + 4, cy - 6, cx + 5.5, cy - 16, 2.7, 2.1)];
+    inner = [e(-1, cx - 4.2, cy - 8, cx - 5.4, cy - 14.8, 1.1, 0.9), e(1, cx + 4.2, cy - 8, cx + 5.4, cy - 14.8, 1.1, 0.9)];
   } else if (k.ears === "round") {
     ears = [cap(cx - 6, cy - 4.5, cx - 8, cy - 9.8, 3.6, 2.6), cap(cx + 6, cy - 4.5, cx + 8, cy - 9.8, 3.6, 2.6)];
     inner = [cap(cx - 6.2, cy - 6, cx - 7.6, cy - 9.3, 1.7, 1.2), cap(cx + 6.2, cy - 6, cx + 7.6, cy - 9.3, 1.7, 1.2)];
@@ -48,8 +52,10 @@ function bushy(pts, n = 7, r0 = 2.7, r1 = 2.1) {
   return caps;
 }
 // The cat and dog keep their own tails; a bushy-tailed species swaps in a ringed tail on the same path.
-const tailOn = (sp, caps, pts) => SPECIES[sp].tail === "bushy" ? bushy(pts) : caps;
-const frontTail = (sp, t, lift = 0) => SPECIES[sp].tail === "bushy"
+const puff = ([x, y]) => [cap(x, y, x - 0.6, y - 0.4, 2.6, 2.4)];
+const tailOn = (sp, caps, pts) => SPECIES[sp].tail === "bushy" ? bushy(pts) : SPECIES[sp].tail === "puff" ? puff(pts[0]) : caps;
+const frontTail = (sp, t, lift = 0) => SPECIES[sp].tail === "puff" ? puff([31.5, G - 3 - lift])
+  : SPECIES[sp].tail === "bushy"
   ? bushy([[30, G - 2.5], [37, G - 3.5 - lift], [40 + Math.sin(t * 6.28) * 0.8, G - 11 - lift]])
   : SPECIES[sp].tail === "up"
   ? [cap(31, G - 2, 36.5, G - 3 - lift, 1.9, 1.8), cap(36.5, G - 3 - lift, 39, G - 8 - lift, 1.8, 1.6), cap(39, G - 8 - lift, 38 + Math.sin(t * 6.28), G - 13 - lift, 1.6, 1.4)]
@@ -94,6 +100,18 @@ function run(sp, i) {
   return sideBody(sp, { hipX, shX, by, bodyLen: 12.5, tilt: [0.05, -0.04, -0.08, 0.06, 0.08, 0.02][i], head: [35, 23.5 - F[4] * 0.7], tailT: i / 6, tailAmp: 1.4,
     feet: [["LH", hipX + F[2] + 1, G - 1 - F[3]], ["RH", hipX + F[2] - 1, G - 1 - F[3]], ["LF", shX + F[0] + 1, G - 1 - F[1]], ["RF", shX + F[0] - 1, G - 1 - F[1]]] });
 }
+// Hop for a rabbit, 8 frames: gather, push, stretch, fall, land on the front paws, bring the
+// hind feet under, settle twice. Body stays centred so the window moves the rabbit along.
+function hop(sp, i) {
+  const H = [ // by, tilt, [hind dx, lift], [front dx, lift], head [x, y]
+    [35, 0.02, [3, 0], [0, 0], [34, 25]], [32, -0.22, [-4, 0], [4, 3], [35, 20.5]], [29, -0.1, [-6, 2.5], [6, 4], [36, 18.5]],
+    [29.5, 0.14, [-4, 4.5], [6, 1.5], [36.5, 21]], [32.5, 0.24, [0, 4.5], [4, 0], [36, 24.5]], [34.5, 0.1, [3, 1.5], [2, 0], [35, 25.5]],
+    [35, 0.02, [3, 0], [0.5, 0], [34, 25]], [35, 0.02, [3, 0], [0, 0], [34, 24.6]]][i];
+  const [by, tilt, [hx, hl], [fx, fl], head] = H, hipX = 15, shX = 28;
+  return sideBody(sp, { hipX, shX, by, tilt, head, tailT: i / 8, bodyLen: 11,
+    feet: [["LH", hipX + hx + 1, G - 1 - hl], ["RH", hipX + hx - 1, G - 1 - hl], ["LF", shX + fx + 1, G - 1 - fl], ["RF", shX + fx - 1, G - 1 - fl]] });
+}
+const stride = (sp, t) => SPECIES[sp].gait === "hop" ? hop(sp, Math.round(t * 8) % 8) : walkPose(sp, t);
 function crouch(sp, rump = 0, headOpt = {}, wig = 0) {
   return sideBody(sp, { hipX: 14, shX: 29, by: 37, tilt: -0.22 - rump * 0.05, head: [35, 30], headOpt, tailT: wig, tailAmp: 1.6, bodyLen: 11.5,
     feet: [["LH", 11 + wig, G - 1], ["RH", 13 + wig, G - 1], ["LF", 34, G - 1], ["RF", 36, G - 1]] });
@@ -199,7 +217,7 @@ const flipRows = (rows) => rows.map((r) => [...r].reverse().join(""));
 
 const ACTIONS = {
   idle: (sp) => [0, 1].map((i) => frontSit(sp, i * 0.25)),
-  walk: (sp) => [...Array(8)].map((_, i) => walkPose(sp, i / 8)),
+  walk: (sp) => [...Array(8)].map((_, i) => stride(sp, i / 8)),
   run: (sp) => [...Array(6)].map((_, i) => run(sp, i)),
   sleep: (sp) => [0, 1, 2, 3].map((i) => {
     const br = 0.45 * Math.sin(2 * Math.PI * i / 4), h = headParts(sp, 32, 35.5 + br * 0.3, 0.15, { closed: true });
@@ -214,7 +232,7 @@ const ACTIONS = {
   hang: (sp) => [0, 1, 2, 3].map((i) => hangPose(sp, i / 4)),
   peek: (sp) => [lie(sp, 0), lie(sp, 0.5, { flick: 2 })],
   jump: (sp) => [crouch(sp, 0), leapSide(sp), frontSit(sp, 0, { up: 4, armsUp: 4, face: {} }), frontSit(sp, 0.5, { armsUp: 1, face: { happy: true } })],
-  turn: (sp) => [walkPose(sp, 0), frontSit(sp, 0.1, { up: 1 }), frontSit(sp, 0.2)],
+  turn: (sp) => [stride(sp, 0), frontSit(sp, 0.1, { up: 1 }), frontSit(sp, 0.2)],
   pounce: (sp) => [crouch(sp, 0), crouch(sp, 1, {}, 0.5), crouch(sp, 0, {}, -0.5), leapSide(sp, -0.15, 3), crouch(sp, 0, { happy: true }), sitPose(sp, 0)],
   roll: (sp) => [lie(sp, 0), onBack(sp, 0.4, 0.5), onBack(sp, 1, 1), onBack(sp, 1, -1), onBack(sp, 0.4, -0.5), lie(sp, 0.25)],
 };
@@ -227,7 +245,7 @@ function hangPose(sp, t) {
 }
 module.exports = { ACTIONS, draw, letters, lightChest, flip, flipRows };
 if (require.main === module) {
-  const out = process.argv[2], only = process.argv[3], kinds = (process.argv[4] || "cat,dog,redpanda").split(",");
+  const out = process.argv[2], only = process.argv[3], kinds = (process.argv[4] || "cat,dog,redpanda,rabbit").split(",");
   for (const sp of kinds) {
     fs.mkdirSync(`${out}/${sp}`, { recursive: true });
     for (const [name, make] of Object.entries(ACTIONS)) {
