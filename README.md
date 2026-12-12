@@ -77,33 +77,41 @@ To start it at login, add `build/AniPlan.app` under System Settings -> General -
 
 ## Make your own pet
 
-You can replace the built-in placeholder sprites by dropping PNG sprite strips into `Assets/Sprites/` and rebuilding with `./scripts/bundle.sh`:
+You can replace the built-in sprites by dropping PNG sprite strips into `Assets/Sprites/<animal>/` (the **Pixel** style) and rebuilding with `./scripts/bundle.sh`. The animal folders are `cat`, `dog`, `redpanda` and `rabbit`:
 
 ```text
-Assets/Sprites/cat/{peek,walk,idle,drowsy,sleep,hang,groom,stretch,done}.png
-Assets/Sprites/dog/{peek,walk,idle,drowsy,sleep,hang,groom,stretch,done}.png
+Assets/Sprites/cat/{peek,walk,idle,drowsy,sleep,hang,groom,stretch,done,cheer,turn,jump,run,pounce,roll}.png
 ```
 
 Sprite format:
 
-- **Frame size:** 32x32 px per frame, transparent PNG background, crisp pixel art (nearest-neighbor scaling at 2x / 64pt on screen, no antialiasing).
-- **Layout:** Horizontal strip with frames arranged left to right in a single row (`width = 32 * frameCount`, `height = 32`). Feet sit on the bottom row (`y = 31`) for every action except `peek`, `hang` and `done`.
-- **Actions and frame counts:**
-  - `peek.png` — 2 frames (`64x32`): lying flat with the head upright and both front paws reaching left. Only the left 20 px show (peeking in from the right screen edge); frame 2 = blink.
-  - `walk.png` — 4 frames (`128x32`): side view facing left, 4-frame walk cycle with a small body bob.
-  - `idle.png` — 2 frames (`64x32`): sitting facing the viewer; frame 2 = subtle idle motion (blink or tongue out).
-  - `drowsy.png` — 2 frames (`64x32`): sitting with half-closed eyes; frame 2 = head nodding down. Do not draw `zZz` in the PNG; the app renders it.
-  - `sleep.png` — 2 frames (`64x32`): curled up with eyes closed; frame 2 = gentle breathing (1px taller).
-  - `hang.png` — 2 frames (`64x32`): front paws hooked over a ledge at the top rows, body dangling; the top 3 px sit above the planner's top edge.
-  - `groom.png` — 4 frames (`128x32`): sitting and licking a raised front paw.
-  - `stretch.png` — 4 frames (`128x32`): a play-bow stretch, front paws forward.
-  - `done.png` — 2 frames (`64x32`): only the head and front paws, resting on the bottom rows, eyes closed and smiling.
+- **Frame size:** 48x48 px per frame, transparent background, crisp pixel art with no antialiasing. The app shows each frame at 72pt (1.5pt per art pixel) with nearest-neighbor scaling.
+- **Layout:** one horizontal strip, frames left to right (`width = 48 * frameCount`, `height = 48`). The app reads the frame size from the strip's height, so frames must be square. Draw the pet facing left; the app mirrors it when it walks right. Feet sit on the bottom row for every action except `peek`, `hang` and `done`.
+- **Actions and the frame counts of the built-in set:**
 
-If a sprite file is missing, the app uses `idle.png` in its place (or an emoji if that is missing too), so you can add sheets one at a time. To regenerate the default placeholder sprites:
+  | File | Frames | What it shows |
+  |---|---|---|
+  | `idle.png` | 2 | Sitting, facing the viewer; frame 2 is a small idle motion |
+  | `walk.png` | 8 | Side view facing left, a walk cycle |
+  | `turn.png` | 3 | Turning around before walking the other way |
+  | `run.png` | 6 | A fast gallop (the zoomies after everything is done) |
+  | `peek.png` | 2 | Peeking in from the right screen edge while the planner is hidden; only about the left 27 px show |
+  | `drowsy.png` | 2 | Half-closed eyes, head nodding. Don't draw `zZz`; the app adds it |
+  | `sleep.png` | 4 | Curled up, breathing |
+  | `groom.png` | 4 | Sitting and licking a raised paw |
+  | `stretch.png` | 4 | A long front stretch |
+  | `jump.png` | 4 | Leaping up to the planner's top edge |
+  | `hang.png` | 4 | Front paws hooked over the planner's top edge, body dangling; the top rows sit above the edge |
+  | `pounce.png` | 6 | Crouch, wiggle and spring forward |
+  | `roll.png` | 6 | Flopping onto its back and rolling |
+  | `cheer.png` | 4 | A short happy jump after an item is checked off |
+  | `done.png` | 2 | Only the head and front paws, resting on the bottom rows |
 
-```sh
-swift scripts/make-placeholder-sprites.swift
-```
+  Other frame counts work too: the app plays however many frames the strip has.
+
+If a sprite file is missing, the app uses `idle.png` in its place (or an emoji if that is missing too), so you can add sheets one at a time. Each built-in strip also has a `<action>.txt` copy in palette letters; the photo pet repaints those, so a custom PNG without its `.txt` changes the built-in pet but not a photo pet. The **Soft** style reads 144x144 px frames from `Assets/SpritesSoft/<animal>/` the same way.
+
+The built-in pixel set is drawn by `scripts/codixel48/gen.js` (`node scripts/codixel48/gen.js Assets/Sprites`), which needs the codixel drawing skill installed in `~/.claude/skills`.
 
 ## GOALS.md format
 
@@ -166,8 +174,10 @@ The suites cover reset time, check-off, streak rules, day rollover, pet state lo
 
 ## Layout
 
-- `Assets/Sprites/`: 32x32 PNG sprite strips for `cat` and `dog`.
-- `scripts/make-placeholder-sprites.swift`: standalone Swift script to generate placeholder sprites.
+- `Assets/Sprites/`: 48x48 pixel-art sprite strips (and their palette-letter `.txt` copies) for the cat, dog, red panda and rabbit.
+- `Assets/SpritesSoft/`: 144x144 sprite strips for the Soft style.
+- `scripts/codixel48/gen.js`: draws the built-in pixel sprites.
+- `scripts/make-placeholder-sprites.swift`: the old 32x32 placeholder generator, kept for reference. Running it overwrites `Assets/Sprites/` with the old set.
 - `scripts/bundle.sh`: builds `build/AniPlan.app`.
 - `Sources/`: core logic (parsing, day clock, streak, sync, storage, pet state) and AppKit `NSPanel` + SwiftUI views.
 - `Tests/`: Swift Testing suites.
