@@ -2,7 +2,8 @@ import AppKit
 import StreakCore
 import SwiftUI
 
-/// A normal small window with the month calendar. Opened from the widget's calendar button.
+/// The month calendar, on the planner's paper. Opened from the planner's calendar button and the
+/// gear menu.
 @MainActor
 final class HistoryWindow {
     private var window: NSWindow?
@@ -14,12 +15,17 @@ final class HistoryWindow {
 
     func show() {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 330),
-                             styleMask: [.titled, .closable, .miniaturizable],
+            let host = NSHostingView(rootView: HistoryView(store: store))
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = "Streak history"
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.isMovableByWindowBackground = true
+            w.backgroundColor = NSColor(Hum.paper)
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: HistoryView(store: store))
+            w.contentView = host
             w.center()
             window = w
         }
@@ -37,48 +43,135 @@ struct HistoryView: View {
     private var month: MonthHistory {
         MonthHistory.build(year: ym.year, month: ym.month, history: store.history, today: today)
     }
-    private let columns = Array(repeating: GridItem(.fixed(32), spacing: 4), count: 7)
+    private var atLatest: Bool { ym.year * 12 + ym.month >= today.year * 12 + today.month }
+
+    private static let cell: CGFloat = 34
+    private static let rowHeight: CGFloat = 38
+    private static let gap: CGFloat = 4
+    private static let weekdays = ["M", "T", "W", "T", "F", "S", "S"]
+    /// Month names in English, like the rest of the app.
+    private static let monthNames: [String] = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return f.standaloneMonthSymbols
+    }()
 
     var body: some View {
         let m = month
-        VStack(spacing: 12) {
-            HStack {
-                Button { move(-1) } label: { Image(systemName: "chevron.left") }
-                Spacer()
-                Text(verbatim: String(format: "%04d-%02d", m.year, m.month))
-                    .font(.headline.monospacedDigit())
-                Spacer()
-                Button { move(1) } label: { Image(systemName: "chevron.right") }
-                    .disabled(ym.year * 12 + ym.month >= today.year * 12 + today.month)
-            }
-            .buttonStyle(.borderless)
-
-            LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
-                    Text(["M", "T", "W", "T", "F", "S", "S"][i])
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
-                ForEach(0..<m.leadingBlanks, id: \.self) { _ in Color.clear.frame(height: 32) }
-                ForEach(m.days, id: \.day) { cell($0) }
-            }
-
-            Text(summary(m))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-
-            HStack {
-                Text("Best streak: \(store.best)")
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Export CSV…") { store.exportCSV() }
-            }
+        VStack(alignment: .leading, spacing: 14) {
+            header(m)
+            grid(m)
+            Rectangle().fill(Hum.rule).frame(height: 1)
+            footer(m)
         }
-        .padding(16)
-        .frame(width: 300)
+        .padding(.horizontal, 22)
+        .padding(.top, 4)
+        .padding(.bottom, 20)
+        .foregroundStyle(Hum.ink)
+        .fontDesign(.rounded)
+        .fixedSize()
     }
 
+    // MARK: Parts
+
+    private func header(_ m: MonthHistory) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Streak history")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Hum.ink3)
+                Text(verbatim: "\(Self.monthNames[m.month - 1]) \(m.year)")
+                    .font(.system(size: 20, weight: .semibold))
+                    .contentTransition(.numericText())
+            }
+            Spacer(minLength: 0)
+            RoundButton(symbol: "chevron.left", help: "Previous month") { move(-1) }
+            RoundButton(symbol: "chevron.right", help: "Next month") { move(1) }
+                .disabled(atLatest)
+                .opacity(atLatest ? 0.35 : 1)
+        }
+    }
+
+    private func grid(_ m: MonthHistory) -> some View {
+        let columns = Array(repeating: GridItem(.fixed(Self.cell), spacing: Self.gap), count: 7)
+        // Always six rows, so the window keeps its size from month to month.
+        let trailing = 42 - m.leadingBlanks - m.days.count
+        return LazyVGrid(columns: columns, spacing: 2) {
+            ForEach(Self.weekdays.indices, id: \.self) { i in
+                Text(Self.weekdays[i])
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Hum.ink3)
+                    .frame(height: 16)
+            }
+            ForEach(0..<m.leadingBlanks, id: \.self) { _ in Color.clear.frame(height: Self.rowHeight) }
+            ForEach(m.days, id: \.day) { dayCell($0) }
+            ForEach(0..<max(0, trailing), id: \.self) { _ in Color.clear.frame(height: Self.rowHeight) }
+        }
+    }
+
+    /// The date over the same stamp the planner's week strip uses: a pear check when done, a small
+    /// dot when missed, a dashed ring with no record, an ink ring for today. Days still to come get
+    /// only their date.
+    private func dayCell(_ mark: DayMark) -> some View {
+        let isToday: Bool = { if case .today = mark.state { true } else { false } }()
+        let future = mark.day > today
+        return VStack(spacing: 2) {
+            Text("\(mark.day.day)")
+                .font(.system(size: 11, weight: isToday ? .bold : .regular).monospacedDigit())
+                .foregroundStyle(future ? Hum.ink3.opacity(0.6) : (isToday ? Hum.ink : Hum.ink2))
+            if future {
+                Color.clear.frame(width: 17, height: 17)
+            } else {
+                DayStamp(state: mark.state, size: 17)
+            }
+        }
+        .frame(width: Self.cell, height: Self.rowHeight)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(isToday ? Hum.card : Color.clear)
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(isToday ? Hum.rule : Color.clear, lineWidth: 1))
+        )
+        .help(label(mark))
+    }
+
+    private func footer(_ m: MonthHistory) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(summary(m))
+                .font(.system(size: 13))
+                .foregroundStyle(Hum.ink2)
+            HStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(store.best > 0 ? AnyShapeStyle(Hum.flame) : AnyShapeStyle(Hum.ink3.opacity(0.55)))
+                    Text("Best streak \(store.best)")
+                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                }
+                .help("Most days in a row with every item done")
+                Spacer(minLength: 12)
+                Button { store.exportCSV() } label: {
+                    Label("Export CSV…", systemImage: "square.and.arrow.up")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Hum.ink)
+                        .fixedSize()
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .stock(15)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressDown())
+                .help("Save every recorded day as a CSV file")
+            }
+        }
+    }
+
+    // MARK: Logic
+
     private func move(_ delta: Int) {
-        shown = MonthHistory.shift(year: ym.year, month: ym.month, by: delta)
+        withAnimation(Hum.spring) {
+            shown = MonthHistory.shift(year: ym.year, month: ym.month, by: delta)
+        }
     }
 
     private func summary(_ m: MonthHistory) -> String {
@@ -86,19 +179,32 @@ struct HistoryView: View {
         return "\(m.doneCount) of \(m.countedDays) days done (\(Int((rate * 100).rounded()))%)"
     }
 
-    private func cell(_ mark: DayMark) -> some View {
-        let fill: Color
-        let ring: Color?
+    private func label(_ mark: DayMark) -> String {
         switch mark.state {
-        case .done: fill = .green; ring = nil
-        case .missed: fill = .red.opacity(0.45); ring = nil
-        case .noRecord: fill = .clear; ring = .secondary.opacity(0.35)
-        case .today(let done): fill = done ? .green : .clear; ring = .primary.opacity(0.8)
+        case .done: "Done"
+        case .missed: "Missed"
+        case .noRecord: mark.day > today ? "Still to come" : "No record"
+        case .today(let done): done ? "Today, done" : "Today"
         }
-        return Text("\(mark.day.day)")
-            .font(.caption.monospacedDigit())
-            .frame(width: 32, height: 32)
-            .background(Circle().fill(fill))
-            .overlay(Circle().strokeBorder(ring ?? .clear, lineWidth: 1.2))
+    }
+}
+
+/// A small round card button: the month arrows.
+struct RoundButton: View {
+    var symbol: String
+    var help: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Hum.ink2)
+                .frame(width: 30, height: 30)
+                .stock(15)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressDown())
+        .help(help)
     }
 }

@@ -211,6 +211,7 @@ struct OnboardingView: View {
                     .foregroundStyle(Hum.ink2)
             }
         }
+        .frame(height: 20)
     }
 
     private var footer: some View {
@@ -295,29 +296,27 @@ struct OnboardingView: View {
             AnimatedPet(model: model, action: .walk, size: 104)
                 .frame(height: 108)
             if model.choiceIsKind {
-                Picker("Art style", selection: $model.style) {
-                    ForEach(PetArtStyle.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 180)
+                PillToggle(options: PetArtStyle.allCases, label: \.label, selection: $model.style)
+                    .accessibilityLabel("Art style")
             }
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 10)], spacing: 10) {
-                    ForEach(PetKind.allCases, id: \.self) { kind in
-                        BuddyCard(title: kind.label, symbol: kind.symbol, selected: model.choice == .kind(kind)) {
-                            model.choice = .kind(kind)
+                VStack(spacing: 10) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                        ForEach(PetKind.allCases, id: \.self) { kind in
+                            BuddyCard(title: kind.label,
+                                      picture: SpriteSheets.frames(kind: kind, style: model.style, action: .idle).first,
+                                      symbol: kind.symbol, selected: model.choice == .kind(kind)) {
+                                model.choice = .kind(kind)
+                            }
+                        }
+                        ForEach(model.pets) { pet in
+                            BuddyCard(title: pet.name, picture: PetPhoto.picture(for: pet.id),
+                                      symbol: pet.look.kind.symbol, selected: model.choice == .saved(pet.id)) {
+                                model.choice = .saved(pet.id)
+                            }
                         }
                     }
-                    ForEach(model.pets) { pet in
-                        BuddyCard(title: pet.name, picture: PetPhoto.picture(for: pet.id),
-                                  symbol: pet.look.kind.symbol, selected: model.choice == .saved(pet.id)) {
-                            model.choice = .saved(pet.id)
-                        }
-                    }
-                    BuddyCard(title: "My own pet", symbol: "camera", subtitle: "from a photo", selected: false, dashed: true) {
-                        model.addPhotoPet()
-                    }
+                    PhotoPetRow(hasPets: !model.pets.isEmpty) { model.addPhotoPet() }
                 }
                 .padding(4)
             }
@@ -330,19 +329,23 @@ struct OnboardingView: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(model.listIsFresh ? "What will you do every day?" : "Your daily list")
-                .font(.system(size: 26, weight: .semibold))
-                .padding(.top, 18)
-            Text(model.listIsFresh
-                 ? "Keep it small: two or three things you can finish on a busy day. They uncheck themselves each morning."
-                 : "ani-plan found your list. It unchecks itself each morning.")
-                .font(.system(size: 14))
-                .foregroundStyle(Hum.ink2)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 8) {
+                Text(model.listIsFresh ? "What will you do every day?" : "Your daily list")
+                    .font(.system(size: 26, weight: .semibold))
+                Text(model.listIsFresh
+                     ? "Keep it small: two or three things you can finish on a busy day. They uncheck themselves each morning."
+                     : "ani-plan found your list. It unchecks itself each morning.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Hum.ink2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 18)
             VStack(spacing: 8) {
                 ForEach(model.tasks.indices, id: \.self) { i in
                     HStack(spacing: 12) {
-                        Circle().strokeBorder(Hum.ink3, lineWidth: 1.5).frame(width: 20, height: 20)
+                        CheckMark(done: false, size: 20)
                         if model.listIsFresh {
                             TextField("Something small", text: $model.tasks[i])
                                 .textFieldStyle(.plain)
@@ -375,11 +378,14 @@ struct OnboardingView: View {
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "doc.text").foregroundStyle(Hum.ink3)
-                Text("Saved in \((model.store.goalsPath as NSString).abbreviatingWithTildeInPath), a plain text file you can also edit in any editor.")
+                Text("Saved in \((model.store.goalsPath as NSString).lastPathComponent), a plain text file you can also edit in any editor.")
                     .font(.system(size: 12))
                     .foregroundStyle(Hum.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 12)
+            .help((model.store.goalsPath as NSString).abbreviatingWithTildeInPath)
         }
     }
 
@@ -420,7 +426,7 @@ struct OnboardingView: View {
             }
             VStack(alignment: .leading, spacing: 9) {
                 Tip(icon: "arrow.right.to.line", text: "Push your pointer against the right screen edge to open the planner.")
-                Tip(icon: "pawprint.fill", text: "Or click your \(model.buddyName) peeking out from that edge.")
+                Tip(icon: "cursorarrow.click", text: "Or click your \(model.buddyName) peeking out from that edge.")
                 Tip(icon: "moon.zzz.fill", text: "Once today's list is done, it curls up for a nap.")
             }
             .padding(.top, 2)
@@ -504,43 +510,105 @@ struct BuddyCard: View {
     var title: String
     var picture: CGImage? = nil
     var symbol: String
-    var subtitle: String? = nil
     var selected: Bool
-    var dashed = false
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
+            VStack(spacing: 4) {
                 if let picture {
                     Image(decorative: picture, scale: 1)
-                        .resizable().aspectRatio(contentMode: .fit)
-                        .frame(width: 40, height: 40)
+                        .resizable()
+                        .interpolation(picture.width > 48 ? .high : .none)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 52, height: 52)
                 } else {
-                    Image(systemName: symbol).font(.system(size: 24, weight: .regular)).frame(height: 40)
+                    Image(systemName: symbol).font(.system(size: 24, weight: .regular)).frame(height: 52)
                         .foregroundStyle(Hum.ink2)
                 }
                 Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1)
-                if let subtitle {
-                    Text(subtitle).font(.system(size: 11)).foregroundStyle(Hum.ink2)
-                }
             }
-            .frame(maxWidth: .infinity, minHeight: 92)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(dashed ? Color.clear : Hum.card))
+            .frame(maxWidth: .infinity, minHeight: 88)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Hum.card))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(selected ? Hum.ink : Hum.ink3.opacity(dashed ? 0.8 : 0.35),
-                                  style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: dashed ? [5, 4] : []))
+                    .strokeBorder(selected ? Hum.ink : Hum.ink3.opacity(0.35), lineWidth: selected ? 2 : 1)
             )
             // The chosen card gets the pear check, the same mark as a done item.
             .overlay(alignment: .topTrailing) {
                 if selected { CheckMark(done: true, size: 20).padding(6).transition(.scale.combined(with: .opacity)) }
             }
-            .shadow(color: Hum.ink.opacity(dashed ? 0 : 0.07), radius: 2, x: 1, y: 1.5)
+            .shadow(color: Hum.ink.opacity(0.07), radius: 2, x: 1, y: 1.5)
             .animation(Hum.spring, value: selected)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressDown())
+    }
+}
+
+/// The way in for a photo pet: a slim dashed card under the animals.
+struct PhotoPetRow: View {
+    var hasPets: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: "camera")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(Hum.ink2)
+                Text(hasPets ? "Add another pet from a photo" : "My own pet, from a photo")
+                    .font(.system(size: 14, weight: .medium))
+                Spacer(minLength: 0)
+                Image(systemName: "plus")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Hum.ink3)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Hum.ink3.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressDown())
+    }
+}
+
+/// Two or three choices on a paper track; the chosen one is a raised card. Hum's stand-in for the
+/// blue segmented control.
+struct PillToggle<Option: Hashable>: View {
+    var options: [Option]
+    var label: KeyPath<Option, String>
+    @Binding var selection: Option
+    @Namespace private var knob
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                let on = option == selection
+                Button { withAnimation(Hum.spring) { selection = option } } label: {
+                    Text(option[keyPath: label])
+                        .font(.system(size: 13, weight: on ? .semibold : .medium))
+                        .foregroundStyle(on ? Hum.ink : Hum.ink2)
+                        .frame(width: 84, height: 28)
+                        .background {
+                            if on {
+                                Capsule().fill(Hum.card)
+                                    .overlay(Capsule().strokeBorder(Hum.rule, lineWidth: 1))
+                                    .shadow(color: Hum.ink.opacity(0.1), radius: 2, x: 0, y: 1)
+                                    .matchedGeometryEffect(id: "knob", in: knob)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Hum.paperDeep).overlay(Capsule().strokeBorder(Hum.rule, lineWidth: 1)))
     }
 }
 

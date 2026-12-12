@@ -20,17 +20,25 @@ struct WidgetView: View {
             deadlineLine
             if let error = store.error {
                 Text(error)
-                    .font(.caption)
+                    .font(.system(size: 11))
                     .foregroundStyle(Hum.alarm)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if store.needsDailyBlock {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("\(URL(fileURLWithPath: store.goalsPath).lastPathComponent) has no daily list yet.")
-                        .font(.caption)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Hum.ink2)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Add a daily list to it") { store.addDailyBlock() }
-                        .controlSize(.small)
+                    Button { store.addDailyBlock() } label: {
+                        Text("Add a daily list to it")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Hum.ink)
+                            .padding(.horizontal, 10)
+                            .frame(height: 24)
+                            .stock(12)
+                    }
+                    .buttonStyle(PressDown())
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -38,21 +46,50 @@ struct WidgetView: View {
                     row(index: index, item: item)
                 }
             }
+            if store.items.isEmpty, !adding, !store.needsDailyBlock {
+                // An empty list says how to start instead of showing nothing.
+                Button { adding = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 9, weight: .semibold))
+                            .frame(width: PlannerMetrics.checkSize, height: PlannerMetrics.checkSize)
+                            .overlay(Circle().strokeBorder(Hum.ink3, style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2])))
+                        Text("Add your first daily item")
+                            .font(.system(size: PlannerMetrics.itemSize))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Hum.ink3)
+                    .padding(.vertical, 3)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             if adding {
-                TextField("New daily item", text: $newItem)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.callout)
-                    .focused($fieldFocused)
-                    .onAppear {
-                        // The panel turns key a moment after `adding` flips; focus after that.
-                        DispatchQueue.main.async { fieldFocused = true }
-                    }
-                    .onSubmit {
-                        store.add(newItem)
-                        newItem = ""
-                        adding = false
-                    }
-                    .onExitCommand { adding = false; newItem = "" }
+                // The new item drawn as the row it will become: an empty check and the text.
+                HStack(spacing: 8) {
+                    CheckMark(done: false, size: PlannerMetrics.checkSize)
+                    TextField("New daily item", text: $newItem)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: PlannerMetrics.itemSize))
+                        .foregroundStyle(Hum.ink)
+                        .focused($fieldFocused)
+                        .onAppear {
+                            // The panel turns key a moment after `adding` flips; focus after that.
+                            DispatchQueue.main.async { fieldFocused = true }
+                        }
+                        .onSubmit {
+                            store.add(newItem)
+                            newItem = ""
+                            adding = false
+                        }
+                        .onExitCommand { adding = false; newItem = "" }
+                }
+                .padding(.horizontal, 7)
+                .frame(height: 28)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(insetColor))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(fieldFocused ? Hum.ink3 : ruleColor, lineWidth: 1))
+                .padding(.horizontal, -7)
             }
             weeklySection
             footer
@@ -289,13 +326,18 @@ struct WidgetView: View {
                 .help("Month history and CSV export")
             Button { store.openGoals() } label: { Image(systemName: "doc.text") }
                 .help("Open \(store.goalsPath)")
+            // Looks first, then the list file, then the tour. The pet's own items sit in one
+            // submenu here; right-clicking the pet shows the same items directly.
             Menu {
-                Section("Pet") { PetMenuItems() }
+                Menu("Pet") { PetMenuItems() }
                 Button("Appearance…") { (NSApp.delegate as? AppDelegate)?.showAppearance() }
+                Button("Streak history…", action: showHistory)
+                Divider()
                 Section("List file") {
-                    Button("Use another Markdown file…") { store.chooseGoalsFile() }
-                    Button("Show in Finder") { store.revealGoals() }
+                    Button("Choose list file…") { store.chooseGoalsFile() }
+                    Button("Show list file in Finder") { store.revealGoals() }
                 }
+                Divider()
                 Button("Welcome tour…") { (NSApp.delegate as? AppDelegate)?.showOnboarding() }
             } label: { Image(systemName: "gearshape") }
                 .menuStyle(.borderlessButton)

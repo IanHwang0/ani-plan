@@ -107,7 +107,7 @@ swift scripts/make-placeholder-sprites.swift
 
 ## GOALS.md format
 
-On first launch the widget creates `~/Documents/ani-plan/GOALS.md` with three example items; change them to your own. To keep the list in another Markdown file (an Obsidian note, for example), use the gear button -> **Use another Markdown file…**. If that file has no daily block yet, the widget offers to add one at the end. **Show in Finder** in the same menu shows where the file is.
+On first launch the widget creates `~/Documents/ani-plan/GOALS.md` with three example items; change them to your own. To keep the list in another Markdown file (an Obsidian note, for example), use the gear button -> **Choose list file…**. If that file has no daily block yet, the widget offers to add one at the end. **Show list file in Finder** in the same menu shows where the file is.
 
 The widget reads and writes only three things in the file. Everything else stays exactly as you wrote it.
 
