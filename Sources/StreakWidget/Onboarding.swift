@@ -44,7 +44,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 }
 
 /// Card stock lit from the top left: a short, soft shadow down and to the right.
-private extension View {
+extension View {
     func stock(_ radius: CGFloat, fill: Color = Hum.card, lifted: Bool = false) -> some View {
         background(
             RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
@@ -396,7 +396,7 @@ struct OnboardingView: View {
                         let done = model.tried.contains(i)
                         Button { withAnimation(Hum.spring) { model.tick(i) } } label: {
                             HStack(spacing: 12) {
-                                PawCheck(done: done, size: 22)
+                                CheckMark(done: done, size: 22)
                                 Text(items[i])
                                     .font(.system(size: 15, weight: .medium))
                                     .strikethrough(done, color: Hum.ink3)
@@ -532,9 +532,9 @@ struct BuddyCard: View {
                     .strokeBorder(selected ? Hum.ink : Hum.ink3.opacity(dashed ? 0.8 : 0.35),
                                   style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: dashed ? [5, 4] : []))
             )
-            // The chosen card gets the paw stamp, the app's one mark.
+            // The chosen card gets the pear check, the same mark as a done item.
             .overlay(alignment: .topTrailing) {
-                if selected { PawCheck(done: true, size: 20).padding(6).transition(.scale.combined(with: .opacity)) }
+                if selected { CheckMark(done: true, size: 20).padding(6).transition(.scale.combined(with: .opacity)) }
             }
             .shadow(color: Hum.ink.opacity(dashed ? 0 : 0.07), radius: 2, x: 1, y: 1.5)
             .animation(Hum.spring, value: selected)
@@ -572,29 +572,5 @@ struct PressDown: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .offset(y: configuration.isPressed ? 3 : 0)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
-    }
-}
-
-/// The app's mark: ticking an item stamps a paw print on a pear disc. Unticked is an empty ring.
-struct PawCheck: View {
-    var done: Bool
-    var size: CGFloat
-
-    var body: some View {
-        ZStack {
-            if done {
-                Circle().fill(Hum.pear)
-                Circle().strokeBorder(Hum.pearLip, lineWidth: 1)
-                Image(systemName: "pawprint.fill")
-                    .font(.system(size: size * 0.5, weight: .semibold))
-                    .foregroundStyle(Color(nsColor: NSColor(hex: 0x12161C)))
-                    .rotationEffect(.degrees(-14))
-                    .transition(.scale(scale: 1.6).combined(with: .opacity))
-            } else {
-                Circle().strokeBorder(Hum.ink3, lineWidth: 1.5)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityLabel(done ? "Done" : "Not done")
     }
 }

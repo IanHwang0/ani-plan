@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PinnedPanel!
     private var store: WidgetStore!
     private var historyWindow: HistoryWindow?
+    private var appearanceWindow: AppearanceWindow?
     private var edge: EdgePanelController!
     private var pet: PetController!
     private var hosting: NSView!
@@ -42,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let photo = options.petPhoto { PetPhoto.use(photo) }
 
         panel = PinnedPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 280, height: 200),
+            contentRect: NSRect(x: 0, y: 0, width: PlannerMetrics.width, height: 200),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -86,6 +87,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edge.companionFrame = { [weak self] in self?.pet?.frame }
         pet.start()
         if options.showHistory { history.show() }
+        if options.showAppearance { showAppearance() }
+    }
+
+    /// The Appearance window (gear menu): art style and background, with previews.
+    func showAppearance() {
+        if appearanceWindow == nil { appearanceWindow = AppearanceWindow(store: store) }
+        appearanceWindow?.show()
     }
 
     /// Puts the planner on paper or on glass, whichever the user picked. Does nothing when the
@@ -170,6 +178,7 @@ struct LaunchOptions {
     var goalsPath: String?
     var stateDirectory: URL?
     var showHistory = false
+    var showAppearance = false
     var petMood: PetMood?
     var petPhoto: URL?
     /// `--onboarding <page>` opens the welcome tour at that page (0-3), for checking it.
@@ -178,6 +187,7 @@ struct LaunchOptions {
     /// `--goals <path>` overrides the GOALS.md path from config.json.
     /// `--state-dir <dir>` keeps config and history somewhere else (handy for trying it out).
     /// `--show-history` opens the month history window at launch.
+    /// `--show-appearance` opens the Appearance window at launch.
     static func parse(_ args: [String]) -> LaunchOptions {
         var o = LaunchOptions()
         var i = 1
@@ -207,6 +217,8 @@ struct LaunchOptions {
                 i += 1
             case "--show-history":
                 o.showHistory = true
+            case "--show-appearance":
+                o.showAppearance = true
             default:
                 break
             }
