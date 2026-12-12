@@ -318,6 +318,12 @@ struct WidgetView: View {
     private var sill: some View {
         UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20, style: .continuous)
             .fill(insetColor)
+            .overlay {
+                if background.hasScene {
+                    SillScene(background: background)
+                        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20, style: .continuous))
+                }
+            }
             .overlay(alignment: .top) { Rectangle().fill(ruleColor).frame(height: 1) }
             .frame(height: PetController.sillHeight)
             .padding(.horizontal, -16)

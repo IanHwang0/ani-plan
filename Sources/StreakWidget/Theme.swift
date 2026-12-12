@@ -2,7 +2,7 @@ import AppKit
 import StreakCore
 import SwiftUI
 
-/// The planner's background (paper, plain, mint or glass) lives in StreakCore as
+/// The planner's background (paper, plain, mint, glass, or one of the per-animal scenes) lives in StreakCore as
 /// `PlannerBackground`; this is the app-side name and the user-defaults plumbing.
 typealias AppTheme = PlannerBackground
 

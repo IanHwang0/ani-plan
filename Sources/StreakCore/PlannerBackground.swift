@@ -8,6 +8,8 @@ import Foundation
 /// "paper" or "glass", so old choices carry over.
 public enum PlannerBackground: String, CaseIterable, Sendable {
     case paper, plain, mint, glass
+    /// One per animal, each with a small scene on the sill (see `scene`). Any goes with any pet.
+    case window, picnic, bamboo, meadow
 
     public static let `default` = PlannerBackground.paper
 
@@ -21,8 +23,26 @@ public enum PlannerBackground: String, CaseIterable, Sendable {
         case .plain: "Plain"
         case .mint: "Mint"
         case .glass: "Glass"
+        case .window: "Sunny window"
+        case .picnic: "Picnic"
+        case .bamboo: "Bamboo"
+        case .meadow: "Meadow"
         }
     }
+
+    /// The animal this background was made for, if any.
+    public var madeFor: PetKind? {
+        switch self {
+        case .window: .cat
+        case .picnic: .dog
+        case .bamboo: .redPanda
+        case .meadow: .rabbit
+        default: nil
+        }
+    }
+
+    /// The per-animal backgrounds draw a scene on the sill, under the pet; the rest are plain.
+    public var hasScene: Bool { madeFor != nil }
 
     public var isGlass: Bool { self == .glass }
 
@@ -45,6 +65,26 @@ public enum PlannerBackground: String, CaseIterable, Sendable {
             Sheet(sheet: .init(light: 0xE3EDE9, dark: 0x13262A),
                   deep: .init(light: 0xD9E6E1, dark: 0x1A3136),
                   rule: .init(light: 0xC3D4CE, dark: 0x2D464B))
+        case .window:
+            // Warm butter light, like a sunny sill.
+            Sheet(sheet: .init(light: 0xFAF4E3, dark: 0x1F1C16),
+                  deep: .init(light: 0xF1E6CC, dark: 0x29251C),
+                  rule: .init(light: 0xDFD2B3, dark: 0x40392B))
+        case .picnic:
+            // Pale sky over a gingham blanket.
+            Sheet(sheet: .init(light: 0xEEF3F8, dark: 0x141D28),
+                  deep: .init(light: 0xE3EBF3, dark: 0x1A2533),
+                  rule: .init(light: 0xC9D6E3, dark: 0x2E3C4D))
+        case .bamboo:
+            // Cream paper over a jade grove.
+            Sheet(sheet: .init(light: 0xF5F3E8, dark: 0x131F1A),
+                  deep: .init(light: 0xDDE9DB, dark: 0x1A2A22),
+                  rule: .init(light: 0xC2D3C0, dark: 0x2D4238))
+        case .meadow:
+            // Spring green.
+            Sheet(sheet: .init(light: 0xF2F6E6, dark: 0x17211A),
+                  deep: .init(light: 0xE4EED2, dark: 0x1E2B20),
+                  rule: .init(light: 0xCCDAB5, dark: 0x314333))
         case .glass:
             nil
         }

@@ -31,6 +31,13 @@ struct PlannerBackgroundTests {
         }
     }
 
+    @Test func everyAnimalHasItsOwnBackground() {
+        let made = PlannerBackground.allCases.compactMap(\.madeFor)
+        #expect(Set(made) == Set(PetKind.allCases))
+        #expect(made.count == PetKind.allCases.count)
+        #expect(PlannerBackground.allCases.filter(\.hasScene).allSatisfy { !$0.isGlass })
+    }
+
     @Test func contrastMatchesKnownValues() {
         #expect(abs(Contrast.ratio(0x000000, 0xFFFFFF) - 21) < 0.01)
         #expect(abs(Contrast.ratio(0x777777, 0xFFFFFF) - 4.48) < 0.01)

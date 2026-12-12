@@ -36,7 +36,9 @@
 2. Red panda on the sill (pixel). Done.
 3. Rabbit on the sill (pixel). Done.
 4. Soft art style for all four, with the style picker. Done.
-5. Per-animal backgrounds.
+5. Per-animal backgrounds. Done: Sunny window (cat), Picnic (dog), Bamboo (red panda),
+   Meadow (rabbit). Each is a sheet colour plus a faint scene on the sill only
+   (SillScene.swift), so text never sits on a pattern. Any background goes with any pet.
 Later, maybe: fish + aquarium, bird on the top edge.
 
 ## Open
