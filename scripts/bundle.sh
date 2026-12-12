@@ -7,6 +7,7 @@ APP=build/AniPlan.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [ -d Assets/Sprites ]; then cp -R Assets/Sprites "$APP/Contents/Resources/Sprites"; fi
+if [ -d Assets/SpritesSoft ]; then cp -R Assets/SpritesSoft "$APP/Contents/Resources/SpritesSoft"; fi
 cp .build/release/StreakWidget "$APP/Contents/MacOS/AniPlan"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

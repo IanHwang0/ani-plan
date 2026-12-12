@@ -112,7 +112,8 @@ function headParts(sp, cx, cy, tilt = 0, opt = {}) {
     ears = [cap(cx - 5.5, cy - 4.5, cx - 7.6, cy - 9.6, 3.6, 2.6), cap(cx + 4.8, cy - 5, cx + 6.8, cy - 9.8, 3.6, 2.6)];
     inner = [cap(cx - 5.8, cy - 6, cx - 7.2, cy - 9.2, 1.7, 1.2), cap(cx + 5, cy - 6.4, cx + 6.5, cy - 9.4, 1.7, 1.2)];
   } else ears = [cap(cx - 6.5, cy - 6.5, cx - 9.5, cy - 0.5, 2.8, 2.4), cap(cx + 6.5, cy - 6.5, cx + 9.6, cy - 0.8, 2.8, 2.4)];
-  return { head: parts, ears, inner, earsBehind: k.ears !== "flop", face: face(cx + 1, cy + 0.5, opt) };
+  return { head: parts, ears, inner, earsBehind: k.ears !== "flop", face: face(cx + 1, cy + 0.5, opt),
+           faceSpec: { view: "side", cx, cy, opt } }; // faceSpec: for the soft renderer
 }
 
 function tailParts(sp, bx, by, t, amp = 1) {

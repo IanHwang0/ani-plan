@@ -66,6 +66,8 @@ final class OnboardingModel: ObservableObject {
     static let lastStep = 3
     @Published var step = 0
     @Published var choice: BuddyChoice
+    /// How a stock animal is drawn; picked right under the animal cards.
+    @Published var style = PetArtStyle(stored: UserDefaults.standard.string(forKey: PetArtStyle.key))
     @Published var tasks: [String]
     /// Page four's practice list: which practice items are ticked.
     @Published var tried: Set<Int> = []
@@ -96,7 +98,7 @@ final class OnboardingModel: ObservableObject {
     func frames(_ action: PetAction) -> [CGImage] {
         switch choice {
         case .kind(let kind):
-            return SpriteSheets.frames(kind: kind, action: action)
+            return SpriteSheets.frames(kind: kind, style: style, action: action)
         case .saved(let id):
             guard let look = pets.first(where: { $0.id == id })?.look else {
                 return SpriteSheets.frames(kind: .cat, action: action)
@@ -127,6 +129,7 @@ final class OnboardingModel: ObservableObject {
         switch choice {
         case .kind(let kind):
             defaults.set(kind.rawValue, forKey: PetController.kindKey)
+            defaults.set(style.rawValue, forKey: PetArtStyle.key)
             defaults.set(false, forKey: PetPhoto.enabledKey)
         case .saved(let id):
             if let pet = pets.first(where: { $0.id == id }) {
@@ -291,6 +294,14 @@ struct OnboardingView: View {
                 .padding(.top, 18)
             AnimatedPet(model: model, action: .walk, size: 104)
                 .frame(height: 108)
+            if model.choiceIsKind {
+                Picker("Art style", selection: $model.style) {
+                    ForEach(PetArtStyle.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 180)
+            }
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 10)], spacing: 10) {
                     ForEach(PetKind.allCases, id: \.self) { kind in
@@ -420,7 +431,7 @@ struct OnboardingView: View {
 
 // MARK: Pieces
 
-/// The chosen pet playing `action` on a loop, drawn with hard pixel edges.
+/// The chosen pet playing `action` on a loop: pixel art with hard edges, soft art smoothed.
 struct AnimatedPet: View {
     @ObservedObject var model: OnboardingModel
     var action: PetAction
@@ -434,9 +445,10 @@ struct AnimatedPet: View {
             if frames.isEmpty {
                 Image(systemName: "pawprint.fill").font(.system(size: size * 0.4)).foregroundStyle(Hum.ink3)
             } else {
-                Image(decorative: frames[n % frames.count], scale: 1)
+                let frame = frames[n % frames.count]
+                Image(decorative: frame, scale: 1)
                     .resizable()
-                    .interpolation(.none)
+                    .interpolation(frame.width > 48 ? .high : .none)
                     .frame(width: size, height: size)
                     .scaleEffect(x: flipped ? -1 : 1, y: 1)
             }

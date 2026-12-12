@@ -10,6 +10,7 @@ struct WidgetView: View {
     @FocusState private var fieldFocused: Bool
     @AppStorage("weeklyExpanded") private var weeklyExpanded = true
     @AppStorage(AppTheme.key) private var themeRaw = AppTheme.paper.rawValue
+    @AppStorage(PetArtStyle.key) private var petStyleRaw = PetArtStyle.default.rawValue
 
     private var doneCount: Int { store.items.filter(\.done).count }
 
@@ -339,6 +340,9 @@ struct WidgetView: View {
                 .help("Open \(store.goalsPath)")
             Menu {
                 Section("Pet") { PetMenuItems() }
+                Picker("Art style", selection: $petStyleRaw) {
+                    ForEach(PetArtStyle.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
+                }
                 Picker("Background", selection: $themeRaw) {
                     ForEach(AppTheme.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
                 }

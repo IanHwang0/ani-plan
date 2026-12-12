@@ -18,6 +18,10 @@
 - Two styles per animal: pixel (48px codixel, always kept) and soft (smooth, outline-free,
   white and pastel, pink inner ears, small blush). The onboarding asks for the style right
   after the animal; settings can switch it later.
+- Soft is built: scripts/soft/gen.js renders the same poses as the pixel set (no new art),
+  smooth and pastel, at 144px per frame into Assets/SpritesSoft. The style is stored under
+  "petStyle" (PetArtStyle); onboarding shows a Pixel/Soft switch under the animal preview,
+  and the gear menu has "Art style". Photo pets stay pixel.
 - Soft-style reference: the user's sheet of white rabbits on pale mint (style only, not copied).
   Pale mint also becomes a background option.
 
@@ -31,7 +35,7 @@
 1. Background system: paper, plain, mint, glass in the gear menu. Done (b8bc555).
 2. Red panda on the sill (pixel). Done.
 3. Rabbit on the sill (pixel). Done.
-4. Soft art style for all four, with the style picker.
+4. Soft art style for all four, with the style picker. Done.
 5. Per-animal backgrounds.
 Later, maybe: fish + aquarium, bird on the top edge.
 
@@ -40,3 +44,5 @@ Later, maybe: fish + aquarium, bird on the top edge.
   2026-12-12) but the temp files are gone; save them to docs/references/ (git-ignored).
   Still empty as of the red panda step.
 - Feedback from the first-run walkthrough (pending).
+- A faint lighter square shows behind the pet on the sill, in both styles (seen 2026-12-13).
+  Probably the pet window's backing; not looked into yet.

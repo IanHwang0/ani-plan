@@ -40,7 +40,7 @@ function frontHead(sp, cx, cy, opt = {}) {
     ears = [cap(cx - 6, cy - 4.5, cx - 8, cy - 9.8, 3.6, 2.6), cap(cx + 6, cy - 4.5, cx + 8, cy - 9.8, 3.6, 2.6)];
     inner = [cap(cx - 6.2, cy - 6, cx - 7.6, cy - 9.3, 1.7, 1.2), cap(cx + 6.2, cy - 6, cx + 7.6, cy - 9.3, 1.7, 1.2)];
   } else ears = [cap(cx - 8, cy - 5.5, cx - 10.8, cy + 1.5, 2.8, 2.4), cap(cx + 8, cy - 5.5, cx + 10.8, cy + 1.5, 2.8, 2.4)];
-  return { head: parts, ears, inner, earsBehind: k.ears !== "flop", face: frontFace(cx, cy + 0.5, opt),
+  return { head: parts, ears, inner, earsBehind: k.ears !== "flop", face: frontFace(cx, cy + 0.5, opt), faceSpec: { view: "front", cx, cy, opt },
            chest: k.snout ? [[cx, cy + 3.4, 4.4, 2.9]] : [] };
 }
 // Bushy ringed tail along a polyline, cut into short caps so solidTail can alternate rings.

@@ -15,16 +15,22 @@ final class PetState: ObservableObject {
     @Published var bubble: String?
 }
 
-/// Sprite strips loaded from the app bundle: Resources/Sprites/<kind>/<action>.png,
-/// 48x48 frames laid left to right. Missing files fall back to an emoji.
+/// Sprite strips loaded from the app bundle: Resources/<style folder>/<kind>/<action>.png,
+/// square frames laid left to right (48px pixel, 144px soft). Missing files fall back to an emoji.
 @MainActor
 enum SpriteSheets {
     private static var cache: [String: [CGImage]] = [:]
 
     /// Frames for `action`, or the idle frames while that sprite hasn't been drawn yet.
-    static func frames(kind: PetKind, action: PetAction) -> [CGImage] {
-        let own = load(kind: kind, action: action)
-        return own.isEmpty && action != .idle ? load(kind: kind, action: .idle) : own
+    static func frames(kind: PetKind, style: PetArtStyle = .pixel, action: PetAction) -> [CGImage] {
+        let own = load(kind: kind, style: style, action: action)
+        if !own.isEmpty { return own }
+        if action != .idle {
+            let idle = load(kind: kind, style: style, action: .idle)
+            if !idle.isEmpty { return idle }
+        }
+        // A style without this kind falls back to the pixel art.
+        return style == .pixel ? [] : frames(kind: kind, style: .pixel, action: action)
     }
 
     private static var painted: [String: [CGImage]] = [:]
@@ -64,11 +70,11 @@ enum SpriteSheets {
                        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 
-    private static func load(kind: PetKind, action: PetAction) -> [CGImage] {
-        let key = "\(kind.rawValue)/\(action.rawValue)"
+    private static func load(kind: PetKind, style: PetArtStyle, action: PetAction) -> [CGImage] {
+        let key = "\(style.spriteFolder)/\(kind.rawValue)/\(action.rawValue)"
         if let hit = cache[key] { return hit }
         var frames: [CGImage] = []
-        if let url = Bundle.main.resourceURL?.appendingPathComponent("Sprites/\(key).png"),
+        if let url = Bundle.main.resourceURL?.appendingPathComponent("\(key).png"),
            let image = NSImage(contentsOf: url),
            let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
             let side = cg.height
@@ -89,9 +95,11 @@ struct PetView: View {
     @AppStorage(PetController.kindKey) private var kindRaw = PetKind.cat.rawValue
     @AppStorage(PetPhoto.enabledKey) private var photoOn = false
     @AppStorage(PetPhoto.versionKey) private var photoVersion = 0
+    @AppStorage(PetArtStyle.key) private var styleRaw = PetArtStyle.default.rawValue
     var onTap: () -> Void
 
     private var kind: PetKind { PetKind(rawValue: kindRaw) ?? .cat }
+    private var style: PetArtStyle { PetArtStyle(stored: styleRaw) }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -160,7 +168,7 @@ struct PetView: View {
     }
 
     private var pixelSprite: some View {
-        spriteFrames(SpriteSheets.frames(kind: kind, action: state.pose.action))
+        spriteFrames(SpriteSheets.frames(kind: kind, style: style, action: state.pose.action))
     }
 
     @ViewBuilder private func spriteFrames(_ frames: [CGImage]) -> some View {
@@ -170,9 +178,11 @@ struct PetView: View {
                 .rotationEffect(.degrees(state.pose.action == .sleep ? 90 : 0))
                 .offset(y: state.pose.action == .walk && state.frame % 2 == 1 ? -3 : 0)
         } else {
-            Image(decorative: frames[state.frame % frames.count], scale: 1)
+            let frame = frames[state.frame % frames.count]
+            // Soft frames are 2x art (144px for 72pt); pixel frames keep hard edges.
+            Image(decorative: frame, scale: 1)
                 .resizable()
-                .interpolation(.none)
+                .interpolation(frame.width > 48 ? .high : .none)
         }
     }
 
@@ -217,7 +227,8 @@ struct PetView: View {
 @MainActor
 final class PetController {
     static let kindKey = "petKind"
-    /// 48px art at 1.5pt per pixel: 3 device pixels per art pixel on retina.
+    /// 48px pixel art at 1.5pt per pixel (3 device pixels per art pixel on retina);
+    /// 144px soft art at 2 device pixels per art pixel.
     static let spriteSide: CGFloat = 72
     static let windowSize = CGSize(width: 84, height: 96)
     /// How much of the pet shows past the right edge while the planner is hidden.
