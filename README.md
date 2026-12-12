@@ -1,6 +1,6 @@
 # ani-plan
 
-A tiny cat or dog lives on the edge of your screen. It can only go to sleep when you finish today's checklist.
+A tiny cat, dog, red panda or rabbit lives on the edge of your screen. It can only go to sleep when you finish today's checklist.
 
 Most desktop pets are just decoration, and most habit pets live on your phone. `ani-plan` puts a pet that reacts to your to-do list right on the edge of your Mac screen.
 
@@ -11,7 +11,7 @@ A day counts toward your streak only if **every** daily item is checked. Check a
 
 ## How the pet behaves
 
-- **Peeks from the right edge:** When the planner is hidden, your cat or dog peeks in from the right edge of the screen. Click the pet (or push the pointer against the edge) to open the planner.
+- **Peeks from the right edge:** When the planner is hidden, your pet peeks in from the right edge of the screen. Click the pet (or push the pointer against the edge) to open the planner.
 - **Lives inside the open planner:** While the planner is open, the pet picks something at random: walking along the bottom edge, hanging from the top edge, grooming a paw, stretching, or just sitting. Clicks pass through it to the planner.
 - **Cheers when you check something off:** Check an item (in the widget or in `GOALS.md`) and the pet jumps with a heart. Check the last one and it gets a bigger burst of hearts and sparkles before it settles down to rest. If the planner is closed, it pops out of the screen edge to jump.
 - **Gets drowsy before the deadline:** In the last hour before the daily reset, if items are still unchecked, the pet gets drowsy with floating `zZz` and nods off.
@@ -19,7 +19,7 @@ A day counts toward your streak only if **every** daily item is checked. Check a
 
 ### Choosing your pet
 
-On first launch, a welcome window explains where your list lives and asks you to pick a cat, a dog, or a photo of your own pet. You can switch anytime using the gear button in the panel footer, or by right-clicking the pet.
+On first launch, a welcome window explains where your list lives and asks you to pick a cat, a dog, a red panda, a rabbit, or a photo of your own pet, and how it is drawn: **Pixel** (48px pixel art) or **Soft** (smooth pastel). You can switch anytime using the gear button in the panel footer (**Art style** is there too), or by right-clicking the pet. The gear menu also picks the planner's **Background**: paper, plain, mint or glass.
 
 **Your own pet:** choose **Use a photo of my pet…** from the same menu and pick a photo. ani-plan finds your pet in the photo with Apple's Vision framework, on your Mac (macOS 14 or later), reads its fur colours and pattern (solid, two-colour, tabby or patches), and repaints the pixel cat or dog to match. A photo can't show ear shape or fur length reliably, so set those yourself in the same menu once the photo pet is on: **Ears** (standing up, folded like a Scottish Fold, or floppy) and **Fur** (short, or long and fluffy). It walks, jumps and naps like the built-in pet. The photo is never uploaded or kept. ani-plan asks for a name and saves your pet (its colours, ears and fur, plus a small cut-out for the menu) in `pets.json` and a `pets/` folder in the app's state folder, so it comes back after a restart. You can keep several pets: each appears in the same menu to pick again, with **Rename…** and **Remove…** under the one shown, and **Add another pet from a photo…** below them. Photos where the pet stands clear of the background work best. If you have [Claude Code](https://claude.com/claude-code) installed, you can tick **Also ask Claude to check the coat pattern** in the photo picker: a cut-out of your pet, at most 256 pixels across, is sent to Anthropic with your own Claude Code login, and Claude names the species, pattern, ear shape and fur length (the colours still come from your Mac). It is off unless you tick it.
 
