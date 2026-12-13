@@ -11,9 +11,14 @@ final class PanelState: ObservableObject {
     @Published var pinned: Bool {
         didSet { UserDefaults.standard.set(pinned, forKey: Self.pinnedKey) }
     }
+    /// Open for this run only, not saved (`--keep-open`, for checking the panel).
+    var keepOpen = false
+    var staysOpen: Bool { pinned || keepOpen }
     /// True while the "add item" field is open, so the panel does not slide away mid-typing.
     @Published var editing = false
     @Published private(set) var revealed = false
+    /// True while another window covers the panel (or it is on another Space); animations rest.
+    @Published var occluded = false
     /// The size the SwiftUI content wants; the panel is resized to match.
     @Published var contentSize: CGSize = .zero
 
@@ -48,7 +53,7 @@ final class EdgePanelController {
 
     func start() {
         // Start open if pinned, hidden otherwise.
-        place(revealed: state.pinned, animated: false)
+        place(revealed: state.staysOpen, animated: false)
         panel.orderFrontRegardless()
         sizeObserver = state.$contentSize
             .removeDuplicates()
@@ -121,10 +126,10 @@ final class EdgePanelController {
                 || companionFrame()?.insetBy(dx: -8, dy: -8).contains(point) == true {
                 lastHover = now
             }
-            if reveal.shouldHide(now: now, lastHover: lastHover, pinned: state.pinned, editing: state.editing) {
+            if reveal.shouldHide(now: now, lastHover: lastHover, pinned: state.staysOpen, editing: state.editing) {
                 place(revealed: false, animated: true)
             }
-        } else if state.pinned || reveal.isInHotZone(point, panelSize: panel.frame.size,
+        } else if state.staysOpen || reveal.isInHotZone(point, panelSize: panel.frame.size,
                                                      visibleFrame: screen.visibleFrame,
                                                      screenFrame: screen.frame) {
             lastHover = now

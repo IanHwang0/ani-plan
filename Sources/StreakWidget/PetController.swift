@@ -13,6 +13,8 @@ final class PetState: ObservableObject {
     @Published var cheer: Cheer?
     /// A few words over the pet's head while it cheers ("2 of 3", "Day 5").
     @Published var bubble: String?
+    /// What the pet wears: a holiday hat, or an umbrella or knit hat for the weather.
+    @Published var prop: PetProp?
 }
 
 /// Sprite strips loaded from the app bundle: Resources/<style folder>/<kind>/<action>.png,
@@ -105,6 +107,12 @@ struct PetView: View {
         ZStack(alignment: .bottomLeading) {
             sprite
                 .frame(width: PetController.spriteSide, height: PetController.spriteSide)
+                .overlay(alignment: .topLeading) {
+                    if !PetProps.hiddenIn.contains(state.pose.action) {
+                        PropOverlay(prop: state.prop, frame: currentFrame, side: PetController.spriteSide,
+                                    ceiling: PetController.windowSize.height - PetController.spriteSide)
+                    }
+                }
                 .scaleEffect(x: state.pose.facingRight ? -1 : 1, y: 1)
                 // macOS lets clicks fall through fully transparent pixels, so give the
                 // whole sprite square a barely-there fill to keep it clickable.
@@ -133,6 +141,19 @@ struct PetView: View {
         }
         .frame(width: PetController.windowSize.width, height: PetController.windowSize.height,
                alignment: .bottomLeading)
+    }
+
+    /// The frame on screen now, for placing the prop. Nil for a photo pet's single picture.
+    private var currentFrame: CGImage? {
+        let frames: [CGImage]
+        if photoOn, let look = PetPhoto.look(version: photoVersion) {
+            frames = SpriteSheets.frames(look: look, action: state.pose.action)
+        } else if photoOn, PetPhoto.image(version: photoVersion) != nil {
+            return nil
+        } else {
+            frames = SpriteSheets.frames(kind: kind, style: style, action: state.pose.action)
+        }
+        return frames.isEmpty ? nil : frames[state.frame % frames.count]
     }
 
     @ViewBuilder private var sprite: some View {

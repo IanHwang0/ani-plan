@@ -9,9 +9,11 @@ import SwiftUI
 final class AppearanceWindow {
     private var window: NSWindow?
     private let store: WidgetStore
+    private let weather: WeatherController
 
-    init(store: WidgetStore) {
+    init(store: WidgetStore, weather: WeatherController) {
         self.store = store
+        self.weather = weather
     }
 
     func show() {
@@ -25,7 +27,7 @@ final class AppearanceWindow {
             w.isMovableByWindowBackground = true
             w.backgroundColor = NSColor(Hum.paper)
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: AppearanceView(store: store))
+            w.contentView = NSHostingView(rootView: AppearanceView(store: store, weather: weather))
             w.center()
             window = w
         }
@@ -36,9 +38,11 @@ final class AppearanceWindow {
 
 struct AppearanceView: View {
     @ObservedObject var store: WidgetStore
+    @ObservedObject var weather: WeatherController
     @AppStorage(AppTheme.key) private var themeRaw = AppTheme.paper.rawValue
     @AppStorage(PetArtStyle.key) private var styleRaw = PetArtStyle.default.rawValue
     @AppStorage(PetPhoto.enabledKey) private var photoOn = false
+    @State private var advancedOpen = false
 
     private var background: PlannerBackground { PlannerBackground(stored: themeRaw) }
     private var style: PetArtStyle { PetArtStyle(stored: styleRaw) }
@@ -61,6 +65,10 @@ struct AppearanceView: View {
                 }
                 .frame(width: 478, alignment: .leading)
             }
+            Rectangle().fill(Hum.rule).frame(height: 1)
+            WeatherSection(weather: weather)
+                .frame(width: 806, alignment: .leading)
+            advanced
         }
         .padding(.horizontal, 28)
         .padding(.top, 6)
@@ -119,6 +127,56 @@ struct AppearanceView: View {
                 }
             }
         }
+    }
+
+    /// Hidden by default: keep the list in a Markdown file of your own (for editing it elsewhere).
+    private var advanced: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { withAnimation(Hum.spring) { advancedOpen.toggle() } } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(advancedOpen ? 90 : 0))
+                    Text("Advanced")
+                        .font(.system(size: 12.5, weight: .medium))
+                }
+                .foregroundStyle(Hum.ink2)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if advancedOpen {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(store.usesBuiltInList
+                         ? "Your list is kept with the app. To edit it in a text editor too, sync it with a Markdown file."
+                         : "Your list is synced with \((store.goalsPath as NSString).abbreviatingWithTildeInPath). Edits in either place show up in both.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Hum.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    HStack(spacing: 8) {
+                        smallButton("Sync with a Markdown file…") { store.chooseGoalsFile() }
+                        smallButton("Show in Finder") { store.revealGoals() }
+                        if !store.usesBuiltInList {
+                            smallButton("Use the built-in list") { store.useBuiltInList() }
+                                .help("Stop syncing. ani-plan goes back to the list it keeps with the app; your Markdown file is left as it is.")
+                        }
+                    }
+                }
+                .padding(.leading, 14)
+            }
+        }
+    }
+
+    private func smallButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(Hum.ink)
+                .padding(.horizontal, 11)
+                .frame(height: 26)
+                .stock(13)
+        }
+        .buttonStyle(PressDown())
     }
 
     private func sectionTitle(_ text: String) -> some View {
@@ -299,7 +357,7 @@ struct PlannerPreview: View {
                 .font(.system(size: 10.5).monospacedDigit())
                 .foregroundStyle(Hum.ink3)
             Spacer()
-            ForEach(["plus", "calendar", "doc.text", "gearshape", "xmark"], id: \.self) { name in
+            ForEach(["plus", "list.bullet.rectangle", "calendar", "gearshape", "xmark"], id: \.self) { name in
                 Image(systemName: name)
             }
         }

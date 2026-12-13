@@ -27,10 +27,24 @@ import Testing
         #expect(throws: GoalsError.missingDailyBlock) { try GoalsDocument(text: notes) }
         let fixed = GoalsDocument.addingDailyBlock(to: notes)
         #expect(fixed.hasPrefix(notes))
-        let doc = try GoalsDocument(text: fixed)
-        #expect(doc.items.count == 1)
+        var doc = try GoalsDocument(text: fixed)
+        #expect(doc.items.isEmpty)
+        try doc.addItem("Stretch")
+        try doc.addDated("Call the bank", on: Day(year: 2026, month: 12, day: 14))
+        #expect(doc.items.map(\.text) == ["Stretch"])
+        #expect(doc.datedItems.count == 1)
         // Adding to a file without a trailing newline keeps the original last line intact.
         #expect(fixed.contains("Some text.\n"))
+    }
+
+    @Test func newInstallsKeepTheListWithTheAppState() {
+        let state = URL(fileURLWithPath: "/tmp/state")
+        let fresh = WidgetConfig.firstConfig(stateDirectory: state, fileExists: { _ in false })
+        #expect(fresh.goalsPath == "/tmp/state/plan.md")
+        // A list an older version started in Documents stays where it is.
+        let older = WidgetConfig.firstConfig(stateDirectory: state,
+                                             fileExists: { $0 == WidgetConfig.legacyGoalsPath })
+        #expect(older.goalsPath == WidgetConfig.legacyGoalsPath)
     }
 
     @Test func firstListReplacesTheStarterItems() throws {

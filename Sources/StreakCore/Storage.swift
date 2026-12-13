@@ -15,7 +15,20 @@ public struct WidgetConfig: Codable, Equatable, Sendable {
     }
 
     public static var defaultConfig: WidgetConfig {
-        WidgetConfig(goalsPath: NSString(string: "~/Documents/ani-plan/GOALS.md").expandingTildeInPath)
+        firstConfig(stateDirectory: StateStore.defaultDirectory)
+    }
+
+    /// Where versions up to 0.3 kept the list when no file was chosen.
+    public static let legacyGoalsPath = NSString(string: "~/Documents/ani-plan/GOALS.md").expandingTildeInPath
+
+    /// The settings for a Mac without a saved config: the list lives next to the app's other
+    /// state as `plan.md`, unless an older version already started one in Documents.
+    public static func firstConfig(
+        stateDirectory: URL,
+        fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    ) -> WidgetConfig {
+        if fileExists(legacyGoalsPath) { return WidgetConfig(goalsPath: legacyGoalsPath) }
+        return WidgetConfig(goalsPath: stateDirectory.appendingPathComponent("plan.md").path)
     }
 }
 
@@ -40,7 +53,7 @@ public struct StateStore: Sendable {
         if let data = try? Data(contentsOf: configURL) {
             return try JSONDecoder().decode(WidgetConfig.self, from: data)
         }
-        let config = WidgetConfig.defaultConfig
+        let config = WidgetConfig.firstConfig(stateDirectory: directory)
         try write(config, to: configURL)
         return config
     }

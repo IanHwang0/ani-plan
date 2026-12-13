@@ -14,9 +14,10 @@ public struct SyncResult: Sendable {
 public enum SyncEngine {
     /// Brings a GOALS.md text up to date for `today`:
     /// 1. If the daily block is from an earlier day, records that day's result in history,
-    ///    unchecks every item and moves the block to today.
-    /// 2. Records today's live result.
-    /// 3. Recomputes the streak and writes it into the `current: N · best: M` line.
+    ///    unchecks every routine and moves the block to today.
+    /// 2. Moves unfinished one-off items from earlier days to today.
+    /// 3. Records today's live result (only routines due today count).
+    /// 4. Recomputes the streak and writes it into the `current: N · best: M` line.
     public static func sync(text: String, history: [Day: Bool], today: Day) throws -> SyncResult {
         try sync(document: GoalsDocument(text: text), history: history, today: today)
     }
@@ -27,7 +28,7 @@ public enum SyncEngine {
 
         if let blockDay = doc.blockDate {
             if blockDay < today {
-                history[blockDay] = doc.allDone
+                history[blockDay] = doc.allDone(on: blockDay)
                 doc.uncheckAll()
                 doc.setBlockDate(today)
             }
@@ -37,7 +38,8 @@ public enum SyncEngine {
 
         // If the clock went backwards the block keeps its later date; treat that as "today".
         let day = max(doc.blockDate ?? today, today)
-        history[day] = doc.allDone
+        doc.rollOver(to: day)
+        history[day] = doc.allDone(on: day)
 
         let current = Streak.current(history: history, today: day)
         let best = max(Streak.longest(history: history), doc.streak?.best ?? 0, current)

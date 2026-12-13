@@ -2,7 +2,7 @@ import AppKit
 import StreakCore
 import SwiftUI
 
-/// The first-run walkthrough: four short pages, one question each, with the pet on every page.
+/// The first-run walkthrough: five short pages, one question each, with the pet on every page.
 /// Paper and card stock (the Hum look), a pet that talks in short warm lines (after Finch), and a
 /// hands-on first check-off (after Duolingo's "try it before you sign up"). Skippable at any point.
 @MainActor
@@ -11,15 +11,21 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     private let model: OnboardingModel
     private var onClose: () -> Void
 
-    init(store: WidgetStore, onClose: @escaping () -> Void) {
+    private let weather: WeatherController
+
+    init(store: WidgetStore, weather: WeatherController, onClose: @escaping () -> Void) {
         model = OnboardingModel(store: store)
+        self.weather = weather
         self.onClose = onClose
         super.init()
     }
 
-    func show(step: Int = 0) {
+    /// `alone` shows one page by itself, with no dots or Back: the weather question for people
+    /// who took the tour before it had one.
+    func show(step: Int = 0, alone: Bool = false) {
         model.step = max(0, min(OnboardingModel.lastStep, step))
-        let view = OnboardingView(model: model) { [weak self] in self?.window?.close() }
+        model.alone = alone
+        let view = OnboardingView(model: model, weather: weather) { [weak self] in self?.window?.close() }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 580),
                               styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: false)
@@ -37,6 +43,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        // Closing the weather question on its own counts as "not now": it is asked once.
+        if model.alone { UserDefaults.standard.set(true, forKey: WeatherController.askedKey) }
         model.finish()
         window = nil
         onClose()
@@ -63,8 +71,11 @@ enum BuddyChoice: Equatable {
 
 @MainActor
 final class OnboardingModel: ObservableObject {
-    static let lastStep = 3
+    static let lastStep = 4
+    static let weatherStep = 3
     @Published var step = 0
+    /// One page by itself (see `OnboardingController.show(step:alone:)`).
+    var alone = false
     @Published var choice: BuddyChoice
     /// How a stock animal is drawn; picked right under the animal cards.
     @Published var style = PetArtStyle(stored: UserDefaults.standard.string(forKey: PetArtStyle.key))
@@ -81,7 +92,7 @@ final class OnboardingModel: ObservableObject {
     init(store: WidgetStore) {
         self.store = store
         let starter = GoalsDocument.starterItems
-        let current = store.items.map(\.text)
+        let current = store.routines.map(\.item.text)
         listIsFresh = current.isEmpty || current == starter
         tasks = listIsFresh ? starter : current
         let defaults = UserDefaults.standard
@@ -141,12 +152,14 @@ final class OnboardingModel: ObservableObject {
 
     func applyTasks() {
         let cleaned = tasks.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        guard listIsFresh, !cleaned.isEmpty, cleaned != store.items.map(\.text) else { return }
+        guard listIsFresh, !cleaned.isEmpty, cleaned != store.routines.map(\.item.text) else { return }
         store.replaceDaily(with: cleaned)
     }
 
     /// Saves whatever was chosen so far. Called when the window closes, also on Skip.
     func finish() {
+        // The lone weather question changes nothing else.
+        guard !alone else { return }
         applyChoice()
         applyTasks()
     }
@@ -163,6 +176,7 @@ final class OnboardingModel: ObservableObject {
 
 struct OnboardingView: View {
     @ObservedObject var model: OnboardingModel
+    @ObservedObject var weather: WeatherController
     var close: () -> Void
 
     var body: some View {
@@ -173,6 +187,7 @@ struct OnboardingView: View {
                 case 0: welcome
                 case 1: buddy
                 case 2: list
+                case OnboardingModel.weatherStep: weatherPage
                 default: tryIt
                 }
             }
@@ -196,7 +211,7 @@ struct OnboardingView: View {
     private var header: some View {
         HStack {
             HStack(spacing: 6) {
-                ForEach(0...OnboardingModel.lastStep, id: \.self) { i in
+                ForEach(model.alone ? [] : Array(0...OnboardingModel.lastStep), id: \.self) { i in
                     Capsule()
                         .fill(i <= model.step ? Hum.ink : Hum.ink.opacity(0.15))
                         .frame(width: i == model.step ? 22 : 8, height: 8)
@@ -204,7 +219,7 @@ struct OnboardingView: View {
             }
             .animation(Hum.spring, value: model.step)
             Spacer()
-            if model.step < OnboardingModel.lastStep {
+            if model.step < OnboardingModel.lastStep, !model.alone {
                 Button("Skip", action: close)
                     .buttonStyle(.plain)
                     .font(.system(size: 13, weight: .medium))
@@ -216,7 +231,7 @@ struct OnboardingView: View {
 
     private var footer: some View {
         HStack {
-            if model.step > 0 {
+            if model.step > 0, !model.alone {
                 Button { go(model.step - 1) } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 14, weight: .semibold))
@@ -248,6 +263,7 @@ struct OnboardingView: View {
         case 0: "Let's begin"
         case 1: model.choiceIsKind ? "Choose the \(model.buddyName)" : "Choose \(model.buddyName)"
         case 2: model.listIsFresh ? "Save my list" : "Looks good"
+        case OnboardingModel.weatherStep: weather.place == nil ? "Not now" : "Continue"
         default: "Start my day"
         }
     }
@@ -256,6 +272,9 @@ struct OnboardingView: View {
         switch model.step {
         case 1: model.applyChoice()
         case 2: model.applyTasks()
+        case OnboardingModel.weatherStep:
+            UserDefaults.standard.set(true, forKey: WeatherController.askedKey)
+            if model.alone { close(); return }
         case OnboardingModel.lastStep: close(); return
         default: break
         }
@@ -377,16 +396,57 @@ struct OnboardingView: View {
             }
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "doc.text").foregroundStyle(Hum.ink3)
-                Text("Saved in \((model.store.goalsPath as NSString).lastPathComponent), a plain text file you can also edit in any editor.")
+                Image(systemName: "repeat").foregroundStyle(Hum.ink3)
+                Text("These come back every day and keep the streak. For one-off things, press + in the panel and type or say them.")
                     .font(.system(size: 12))
                     .foregroundStyle(Hum.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
             .padding(.bottom, 12)
-            .help((model.store.goalsPath as NSString).abbreviatingWithTildeInPath)
         }
+    }
+
+    /// Real weather on the planner: a city typed in, or this Mac's location, or not now.
+    private var weatherPage: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return VStack(spacing: 14) {
+            Text("Bring the weather in?")
+                .font(.system(size: 26, weight: .semibold))
+                .padding(.top, 18)
+            ZStack(alignment: .bottom) {
+                shape.fill(Hum.paperDeep)
+                WeatherEffectView(kind: weatherPreview, paused: false)
+                    .clipShape(shape)
+                    .id(weatherPreview)
+                    .transition(.opacity)
+                AnimatedPet(model: model, action: .idle, size: 84,
+                            prop: PetDress.prop(holiday: nil, weather: weatherPreview, temperature: nil))
+                    .padding(.bottom, 4)
+            }
+            .frame(height: 140)
+            .overlay(shape.strokeBorder(Hum.rule, lineWidth: 1))
+            .animation(.easeInOut(duration: 0.4), value: weatherPreview)
+            Text("On rainy days rain falls behind your list, on snowy days snow. Your buddy dresses for it too.")
+                .font(.system(size: 14))
+                .foregroundStyle(Hum.ink2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            WeatherPlaceField(weather: weather, large: true)
+            Spacer(minLength: 0)
+            Text("For this, a rounded location (about 1 km) goes to MET Norway's free forecast every few hours. Change it anytime in Appearance.")
+                .font(.system(size: 12))
+                .foregroundStyle(Hum.ink2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 8)
+        }
+    }
+
+    /// Live rain or snow once a place is set; snow until then.
+    private var weatherPreview: WeatherKind {
+        if let kind = weather.kind, kind != .clear { return kind }
+        return .snow
     }
 
     private var tryIt: some View {
@@ -443,6 +503,8 @@ struct AnimatedPet: View {
     var action: PetAction
     var size: CGFloat
     var flipped = false
+    /// A hat or umbrella on the pet (the weather page).
+    var prop: PetProp?
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / FrameClock.fps)) { context in
@@ -456,6 +518,7 @@ struct AnimatedPet: View {
                     .resizable()
                     .interpolation(frame.width > 48 ? .high : .none)
                     .frame(width: size, height: size)
+                    .overlay(alignment: .topLeading) { PropOverlay(prop: prop, frame: frame, side: size) }
                     .scaleEffect(x: flipped ? -1 : 1, y: 1)
             }
         }

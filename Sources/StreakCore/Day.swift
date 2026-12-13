@@ -37,6 +37,23 @@ public struct Day: Hashable, Comparable, Codable, Sendable, CustomStringConverti
         return Day(year: c.year!, month: c.month!, day: c.day!)
     }
 
+    /// Whole days from this day to `other` (negative when `other` is earlier).
+    public func days(until other: Day) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let a = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+        let b = calendar.date(from: DateComponents(year: other.year, month: other.month, day: other.day, hour: 12))!
+        return calendar.dateComponents([.day], from: a, to: b).day ?? 0
+    }
+
+    /// 1 = Sunday ... 7 = Saturday, as in `Calendar.component(.weekday, ...)`.
+    public var weekday: Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+        return calendar.component(.weekday, from: noon)
+    }
+
     // Codable as a plain "yyyy-MM-dd" string.
     public init(from decoder: Decoder) throws {
         let s = try decoder.singleValueContainer().decode(String.self)

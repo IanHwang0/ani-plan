@@ -5,8 +5,15 @@ import StreakCore
 
 @MainActor
 final class WidgetStore: ObservableObject {
-    @Published private(set) var items: [DailyItem] = []
-    /// Items under `## 이번 주` in GOALS.md. Not part of the streak.
+    /// Today's list as the panel shows it: routines due today, then one-off items for today.
+    @Published private(set) var entries: [TodayEntry] = []
+    /// Every routine, also the ones off today (for the Plans window and the first-run tour).
+    @Published private(set) var routines: [Located<DailyItem>] = []
+    /// One-off items planned after today, soonest first.
+    @Published private(set) var upcoming: [Located<DatedItem>] = []
+    @Published private(set) var monthPlans: [BigPlan] = []
+    @Published private(set) var yearPlans: [BigPlan] = []
+    /// Items under `## This week`. Not part of the streak.
     @Published private(set) var weekly: [DailyItem] = []
     @Published private(set) var current = 0
     @Published private(set) var best = 0
@@ -14,8 +21,6 @@ final class WidgetStore: ObservableObject {
     @Published private(set) var restDays = 0
     @Published private(set) var day: Day?
     @Published private(set) var error: String?
-    /// The list file exists but has no daily block; the view offers to add one.
-    @Published private(set) var needsDailyBlock = false
     /// How close today is to ending with open items. Updated every tick.
     @Published private(set) var risk: DeadlineRisk = .safe
     /// The last 7 days, oldest first, for the dots row.
@@ -33,9 +38,21 @@ final class WidgetStore: ObservableObject {
 
     var goalsPath: String { file.url.path }
 
+    /// The panel's rows as plain items (the pet, the Appearance preview).
+    var items: [DailyItem] { entries.map { DailyItem(text: $0.text, done: $0.done) } }
+
+    /// The routines due today: only these decide the streak, the warning ring and the reminder.
+    private var dueRoutines: [DailyItem] {
+        entries.filter(\.isRoutine).map { DailyItem(text: $0.text, done: $0.done) }
+    }
+
+    /// Where the list lives when the user has not chosen a Markdown file.
+    var builtInPath: String { state.directory.appendingPathComponent("plan.md").path }
+    var usesBuiltInList: Bool { file.url.standardizedFileURL.path == URL(fileURLWithPath: builtInPath).standardizedFileURL.path }
+
     init(options: LaunchOptions) {
         state = StateStore(directory: options.stateDirectory ?? StateStore.defaultDirectory)
-        var config = (try? state.loadConfig()) ?? .defaultConfig
+        var config = (try? state.loadConfig()) ?? .firstConfig(stateDirectory: state.directory)
         if let path = options.goalsPath { config.goalsPath = path }
         self.config = config
         reminder = ReminderNotifier(reminder: Reminder.from(config: config.reminder))
@@ -68,10 +85,11 @@ final class WidgetStore: ObservableObject {
     }
 
     private func updateRisk() {
-        reminder.check(now: Date(), clock: clock, items: items)
+        let due = dueRoutines
+        reminder.check(now: Date(), clock: clock, items: due)
         let next = deadline.risk(now: Date(), clock: clock,
-                                 allDone: !items.isEmpty && items.allSatisfy(\.done),
-                                 itemCount: items.count)
+                                 allDone: !due.isEmpty && due.allSatisfy(\.done),
+                                 itemCount: due.count)
         // Publish only when the shown text or color would change (minute resolution).
         if next != risk, next.remaining.map({ Int($0 / 60) }) != risk.remaining.map({ Int($0 / 60) })
             || Self.level(next) != Self.level(risk) {
@@ -93,10 +111,20 @@ final class WidgetStore: ObservableObject {
         perform { _ in }
     }
 
-    func toggle(_ index: Int) {
-        guard items.indices.contains(index) else { return }
-        let done = !items[index].done
-        perform { try $0.setDone(done, at: index) }
+    /// Checks or unchecks a row of today's list.
+    func toggle(_ entry: TodayEntry) {
+        setDone(!entry.done, line: entry.line, text: entry.text)
+    }
+
+    /// Checks or unchecks the item on `line` (a routine, one-off item, plan or step), if it
+    /// still reads `text`; the file may have changed since the row was drawn.
+    func setDone(_ done: Bool, line: Int, text: String) {
+        perform { try $0.setDone(done, line: line, expecting: text) }
+    }
+
+    /// Removes the item on `line` and anything nested under it, if it still reads `text`.
+    func remove(line: Int, text: String) {
+        perform { try $0.removeLine(line, expecting: text) }
     }
 
     func toggleWeekly(_ index: Int) {
@@ -105,8 +133,22 @@ final class WidgetStore: ObservableObject {
         perform { try $0.setWeeklyDone(done, at: index) }
     }
 
-    func add(_ text: String) {
-        perform { try $0.addItem(text) }
+    /// Adds a routine; `weekdays` limits it to those days (nil: every day).
+    func addRoutine(_ text: String, weekdays: Set<Int>? = nil) {
+        perform { try $0.addItem(text, weekdays: weekdays) }
+    }
+
+    /// Adds a one-off item for `date` (today or later).
+    func addOnce(_ text: String, on date: Day) {
+        perform { try $0.addDated(text, on: date) }
+    }
+
+    func addPlan(_ text: String, scope: PlanScope) {
+        perform { try $0.addPlan(text, scope: scope) }
+    }
+
+    func addStep(_ text: String, to plan: BigPlan) {
+        perform { try $0.addStep(text, toPlanAt: plan.line, expecting: plan.text) }
     }
 
     /// Replaces today's items with `texts` (the first-run list).
@@ -114,9 +156,6 @@ final class WidgetStore: ObservableObject {
         perform { try $0.replaceItems(with: texts) }
     }
 
-    func remove(_ index: Int) {
-        perform { try $0.removeItem(at: index) }
-    }
 
     /// Flips yesterday between done and missed (for a day finished but not checked off in time).
     func toggleYesterday() {
@@ -154,12 +193,13 @@ final class WidgetStore: ObservableObject {
         }
     }
 
-    func openGoals() {
-        NSWorkspace.shared.open(file.url)
-    }
-
     func revealGoals() {
         NSWorkspace.shared.activateFileViewerSelecting([file.url])
+    }
+
+    /// Goes back to the list kept with the app's state.
+    func useBuiltInList() {
+        useGoalsFile(URL(fileURLWithPath: builtInPath))
     }
 
     /// Switches to another Markdown file for the list, and remembers it.
@@ -175,24 +215,13 @@ final class WidgetStore: ObservableObject {
     /// Asks for a Markdown file to keep the list in.
     func chooseGoalsFile() {
         let open = NSOpenPanel()
-        open.title = "Choose the Markdown file for your list"
-        open.message = "ani-plan reads and checks off the items between the daily markers. If there are none, it offers to add them."
+        open.title = "Sync with a Markdown file"
+        open.message = "ani-plan keeps its list in this file instead, so you can edit it in any text editor. If the file has no list yet, ani-plan adds one at the end."
         open.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText, .plainText]
         open.directoryURL = file.url.deletingLastPathComponent()
         NSApp.activate()
         guard open.runModal() == .OK, let url = open.url else { return }
         useGoalsFile(url)
-    }
-
-    /// Adds an empty daily list to the end of a file that has none.
-    func addDailyBlock() {
-        do {
-            let original = try file.read()
-            try file.writeIfChanged(GoalsDocument.addingDailyBlock(to: original), original: original)
-            refresh()
-        } catch {
-            self.error = Self.describe(error, file: file.url)
-        }
     }
 
     /// Plain words for what went wrong, without Cocoa error codes.
@@ -204,7 +233,7 @@ final class WidgetStore: ObservableObject {
             case NSFileReadNoSuchFileError, NSFileNoSuchFileError:
                 return "\(file.lastPathComponent) was not found at \(file.deletingLastPathComponent().path)."
             case NSFileReadNoPermissionError, NSFileWriteNoPermissionError:
-                return "ani-plan is not allowed to open \(file.lastPathComponent). Choose another file from the gear menu."
+                return "ani-plan is not allowed to open \(file.lastPathComponent). Choose another file under Appearance, Advanced."
             case NSFileReadInapplicableStringEncodingError:
                 return "\(file.lastPathComponent) is not a plain text file."
             default: break
@@ -216,28 +245,39 @@ final class WidgetStore: ObservableObject {
     private func perform(_ edit: (inout GoalsDocument) throws -> Void) {
         let today = clock.day(for: Date())
         do {
-            let original = try file.read()
+            var original = try file.read()
+            if (try? GoalsDocument(text: original)) == nil {
+                // A synced file without lists yet: add empty ones at the end and go on.
+                let fixed = GoalsDocument.addingDailyBlock(to: original)
+                try file.writeIfChanged(fixed, original: original)
+                original = fixed
+            }
             let result = try SyncEngine.apply(text: original, history: history, today: today, edit: edit)
             try file.writeIfChanged(result.text, original: original)
             if result.history != history {
                 history = result.history
                 try state.saveHistory(history)
             }
-            items = result.document.items
-            weekly = result.document.weeklyItems
+            let doc = result.document
+            entries = doc.today(on: result.day)
+            routines = doc.routineEntries
+            upcoming = doc.upcoming(after: result.day)
+            monthPlans = doc.plans(.month)
+            yearPlans = doc.plans(.year)
+            weekly = doc.weeklyItems
             current = result.current
             best = result.best
             day = result.day
             recent = Streak.recent(history: history, today: result.day)
             restDays = Streak.restDays(history: history, today: result.day)
             error = nil
-            needsDailyBlock = false
             updateRisk()
-        } catch GoalsError.missingDailyBlock {
-            error = nil
-            needsDailyBlock = true
-            items = []
-            weekly = []
+        } catch GoalsError.itemChanged {
+            // The file changed under the row that was clicked: show the new list, then say so.
+            lastSeenModification = nil
+            perform { _ in }
+            self.error = GoalsError.itemChanged.description
+            return
         } catch {
             self.error = Self.describe(error, file: file.url)
         }

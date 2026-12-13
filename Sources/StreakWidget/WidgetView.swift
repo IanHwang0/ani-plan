@@ -4,14 +4,14 @@ import SwiftUI
 struct WidgetView: View {
     @ObservedObject var store: WidgetStore
     @ObservedObject var panel: PanelState
+    @ObservedObject var weather: WeatherController
     var showHistory: () -> Void = {}
-    @State private var newItem = ""
+    var showPlans: () -> Void = {}
     @State private var adding = false
-    @FocusState private var fieldFocused: Bool
     @AppStorage("weeklyExpanded") private var weeklyExpanded = true
     @AppStorage(AppTheme.key) private var themeRaw = AppTheme.paper.rawValue
 
-    private var doneCount: Int { store.items.filter(\.done).count }
+    private var doneCount: Int { store.entries.filter(\.done).count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PlannerMetrics.spacing) {
@@ -24,29 +24,12 @@ struct WidgetView: View {
                     .foregroundStyle(Hum.alarm)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if store.needsDailyBlock {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("\(URL(fileURLWithPath: store.goalsPath).lastPathComponent) has no daily list yet.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Hum.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button { store.addDailyBlock() } label: {
-                        Text("Add a daily list to it")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(Hum.ink)
-                            .padding(.horizontal, 10)
-                            .frame(height: 24)
-                            .stock(12)
-                    }
-                    .buttonStyle(PressDown())
-                }
-            }
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(store.items.enumerated()), id: \.offset) { index, item in
-                    row(index: index, item: item)
+                ForEach(store.entries) { entry in
+                    row(entry)
                 }
             }
-            if store.items.isEmpty, !adding, !store.needsDailyBlock {
+            if store.entries.isEmpty, !adding {
                 // An empty list says how to start instead of showing nothing.
                 Button { adding = true } label: {
                     HStack(spacing: 8) {
@@ -54,7 +37,7 @@ struct WidgetView: View {
                             .font(.system(size: 9, weight: .semibold))
                             .frame(width: PlannerMetrics.checkSize, height: PlannerMetrics.checkSize)
                             .overlay(Circle().strokeBorder(Hum.ink3, style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2])))
-                        Text("Add your first daily item")
+                        Text(store.routines.isEmpty ? "Add your first item" : "Nothing else today")
                             .font(.system(size: PlannerMetrics.itemSize))
                         Spacer(minLength: 0)
                     }
@@ -65,31 +48,9 @@ struct WidgetView: View {
                 .buttonStyle(.plain)
             }
             if adding {
-                // The new item drawn as the row it will become: an empty check and the text.
-                HStack(spacing: 8) {
-                    CheckMark(done: false, size: PlannerMetrics.checkSize)
-                    TextField("New daily item", text: $newItem)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: PlannerMetrics.itemSize))
-                        .foregroundStyle(Hum.ink)
-                        .focused($fieldFocused)
-                        .onAppear {
-                            // The panel turns key a moment after `adding` flips; focus after that.
-                            DispatchQueue.main.async { fieldFocused = true }
-                        }
-                        .onSubmit {
-                            store.add(newItem)
-                            newItem = ""
-                            adding = false
-                        }
-                        .onExitCommand { adding = false; newItem = "" }
+                AddItemRow(store: store, insetColor: insetColor, ruleColor: ruleColor) {
+                    adding = false
                 }
-                .padding(.horizontal, 7)
-                .frame(height: 28)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(insetColor))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(fieldFocused ? Hum.ink3 : ruleColor, lineWidth: 1))
-                .padding(.horizontal, -7)
             }
             weeklySection
             footer
@@ -99,6 +60,7 @@ struct WidgetView: View {
         .padding(.top, PlannerMetrics.topPadding)
         .fontDesign(.rounded)
         .frame(width: PlannerMetrics.width, alignment: .leading)
+        .background { weatherLayer }
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(riskColor ?? .clear, lineWidth: 2)
@@ -113,7 +75,21 @@ struct WidgetView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .onChange(of: adding) { _, value in panel.editing = value }
         .onChange(of: panel.editing) { _, value in
-            if !value && adding { adding = false; newItem = "" }
+            if !value && adding { adding = false }
+        }
+    }
+
+    /// Rain or snow across the sheet, behind the list. It stops at the sill (whose fill is
+    /// translucent), so the pet's floor stays dry.
+    @ViewBuilder
+    private var weatherLayer: some View {
+        if let kind = weather.kind, kind != .clear {
+            let radius = background.isGlass ? 18 : PlannerMetrics.cornerRadius
+            WeatherEffectView(kind: kind, paused: !panel.revealed || panel.occluded)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius,
+                                                  style: .continuous))
+                .padding(.bottom, PetController.sillHeight)
+                .transition(.opacity)
         }
     }
 
@@ -223,12 +199,19 @@ struct WidgetView: View {
         }
     }
 
+    /// "Today", or the day's name on a holiday everyone keeps (Christmas, New Year's Day…).
+    private var title: String {
+        store.day.flatMap(Holidays.holiday(on:))?.name ?? "Today"
+    }
+
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Today")
+                Text(title)
                     .font(.system(size: PlannerMetrics.titleSize, weight: .semibold))
                     .foregroundStyle(Hum.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 if let day = store.day {
                     Text(Self.headerFormat.string(from: Self.date(day)))
                         .font(.system(size: 10.5))
@@ -271,7 +254,7 @@ struct WidgetView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Items under \"이번 주\" in GOALS.md. They don't count toward the streak.")
+            .help("This week's goals. They don't count toward the streak.")
             if weeklyExpanded {
                 ForEach(Array(store.weekly.enumerated()), id: \.offset) { index, item in
                     row(item: item, small: true) { store.toggleWeekly(index) }
@@ -280,11 +263,44 @@ struct WidgetView: View {
         }
     }
 
-    private func row(index: Int, item: DailyItem) -> some View {
-        row(item: item, small: false) { store.toggle(index) }
-            .contextMenu {
-                Button("Remove item", role: .destructive) { store.remove(index) }
+    private func row(_ entry: TodayEntry) -> some View {
+        Button { withAnimation(Hum.spring) { store.toggle(entry) } } label: {
+            ItemLine(text: entry.text, done: entry.done, repeats: entry.isRoutine, note: Self.note(entry))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Self.rowHelp(entry))
+        .contextMenu {
+            Button(entry.isRoutine ? "Remove routine" : "Remove item", role: .destructive) {
+                store.remove(line: entry.line, text: entry.text)
             }
+            if entry.isRoutine {
+                Button("All routines and plans…", action: showPlans)
+            }
+        }
+    }
+
+    static let shortDate: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMM d"
+        return f
+    }()
+
+    /// The quiet second line: where a carried item started, or a routine's days.
+    static func note(_ entry: TodayEntry) -> String? {
+        switch entry.kind {
+        case .once(let since?): "since \(shortDate.string(from: date(since)))"
+        case .once(nil): nil
+        case .routine(let days?): Weekdays.short(days)
+        case .routine(nil): nil
+        }
+    }
+
+    private static func rowHelp(_ entry: TodayEntry) -> String {
+        entry.isRoutine
+            ? "Repeats. Counts toward the streak. Right-click to remove."
+            : "Just this once. If it isn't done, it moves to tomorrow. Right-click to remove."
     }
 
     private func row(item: DailyItem, small: Bool, action: @escaping () -> Void) -> some View {
@@ -315,28 +331,24 @@ struct WidgetView: View {
 
     private var footer: some View {
         HStack(spacing: 9) {
-            Text(store.items.isEmpty ? "No items yet" : "\(doneCount) of \(store.items.count) done")
+            Text(store.entries.isEmpty ? "No items yet" : "\(doneCount) of \(store.entries.count) done")
                 .font(.system(size: 10.5).monospacedDigit())
                 .foregroundStyle(Hum.ink3)
                 .contentTransition(.numericText())
             Spacer()
             Button { adding.toggle() } label: { Image(systemName: "plus") }
-                .help("Add a daily item")
+                .help("Add an item or a routine")
+            Button(action: showPlans) { Image(systemName: "list.bullet.rectangle") }
+                .help("Plans: this month, this year, upcoming items and routines")
             Button(action: showHistory) { Image(systemName: "calendar") }
                 .help("Month history and CSV export")
-            Button { store.openGoals() } label: { Image(systemName: "doc.text") }
-                .help("Open \(store.goalsPath)")
-            // Looks first, then the list file, then the tour. The pet's own items sit in one
-            // submenu here; right-clicking the pet shows the same items directly.
+            // Looks first, then the tour. The pet's own items sit in one submenu here;
+            // right-clicking the pet shows the same items directly.
             Menu {
                 Menu("Pet") { PetMenuItems() }
                 Button("Appearance…") { (NSApp.delegate as? AppDelegate)?.showAppearance() }
+                Button("Plans…", action: showPlans)
                 Button("Streak history…", action: showHistory)
-                Divider()
-                Section("List file") {
-                    Button("Choose list file…") { store.chooseGoalsFile() }
-                    Button("Show list file in Finder") { store.revealGoals() }
-                }
                 Divider()
                 Button("Welcome tour…") { (NSApp.delegate as? AppDelegate)?.showOnboarding() }
             } label: { Image(systemName: "gearshape") }

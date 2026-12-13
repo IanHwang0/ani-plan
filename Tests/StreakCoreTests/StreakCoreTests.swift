@@ -318,10 +318,13 @@ struct FileSyncTests {
     }
 
     @Test func historyAndConfigPersist() throws {
-        let store = StateStore(directory: try tempDir())
+        let dir = try tempDir()
+        let store = StateStore(directory: dir)
         let config = try store.loadConfig()
         #expect(config.resetHour == 4)
-        #expect(config.goalsPath.hasSuffix("/Documents/ani-plan/GOALS.md"))
+        // A new install keeps its list beside its state (or in the 0.3 spot if that file exists).
+        #expect(config.goalsPath == WidgetConfig.firstConfig(stateDirectory: dir).goalsPath)
+        #expect(try store.loadConfig() == config)
         let h: [Day: Bool] = [day("2026-12-10"): true, day("2026-12-11"): false]
         try store.saveHistory(h)
         #expect(store.loadHistory() == h)

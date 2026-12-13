@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import StreakCore
 import SwiftUI
 
@@ -29,9 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PinnedPanel!
     private var store: WidgetStore!
     private var historyWindow: HistoryWindow?
+    private var plansWindow: PlansWindow?
+    private var weather: WeatherController!
     private var appearanceWindow: AppearanceWindow?
     private var edge: EdgePanelController!
     private var pet: PetController!
+    private var dressWatch: AnyCancellable?
     private var hosting: NSView!
     private var shownTheme: AppTheme?
     private var themeObservation: NSKeyValueObservation?
@@ -58,10 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.title = "AniPlan"
 
         let panelState = PanelState()
+        panelState.keepOpen = options.keepOpen
         let history = HistoryWindow(store: store)
         historyWindow = history
-        let hosting = FirstClickHostingView(rootView: WidgetView(store: store, panel: panelState,
-                                                                 showHistory: { history.show() }))
+        let plans = PlansWindow(store: store)
+        plansWindow = plans
+        weather = WeatherController(stateDirectory: options.stateDirectory ?? StateStore.defaultDirectory,
+                                    forcedMode: options.weather)
+        let hosting = FirstClickHostingView(rootView: WidgetView(store: store, panel: panelState, weather: weather,
+                                                                 showHistory: { history.show() },
+                                                                 showPlans: { plans.show() }))
         hosting.sizingOptions = []
         self.hosting = hosting
         applyTheme()
@@ -75,24 +85,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self, selector: #selector(relayout), name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         store.start()
+        weather.start()
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: panel, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                panelState.occluded = !self.panel.occlusionState.contains(.visible)
+            }
+        }
         edge = EdgePanelController(panel: panel, state: panelState)
         edge.start()
         if let step = options.onboardingStep {
             showOnboarding(step: step)
         } else if UserDefaults.standard.string(forKey: PetController.kindKey) == nil {
             showOnboarding()
+        } else if !UserDefaults.standard.bool(forKey: WeatherController.askedKey) {
+            // Took the tour before it asked about the weather: ask that one question once.
+            showOnboarding(step: OnboardingModel.weatherStep, alone: true)
         }
         pet = PetController(planner: panel, panelState: panelState, store: store, edge: edge,
                             forcedMood: options.petMood)
         edge.companionFrame = { [weak self] in self?.pet?.frame }
         pet.start()
+        // Dress the pet for the day and the weather whenever either changes.
+        let forcedProp = options.prop
+        dressWatch = Publishers.Merge(weather.objectWillChange, store.$day.map { _ in })
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, let pet = self.pet else { return }
+                    let prop = forcedProp ?? PetDress.prop(holiday: self.store.day.flatMap(Holidays.holiday(on:)),
+                                                           weather: self.weather.kind,
+                                                           temperature: self.weather.temperature)
+                    if pet.state.prop != prop { pet.state.prop = prop }
+                }
+            }
         if options.showHistory { history.show() }
+        if let tab = options.showPlans { plans.show(tab) }
         if options.showAppearance { showAppearance() }
     }
 
     /// The Appearance window (gear menu): art style and background, with previews.
     func showAppearance() {
-        if appearanceWindow == nil { appearanceWindow = AppearanceWindow(store: store) }
+        if appearanceWindow == nil { appearanceWindow = AppearanceWindow(store: store, weather: weather) }
         appearanceWindow?.show()
     }
 
@@ -161,11 +197,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// First launch (or the gear menu's "Welcome tour"): a short walkthrough that picks the pet
     /// and the first daily list.
-    func showOnboarding(step: Int = 0) {
+    func showOnboarding(step: Int = 0, alone: Bool = false) {
         if onboarding == nil {
-            onboarding = OnboardingController(store: store) { [weak self] in self?.onboarding = nil }
+            onboarding = OnboardingController(store: store, weather: weather) { [weak self] in self?.onboarding = nil }
         }
-        onboarding?.show(step: step)
+        onboarding?.show(step: step, alone: alone)
     }
 
     /// Keeps the panel against the right edge (open or hidden) when its size or the screen changes.
@@ -179,9 +215,17 @@ struct LaunchOptions {
     var stateDirectory: URL?
     var showHistory = false
     var showAppearance = false
+    /// `--show-plans [month|year|upcoming|routines]` opens the Plans window at launch.
+    var showPlans: PlansTab?
+    /// `--weather rain|snow|off|auto` shows that weather for this run only (for checking the effect).
+    var weather: WeatherMode?
+    /// `--keep-open` keeps the planner open for this run (not saved), for checking it.
+    var keepOpen = false
+    /// `--prop santa-hat|party-hat|witch-hat|heart|umbrella|knit-hat` puts that prop on the pet for this run.
+    var prop: PetProp?
     var petMood: PetMood?
     var petPhoto: URL?
-    /// `--onboarding <page>` opens the welcome tour at that page (0-3), for checking it.
+    /// `--onboarding <page>` opens the welcome tour at that page (0-4), for checking it.
     var onboardingStep: Int?
 
     /// `--goals <path>` overrides the GOALS.md path from config.json.
@@ -217,8 +261,23 @@ struct LaunchOptions {
                 i += 1
             case "--show-history":
                 o.showHistory = true
+            case "--keep-open":
+                o.keepOpen = true
             case "--show-appearance":
                 o.showAppearance = true
+            case "--weather" where i + 1 < args.count:
+                o.weather = WeatherMode(rawValue: args[i + 1])
+                i += 1
+            case "--prop" where i + 1 < args.count:
+                o.prop = PetProp(rawValue: args[i + 1])
+                i += 1
+            case "--show-plans":
+                if i + 1 < args.count, let tab = PlansTab(rawValue: args[i + 1]) {
+                    o.showPlans = tab
+                    i += 1
+                } else {
+                    o.showPlans = .month
+                }
             default:
                 break
             }

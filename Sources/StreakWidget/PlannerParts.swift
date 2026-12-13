@@ -115,19 +115,36 @@ struct ItemLine: View {
     var small = false
     /// Previews cut long items to one line so every thumbnail keeps its shape.
     var oneLine = false
+    /// A routine: a small repeat mark after the text.
+    var repeats = false
+    /// A quiet line under the text, such as "since Dec 13".
+    var note: String? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             CheckMark(done: done, size: small ? PlannerMetrics.smallCheckSize : PlannerMetrics.checkSize)
                 .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + (small ? 4 : 4.5) }
-            Text(text)
-                .font(.system(size: small ? PlannerMetrics.smallItemSize : PlannerMetrics.itemSize))
-                .strikethrough(done, color: Hum.ink3)
-                .foregroundStyle(done ? Hum.ink3 : (small ? Hum.ink2 : Hum.ink))
-                .multilineTextAlignment(.leading)
-                .lineLimit(oneLine ? 1 : nil)
-                .fixedSize(horizontal: false, vertical: !oneLine)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(text)
+                    .font(.system(size: small ? PlannerMetrics.smallItemSize : PlannerMetrics.itemSize))
+                    .strikethrough(done, color: Hum.ink3)
+                    .foregroundStyle(done ? Hum.ink3 : (small ? Hum.ink2 : Hum.ink))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(oneLine ? 1 : nil)
+                    .fixedSize(horizontal: false, vertical: !oneLine)
+                if let note {
+                    Text(note)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Hum.ink3)
+                }
+            }
             Spacer(minLength: 0)
+            if repeats {
+                Image(systemName: "repeat")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Hum.ink3.opacity(0.8))
+                    .accessibilityLabel("Repeats")
+            }
         }
         .padding(.vertical, small ? 2 : 3)
     }

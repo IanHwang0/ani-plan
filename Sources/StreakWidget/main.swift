@@ -21,7 +21,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--analyze-photo"), i + 1 < Comm
 /// Quits any older copy of this app that is still running, so only one pet is ever on screen.
 /// Two copies happen when an update is opened while the old one runs, or when a copy in
 /// Downloads and one in Applications are both opened. The newest launch wins, which is what an
-/// update needs. A dev build has its own bundle id, so it never quits the installed app.
+/// update needs. A test copy bundled with `BUNDLE_ID=io.github.streakwidget.dev` has its own id,
+/// so it never quits the installed app.
 @MainActor func retireOlderCopies() {
     guard let id = Bundle.main.bundleIdentifier else { return } // `swift run`: no bundle
     let me = ProcessInfo.processInfo.processIdentifier

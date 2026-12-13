@@ -1,0 +1,20 @@
+{
+  "santa-hat": {
+    "overlap": 3
+  },
+  "party-hat": {
+    "overlap": 2
+  },
+  "witch-hat": {
+    "overlap": 3
+  },
+  "heart": {
+    "overlap": -3
+  },
+  "umbrella": {
+    "overlap": -2
+  },
+  "knit-hat": {
+    "overlap": 3
+  }
+}
