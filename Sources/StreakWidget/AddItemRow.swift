@@ -25,7 +25,7 @@ enum AddWhen: String, CaseIterable, Identifiable {
     }
 }
 
-/// The add field under the list: type or say the item, then pick when it is for.
+/// The add field under the list: type the item, then pick when it is for.
 /// One-off items go to today or a chosen date; routines repeat every day or on chosen weekdays.
 struct AddItemRow: View {
     @ObservedObject var store: WidgetStore
@@ -33,7 +33,6 @@ struct AddItemRow: View {
     var ruleColor: Color
     var onDone: () -> Void
 
-    @StateObject private var voice = VoiceInput()
     @State private var text = ""
     @AppStorage private var whenRaw: String
     @State private var date = Date()
@@ -73,24 +72,14 @@ struct AddItemRow: View {
                 .help("Add (Return)")
             }
             if when == .someDays { weekdayPicker }
-            if case .failed(let message) = voice.phase {
-                Text(message)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Hum.alarm)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
-        .onChange(of: voice.text) { _, heard in
-            if !heard.isEmpty { text = heard }
-        }
-        .onDisappear { voice.stop() }
     }
 
-    /// The new item drawn as the row it will become: an empty check, the text and the microphone.
+    /// The new item drawn as the row it will become: an empty check and the text.
     private var field: some View {
         HStack(spacing: 8) {
             CheckMark(done: false, size: PlannerMetrics.checkSize)
-            TextField(voice.phase == .listening ? "Listening…" : placeholder, text: $text)
+            TextField(placeholder, text: $text)
                 .textFieldStyle(.plain)
                 .font(.system(size: PlannerMetrics.itemSize))
                 .foregroundStyle(Hum.ink)
@@ -100,24 +89,13 @@ struct AddItemRow: View {
                     DispatchQueue.main.async { focused = true }
                 }
                 .onSubmit(submit)
-                .onExitCommand { voice.stop(); text = ""; onDone() }
-            Button { voice.toggle() } label: {
-                Image(systemName: voice.isActive ? "mic.fill" : "mic")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(voice.isActive ? Hum.alarm : Hum.ink3)
-                    .symbolEffect(.pulse, isActive: voice.phase == .listening)
-                    .frame(width: 20, height: 20)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(voice.isActive ? "Stop listening" : "Say the item. It is recognized on this Mac and the audio is not kept.")
-            .accessibilityLabel(voice.isActive ? "Stop voice input" : "Voice input")
+                .onExitCommand { text = ""; onDone() }
         }
         .padding(.horizontal, 7)
         .frame(minHeight: 28)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(insetColor))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .strokeBorder(focused || voice.isActive ? Hum.ink3 : ruleColor, lineWidth: 1))
+            .strokeBorder(focused ? Hum.ink3 : ruleColor, lineWidth: 1))
         .padding(.horizontal, -7)
     }
 
@@ -197,7 +175,6 @@ struct AddItemRow: View {
     }
 
     private func submit() {
-        voice.stop()
         let item = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !item.isEmpty, let today = store.day else { return }
         switch when {

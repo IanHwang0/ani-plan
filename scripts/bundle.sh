@@ -28,8 +28,6 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>ani-plan listens only after you press the mic button, until you press it again, to type what you say into a new item. The audio is not kept.</string>
-  <key>NSSpeechRecognitionUsageDescription</key><string>What you say is turned into text on this Mac, for the item you are adding. Nothing is kept or sent.</string>
   <key>NSLocationUsageDescription</key><string>Your rough location picks the weather on the planner. Only a rounded spot (about 1 km) is sent to MET Norway's forecast.</string>
   <key>NSLocationWhenInUseUsageDescription</key><string>Your rough location picks the weather on the planner. Only a rounded spot (about 1 km) is sent to MET Norway's forecast.</string>
 </dict>

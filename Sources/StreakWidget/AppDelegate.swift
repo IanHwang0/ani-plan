@@ -42,6 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let options = LaunchOptions.parse(CommandLine.arguments)
+        LoginItem.applyDefaultOnce()
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification,
+                                               object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { LoginItem.shared.refresh() }
+        }
         store = WidgetStore(options: options)
         PetPhoto.directory = options.stateDirectory ?? StateStore.defaultDirectory
         if let photo = options.petPhoto { PetPhoto.use(photo) }

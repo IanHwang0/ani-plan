@@ -95,6 +95,10 @@ final class WeatherController: NSObject, ObservableObject {
     /// old, for another place, or used up.
     func refreshIfNeeded() {
         guard mode == .auto, let place, !busy else { return }
+        guard MetNorway.accepts(latitude: place.latitude, longitude: place.longitude) else {
+            status = Self.notSupported
+            return
+        }
         if let retryAfter, retryAfter > Date() { return }
         if let forecast, forecast.isFresh(at: Date(), latitude: place.latitude, longitude: place.longitude) { return }
         Task { await fetch(place) }
@@ -116,24 +120,31 @@ final class WeatherController: NSObject, ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             let http = response as? HTTPURLResponse
-            switch http?.statusCode ?? 0 {
-            case 200, 203:
+            let expires = MetNorway.httpDate(http?.value(forHTTPHeaderField: "Expires"))
+            switch MetNorway.outcome(status: http?.statusCode ?? 0) {
+            case .forecast:
                 let updated = try MetNorway.parse(data, latitude: place.latitude, longitude: place.longitude,
                                                   fetchedAt: Date(),
-                                                  lastModified: http?.value(forHTTPHeaderField: "Last-Modified"))
+                                                  lastModified: http?.value(forHTTPHeaderField: "Last-Modified"),
+                                                  expires: expires)
                 save(updated)
                 status = nil
-            case 304:
+            case .unchanged:
                 if var same = forecast {
                     same.fetchedAt = Date()
+                    same.expires = expires
                     save(same)
                 }
                 status = nil
-            case 429, 403:
+            case .backOff:
                 // Too many requests, or refused: wait well before asking again.
                 retryAfter = Date().addingTimeInterval(6 * 3600)
                 status = "The weather service asked ani-plan to wait. It will try again later."
-            default:
+            case .placeNotSupported:
+                // Not asked again for this spot; picking another place clears this.
+                retryAfter = .distantFuture
+                status = Self.notSupported
+            case .tryLater:
                 retryAfter = Date().addingTimeInterval(30 * 60)
                 status = "The weather isn't available right now."
             }
@@ -143,6 +154,8 @@ final class WeatherController: NSObject, ObservableObject {
         }
         now = Date()
     }
+
+    static let notSupported = "Weather isn't available for this place yet. Try a nearby city."
 
     private func save(_ updated: WeatherForecast) {
         forecast = updated
@@ -162,20 +175,29 @@ final class WeatherController: NSObject, ObservableObject {
         refreshIfNeeded()
     }
 
-    /// Finds a city by name with Apple Maps and uses the first match.
+    /// Finds a city by name with Apple Maps, anywhere in the world, and uses the first match.
+    /// Korean names are romanized and looked up in Korea (see `CityQuery`).
     func setCity(_ query: String) async {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        let plan = CityQuery.plan(for: text)
         busy = true
         status = "Looking up \(text)…"
         let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = text
+        request.naturalLanguageQuery = plan.text
         request.resultTypes = .address
+        if plan.nearKorea {
+            request.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 36.3, longitude: 127.8),
+                                                span: MKCoordinateSpan(latitudeDelta: 6, longitudeDelta: 6))
+        }
         do {
             let response = try await MKLocalSearch(request: request).start()
             busy = false
-            guard let item = response.mapItems.first else {
-                status = "Couldn't find \"\(text)\". Try the city and country."
+            let item = response.mapItems.first { plan.country == nil || Self.countryCode($0) == plan.country }
+            guard let item else {
+                status = plan.country == nil
+                    ? "Couldn't find \"\(text)\". Try the city and country."
+                    : "Couldn't find \"\(text)\" in Korea. For a place abroad, type its English name, like Paris."
                 return
             }
             let coordinate: CLLocationCoordinate2D
@@ -189,18 +211,34 @@ final class WeatherController: NSObject, ObservableObject {
                            longitude: coordinate.longitude))
         } catch {
             busy = false
-            status = "Couldn't look up \"\(text)\" (offline?)."
+            status = (error as? MKError)?.code == .placemarkNotFound
+                ? "Couldn't find \"\(text)\". Try the city and country."
+                : "Couldn't look up \"\(text)\" (offline?)."
         }
     }
 
-    private static func placeName(_ item: MKMapItem) -> String? {
+    private static func countryCode(_ item: MKMapItem) -> String? {
         if #available(macOS 26, *) {
-            if let city = item.addressRepresentations?.cityWithContext { return city }
+            return item.addressRepresentations?.region?.identifier
+        } else {
+            return item.placemark.countryCode
+        }
+    }
+
+    /// "Seoul, South Korea". Apple Maps sometimes gives an empty city (Jakarta, Sydney), so empty
+    /// names fall through to the next one.
+    private static func placeName(_ item: MKMapItem) -> String? {
+        func nonEmpty(_ s: String?) -> String? {
+            guard let s = s?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
+            return s
+        }
+        if #available(macOS 26, *) {
+            if let city = nonEmpty(item.addressRepresentations?.cityWithContext) { return city }
         } else {
             let p = item.placemark
-            if let city = p.locality { return [city, p.country].compactMap { $0 }.joined(separator: ", ") }
+            if let city = nonEmpty(p.locality) { return [city, p.country].compactMap(nonEmpty).joined(separator: ", ") }
         }
-        return item.name
+        return nonEmpty(item.name)
     }
 
     /// Asks macOS for the Mac's rough location (city-level accuracy is enough).

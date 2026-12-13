@@ -72,6 +72,56 @@ private func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)!
         #expect(try JSONDecoder().decode(WeatherForecast.self, from: data) == f)
     }
 
+    @Test func expiresHoldsTheForecastPastThreeHours() throws {
+        let fetched = at("2026-12-14T08:30:00Z")
+        var f = try MetNorway.parse(Data(compact.utf8), latitude: 37.57, longitude: 126.98, fetchedAt: fetched,
+                                    expires: MetNorway.httpDate("Mon, 14 Dec 2026 12:00:00 GMT"))
+        #expect(f.expires == at("2026-12-14T12:00:00Z"))
+        // 11:45 is past three hours but before Expires: the service asked not to be asked yet.
+        #expect(f.isFresh(at: at("2026-12-14T11:45:00Z"), latitude: 37.57, longitude: 126.98))
+        // An Expires sooner than three hours does not make the app ask more often.
+        f.expires = at("2026-12-14T09:00:00Z")
+        #expect(f.isFresh(at: at("2026-12-14T11:00:00Z"), latitude: 37.57, longitude: 126.98))
+        // Expires never keeps another place's forecast.
+        f.expires = at("2026-12-14T12:00:00Z")
+        #expect(!f.isFresh(at: at("2026-12-14T10:00:00Z"), latitude: 40.71, longitude: -74.01))
+    }
+
+    @Test func forecastsSavedBeforeExpiresStillLoad() throws {
+        let old = #"{"latitude":37.57,"longitude":126.98,"fetchedAt":818879392,"hours":[]}"#
+        let f = try JSONDecoder().decode(WeatherForecast.self, from: Data(old.utf8))
+        #expect(f.expires == nil)
+    }
+
+    @Test func readsHTTPDates() {
+        #expect(MetNorway.httpDate("Sun, 13 Dec 2026 18:51:08 GMT") == at("2026-12-13T18:51:08Z"))
+        #expect(MetNorway.httpDate("yesterday") == nil)
+        #expect(MetNorway.httpDate(nil) == nil)
+    }
+
+    @Test func everyPlaceOnEarthIsAsked() {
+        // New York, Sao Paulo, Lagos, Sydney, Anchorage, McMurdo: all answered by the service.
+        for (lat, lon) in [(40.71, -74.01), (-23.55, -46.63), (6.52, 3.38), (-33.87, 151.21),
+                           (61.22, -149.90), (-77.85, 166.67), (90.0, 180.0), (-90.0, -180.0)] {
+            #expect(MetNorway.accepts(latitude: lat, longitude: lon))
+        }
+        #expect(!MetNorway.accepts(latitude: 91, longitude: 0))
+        #expect(!MetNorway.accepts(latitude: 0, longitude: 181))
+        #expect(!MetNorway.accepts(latitude: .nan, longitude: 0))
+    }
+
+    @Test func repliesSortIntoWhatTheAppDoes() {
+        #expect(MetNorway.outcome(status: 200) == .forecast)
+        #expect(MetNorway.outcome(status: 203) == .forecast)
+        #expect(MetNorway.outcome(status: 304) == .unchanged)
+        #expect(MetNorway.outcome(status: 429) == .backOff)
+        #expect(MetNorway.outcome(status: 403) == .backOff)
+        #expect(MetNorway.outcome(status: 400) == .placeNotSupported)
+        #expect(MetNorway.outcome(status: 422) == .placeNotSupported)
+        #expect(MetNorway.outcome(status: 500) == .tryLater)
+        #expect(MetNorway.outcome(status: 0) == .tryLater)
+    }
+
     @Test func holidayPropComesFirstThenWeatherThenCold() {
         let christmas = Holidays.holiday(on: Day(year: 2026, month: 12, day: 25))
         #expect(PetDress.prop(holiday: christmas, weather: .rain, temperature: 2) == .santaHat)

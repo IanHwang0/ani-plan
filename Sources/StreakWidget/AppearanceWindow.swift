@@ -68,6 +68,8 @@ struct AppearanceView: View {
             Rectangle().fill(Hum.rule).frame(height: 1)
             WeatherSection(weather: weather)
                 .frame(width: 806, alignment: .leading)
+            Rectangle().fill(Hum.rule).frame(height: 1)
+            OpenAtLoginSection(login: LoginItem.shared)
             advanced
         }
         .padding(.horizontal, 28)
@@ -183,6 +185,28 @@ struct AppearanceView: View {
         Text(text)
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(Hum.ink)
+    }
+}
+
+/// "Open at login", on by default: the planner is there when the Mac starts.
+struct OpenAtLoginSection: View {
+    @ObservedObject var login: LoginItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: Binding(get: { login.isOn }, set: { login.set($0) })) {
+                Text("Open ani-plan when you log in")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Hum.ink)
+            }
+            .toggleStyle(.checkbox)
+            Text(login.note ?? "Your planner and your pet are there as soon as your Mac starts. You can also change this in System Settings > General > Login Items.")
+                .font(.system(size: 11.5))
+                .foregroundStyle(Hum.ink3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 560, alignment: .leading)
+        }
+        .onAppear { login.refresh() }
     }
 }
 

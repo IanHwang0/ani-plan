@@ -1,5 +1,23 @@
 import AppKit
 import Foundation
+import ServiceManagement
+
+// `--login-item on|off|status` adds this copy to the login items or takes it out, prints the
+// state and exits (for checking "Open at Login" without the panel).
+if let i = CommandLine.arguments.firstIndex(of: "--login-item"), i + 1 < CommandLine.arguments.count {
+    do {
+        switch CommandLine.arguments[i + 1] {
+        case "on": try SMAppService.mainApp.register()
+        case "off": try SMAppService.mainApp.unregister()
+        default: break
+        }
+        print(LoginItem.describe(SMAppService.mainApp.status))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
+        exit(1)
+    }
+}
 
 // `--analyze-photo <path> [--ask-claude]` prints the look read from a pet photo as JSON and exits.
 if let i = CommandLine.arguments.firstIndex(of: "--analyze-photo"), i + 1 < CommandLine.arguments.count {

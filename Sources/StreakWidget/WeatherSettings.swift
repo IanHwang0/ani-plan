@@ -127,9 +127,13 @@ struct WeatherSection: View {
                     VStack(alignment: .leading, spacing: 8) {
                         WeatherPlaceField(weather: weather)
                         HStack(spacing: 4) {
-                            Text(MetNorway.attribution)
-                            Link("api.met.no", destination: URL(string: "https://api.met.no/")!)
+                            Text("Weather data from")
+                            Link("MET Norway", destination: URL(string: "https://api.met.no/")!)
+                            Text("under")
+                            Link("CC BY 4.0", destination: MetNorway.license)
                         }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(MetNorway.attribution + ", under CC BY 4.0")
                         .font(.system(size: 11))
                         .foregroundStyle(Hum.ink3)
                     }
@@ -142,7 +146,7 @@ struct WeatherSection: View {
     private var explanation: String {
         switch weather.mode {
         case .auto:
-            "Rain and snow follow the weather where you are. Every few hours ani-plan sends a rounded location (about 1 km) to MET Norway's free forecast; a typed city is looked up with Apple Maps."
+            "Rain and snow follow the weather where you are, anywhere in the world. Every few hours ani-plan sends a rounded location (about 1 km) to MET Norway's free forecast; a typed city is looked up with Apple Maps."
         case .rain, .snow:
             "Always \(weather.mode.label.lowercased()), whatever it's doing outside. Nothing is sent anywhere."
         case .off:

@@ -5,6 +5,7 @@ struct WidgetView: View {
     @ObservedObject var store: WidgetStore
     @ObservedObject var panel: PanelState
     @ObservedObject var weather: WeatherController
+    @ObservedObject private var login = LoginItem.shared
     var showHistory: () -> Void = {}
     var showPlans: () -> Void = {}
     @State private var adding = false
@@ -350,6 +351,7 @@ struct WidgetView: View {
                 Button("Plans…", action: showPlans)
                 Button("Streak history…", action: showHistory)
                 Divider()
+                Toggle("Open at Login", isOn: Binding(get: { login.isOn }, set: { login.set($0) }))
                 Button("Welcome tour…") { (NSApp.delegate as? AppDelegate)?.showOnboarding() }
             } label: { Image(systemName: "gearshape") }
                 .menuStyle(.borderlessButton)

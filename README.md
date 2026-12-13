@@ -30,7 +30,7 @@ On first launch, a short welcome tour asks for your daily routines and whether t
 - **One click away, or always on screen.** Click the peeking pet (or push the pointer against the right edge) and the panel slides in. Move the pointer off it and it slides away, or press the pin button to keep it open. It floats above normal windows on every Space, and clicking it doesn't steal focus from the app you're working in.
 - **No menu bar icon to lose.** Menu bar apps can disappear behind the notch on a MacBook. This one lives at the screen edge instead.
 - **Your data is a Markdown file.** No account and no database. The list is kept with the app; to edit it with git, Obsidian, VS Code or an AI agent too, sync it with a file of your own (see [The list file](#the-list-file)).
-- **Your list stays on your Mac.** No account, no analytics, no update checks. Voice input is turned into text on your Mac and not kept. Your pet photo is read on your Mac and never kept; only your saved pets' colours and small cut-outs are. Two things go out, and only if you turn them on: **live weather** sends a rounded location (about 1 km) to [MET Norway](https://api.met.no)'s free forecast every few hours, and a city you type is looked up with Apple Maps; the **Claude check** above sends a small cut-out through your Claude Code. It's a few Swift files you can read and build yourself.
+- **Your list stays on your Mac.** No account, no analytics, no update checks. Your pet photo is read on your Mac and never kept; only your saved pets' colours and small cut-outs are. Two things go out, and only if you turn them on: **live weather** sends a rounded location (about 1 km) to [MET Norway](https://api.met.no)'s free forecast every few hours, and a city you type is looked up with Apple Maps; the **Claude check** above sends a small cut-out through your Claude Code. It's a few Swift files you can read and build yourself.
 - **Missing a day isn't the end.** Every 7 finished days save a rest day. Miss a day and the rest day is used up instead of your streak.
 
 ## Install
@@ -39,7 +39,7 @@ On first launch, a short welcome tour asks for your daily routines and whether t
 2. Move `AniPlan.app` to Applications.
 3. The app isn't notarized by Apple, so macOS blocks the first launch. Depending on your macOS version you may see a warning, or the app may just quit without a word. Either way, open System Settings -> Privacy & Security, scroll down to Security, click **Open Anyway** next to "AniPlan was blocked", and confirm with your password or Touch ID. (Or run `xattr -dr com.apple.quarantine /Applications/AniPlan.app`.)
 
-It has no Dock icon and lives at the edge of your screen. It goes online only for live weather, if you turn it on. To build it yourself instead, see below.
+It has no Dock icon and lives at the edge of your screen. The first time it runs from Applications it adds itself to your login items, so it is there whenever your Mac starts; turn that off with **Open at Login** in the gear menu or in Appearance. It goes online only for live weather, if you turn it on. To build it yourself instead, see below.
 
 ## Requirements
 
@@ -67,21 +67,21 @@ For a quick debug run without bundling:
 swift run AniPlan
 ```
 
-To start it at login, add `build/AniPlan.app` under System Settings -> General -> Login Items.
+A copy run from `build/` or Downloads never adds itself to the login items; tick **Open at Login** in the gear menu to add it, or run `build/AniPlan.app/Contents/MacOS/AniPlan --login-item on`.
 
 ### Using the panel
 
 - **Open:** click the peeking pet at the right edge of the screen, or push the pointer against the edge near the top. The panel slides in.
 - **Close:** move the pointer off the panel. It slides back out after about a third of a second.
 - **Pin:** the pin button in the header keeps the panel open. Press it again to go back to hiding. The choice is remembered.
-- **Add:** the **+** button opens a field. Type, or press the mic and speak; press it again to stop. Speech is turned into text on your Mac in your Mac's language, and nothing is recorded or kept (macOS asks for the microphone and speech recognition the first time). The menu next to the field sets when: **Today** or **On a date** for a one-off item, **Every day** or **Some days** (pick the weekdays) for a routine. While you type, the panel stays open.
+- **Add:** the **+** button opens a field; type the item and press Return. The menu next to the field sets when: **Today** or **On a date** for a one-off item, **Every day** or **Some days** (pick the weekdays) for a routine. While you type, the panel stays open.
 - **Routines and one-off items:** routines come first, each with a ↻ mark, then today's one-off items. Only routines count toward the streak; a routine that isn't due today is hidden and doesn't hold the day back. A one-off item that isn't done moves to the next day and shows "since Dec 12". Right-click any item to remove it.
 - **Holidays:** on the six days above, the header shows the holiday's name ("Christmas") instead of "Today"; the date line stays.
 - **Last 7 days:** a row of dots under the header. Green = all done, red = missed, outline = no record, ring = today. Hover a dot for its date. **Click yesterday's dot** to flip it between done and missed, for a day you finished but didn't check off before the reset. Only yesterday can be changed.
 - **Deadline warning:** while items are open, the panel shows how long until the day resets. Within 4 hours the border turns orange; within 1 hour it turns red and your pet becomes drowsy (`zZz`). Both clear once everything is checked.
 - **This week:** checkboxes under a `## 이번 주` (or `## This week`) heading in the list file show in a collapsible section below the daily items. Clicking one ticks it in the file. They don't count toward the streak and are never unchecked automatically; clear them yourself when the week turns over.
 - **Plans:** the list button in the footer opens the Plans window. **This month** and **This year** hold bigger plans, each with small steps and a progress count; **Upcoming** shows one-off items on later dates, and **Routines** lists every routine with its days. `--show-plans month|year|upcoming|routines` opens it at launch.
-- **Weather:** Appearance -> **Weather**: **Live** follows the forecast where you are (type a city, or **Use my location** for a rough position), **Rain** and **Snow** always show it, **Off** shows none. Rain or snow falls behind the list and stops while the panel is hidden. The welcome tour asks once; nothing is fetched until you pick a place.
+- **Weather:** Appearance -> **Weather**: **Live** follows the forecast where you are, anywhere in the world (type a city, or **Use my location** for a rough position), **Rain** and **Snow** always show it, **Off** shows none. Rain or snow falls behind the list and stops while the panel is hidden. The welcome tour asks once; nothing is fetched until you pick a place. Type a city in English ("Toronto", "Lagos", "Paris France"); a Korean name such as 서울 or 부산 is looked up in Korea. Forecasts are [MET Norway](https://api.met.no) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Month history:** the calendar button opens a month view (green = all done, red = missed, ring = today) with the month's completion rate. Use the arrows for earlier months. **Export CSV...** saves every recorded day as `date,status` (done or missed). `--show-history` opens this window at launch.
 - **Evening reminder:** at 20:00, if items are still open, a notification lists them (once a day). Allow notifications on first prompt. Change the time with `"reminder": "21:30"` in `config.json`, or turn it off with `"reminder": "off"`.
 - **Pet settings:** use the gear button in the footer (or right-click the pet) to switch between cat, dog, or a photo of your own pet.
@@ -147,7 +147,7 @@ The widget reads and writes only these parts of the file. Everything else stays 
 ## This month
 - [ ] Ship ani-plan 0.4
   - [x] Weather effect
-  - [ ] Try voice input by hand
+  - [ ] Try a city search abroad
 
 ## This year
 - [ ] Read 24 books
@@ -199,6 +199,7 @@ open build/AniPlan.app --args --goals ~/tmp/plan.md --state-dir ~/tmp/aniplan-st
 | `--show-history`, `--show-appearance` | Open those windows |
 | `--onboarding <0-4>` | Open the welcome tour at that page |
 | `--pet-mood awake\|drowsy\|asleep`, `--pet-photo <file>` | Check the pet's looks |
+| `--login-item on\|off\|status` | Add this copy to the login items, take it out, or show which; then quit |
 
 Settings such as the pet, theme and weather place live in the app's user defaults (`io.github.streakwidget`), not in `--state-dir`; bundle a test copy with its own `BUNDLE_ID` to keep them apart.
 
@@ -209,7 +210,7 @@ Settings such as the pet, theme and weather place live in the app's user default
 ```
 
 This runs the Swift Testing suite with only the Command Line Tools. The script adds the framework paths that CLT doesn't put on the default search path; with Xcode installed, `swift test` also works.
-The suites cover reset time, check-off, streak rules (including weekday routines), day rollover and one-off items moving forward, plans and their steps, holidays, the weather mapping and cache, where props sit on each sprite, pet state logic, and two-way sync with a real file on disk.
+The suites cover reset time, check-off, streak rules (including weekday routines), day rollover and one-off items moving forward, plans and their steps, holidays, the weather mapping, cache and replies, how city names are searched, which copies turn on Open at Login, where props sit on each sprite, pet state logic, and two-way sync with a real file on disk.
 
 ## Layout
 

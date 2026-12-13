@@ -397,7 +397,7 @@ struct OnboardingView: View {
             Spacer(minLength: 0)
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "repeat").foregroundStyle(Hum.ink3)
-                Text("These come back every day and keep the streak. For one-off things, press + in the panel and type or say them.")
+                Text("These come back every day and keep the streak. For one-off things, press + in the panel and type them.")
                     .font(.system(size: 12))
                     .foregroundStyle(Hum.ink2)
                     .fixedSize(horizontal: false, vertical: true)
