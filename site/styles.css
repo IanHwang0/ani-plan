@@ -1,5 +1,5 @@
 /* Hallmark · shape: Bento Grid · genre: playful · theme: Hum (by request) · job: try · draw: 8493e1
- * hero: Stage · nav: edge-aligned · footer: mast · imagery: the product, screenshots 2 (screencapture -l) and the app's own sprite strips · signature: the app's real 48px cat walking the planner's bottom edge; tick three items and it falls asleep
+ * hero: Stage · nav: edge-aligned · footer: mast · imagery: the product, a screen recording (ScreenCaptureKit) and screenshots (screencapture -l) and the app's own sprite strips · signature: a screen recording of the real app in the rain, two items checked, the cat jumps under its umbrella; tick three items and it falls asleep
  * axes: light/rounded-sans/chromatic-yellow · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, the page argues one rule (the pet sleeps only when every item is done) and lets the try-it section prove it instead of saying it twice */
 /* Hallmark · dismissed 3 · the check box's ::after is the drawn tick mark inside a round box, two borders rotated 45deg, not a side stripe on a card */
@@ -17,7 +17,7 @@
   --coat-ginger-o: oklch(75% 0.13 62); --coat-ginger-d: oklch(62% 0.14 50); --coat-ginger-c: oklch(93% 0.035 80);
   --coat-tux-o: oklch(34% 0.012 260); --coat-tux-d: oklch(26% 0.012 260); --coat-tux-c: oklch(95% 0.01 95);
   --coat-grey-o: oklch(70% 0.012 250); --coat-grey-d: oklch(57% 0.016 250); --coat-grey-c: oklch(89% 0.01 250);
-  --planner-w: 331px; --walker-s: 96px;
+  --film-w: 400px;
 }
 
 body { background: var(--grain), var(--fibre), var(--color-paper); font-weight: 500; font-size: 1.0625rem; }
@@ -63,17 +63,8 @@ p, li, td, th { font-weight: 500; }
 .hero__text .actions { margin-top: var(--space-xs); }
 .hero__visual { margin: 0; display: grid; gap: var(--space-xs); justify-items: center; }
 .mat { padding: var(--space-xl) var(--space-3xl); border-radius: var(--radius-card); background: var(--grain), var(--fibre), var(--color-sugar); box-shadow: var(--shadow-card); }
-.planner { position: relative; width: var(--planner-w); aspect-ratio: 496 / 722; border-radius: calc(var(--radius-card) * 0.85); filter: var(--shadow-paper); overflow: visible; background: none; }
-.planner > img { object-fit: contain; }
-.walker { position: absolute; left: 0; bottom: 0; z-index: var(--z-raised); --span: calc(var(--planner-w) - var(--walker-s)); animation: patrol 19s linear infinite; }
-.walker .sprite { --s: var(--walker-s); }
-@keyframes patrol {
-  0% { transform: translateX(var(--span)) scaleX(1); }
-  48% { transform: translateX(0) scaleX(1); }
-  50% { transform: translateX(0) scaleX(-1); }
-  98% { transform: translateX(var(--span)) scaleX(-1); }
-  100% { transform: translateX(var(--span)) scaleX(1); }
-}
+.mat--film { padding: 0; overflow: hidden; background: var(--color-sugar); }
+.film { display: block; width: var(--film-w); height: auto; aspect-ratio: 600 / 782; }
 .loop-row { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
 
 /* Loops hold still until the script sees them; pause on hover, focus and the button. */
@@ -99,7 +90,18 @@ html:not(.js) [data-loop-toggle] { display: none; }
 .tile--drowsy { grid-column: 6 / 9; }
 .tile--dog { grid-column: 9 / 13; }
 .tile__stage--trio { display: flex; justify-content: center; align-items: end; }
-.code { flex: 1; margin: 0 0 var(--space-md); font-family: var(--font-outlier); font-size: var(--text-sm); line-height: 1.6; color: var(--color-ink-2); white-space: pre; overflow-x: auto; }
+.tile__shot { flex: 1; display: grid; place-items: center; margin-bottom: var(--space-md); }
+.tile__shot img { width: 100%; max-width: 400px; height: auto; border-radius: var(--radius-input); box-shadow: var(--shadow-card); }
+
+/* Dress: what the pet wears, from the weather and the calendar. */
+.dress { padding-top: var(--section-gap); }
+.dress .lead { margin-top: var(--space-sm); }
+.dress__row { list-style: none; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-columns); }
+.dress__item { display: grid; gap: var(--space-md); }
+.dress__stage { display: grid; place-items: end center; padding-top: var(--space-xl); border-radius: var(--radius-card); background: var(--grain), var(--fibre), var(--color-card); box-shadow: var(--shadow-card); border-bottom: 12px solid var(--color-paper-3); }
+.dress__stage img { width: 180px; height: auto; image-rendering: pixelated; }
+.dress__item p { color: var(--color-muted); }
+.dress__item strong { display: block; color: var(--color-ink); font-weight: 600; }
 
 /* Try it: the one band of paper-2. */
 .try { margin-top: var(--section-gap-l); padding-block: var(--section-gap-s); background: var(--grain), var(--fibre), var(--color-paper-2); }
@@ -167,23 +169,24 @@ html.js .coat__stage.is-painted #coat-canvas { display: block; }
   .hero__grid, .try__grid, .coat__grid, .close__grid, .facts__grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-xl); }
   .hero { min-height: 0; padding-block: var(--space-xl) var(--space-3xl); }
   .bento { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dress__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tile--lead { grid-column: 1 / -1; grid-row: auto; }
   .tile--peek, .tile--cheer, .tile--file, .tile--drowsy, .tile--dog { grid-column: auto; }
   .tile--file { grid-column: 1 / -1; }
   .coat__stage { min-height: 0; }
 }
 @media (max-width: 40rem) {
-  :root { --planner-w: 248px; --walker-s: 72px; }
-  .mat { padding: var(--space-lg); }
+  :root { --film-w: 300px; }
+  .mat:not(.mat--film) { padding: var(--space-lg); }
   .bento { grid-template-columns: minmax(0, 1fr); }
   .tile { padding: var(--space-lg); }
   .tile--lead .sprite { --s: 144px !important; }
   #coat-canvas, .coat__stage .sprite { width: 240px; height: 240px; }
   .coat__stage .sprite { --s: 240px !important; }
   .try__stage .sprite { --s: 192px !important; }
+  .dress__stage img { width: 120px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .walker { animation: none; transform: translateX(calc(var(--planner-w) - var(--walker-s))); }
   .btn, .btn--primary { transition: background-color var(--dur-short) linear; }
   .btn:hover, .btn:active { translate: none; }
 }

@@ -27,24 +27,21 @@
   <section class="hero" aria-labelledby="hero-head">
     <div class="container hero__grid">
       <div class="hero__text">
-        <h1 id="hero-head">Check off today and the cat naps</h1>
-        <p class="lead">A Mac checklist with a pixel cat living at your screen’s edge.</p>
+        <h1 id="hero-head">Check off today and your pet naps</h1>
+        <p class="lead">A Mac checklist with a pixel pet living at your screen’s edge.</p>
         <div class="actions">
           <a class="btn btn--primary" href="https://github.com/IanHwang0/ani-plan/releases/latest">Download for Mac</a>
           <a class="btn btn--quiet" href="https://github.com/IanHwang0/ani-plan">Read the source</a>
         </div>
       </div>
       <figure class="hero__visual" data-loop>
-        <div class="mat">
-          <div class="planner" data-slot="planner" data-kind="product" data-alt="The ani-plan planner: today's three items, one checked, a seven-day strip and this week's goals">
-            <img src="img/planner.png" alt="The ani-plan planner: today's three items, one checked, a seven-day strip and this week's goals" width="496" height="722" fetchpriority="high">
-            <div class="walker" data-keep aria-hidden="true">
-              <span class="sprite" style="--n:8; --dur:1s"><img src="sprites/cat/walk.png" alt="" width="384" height="48"></span>
-            </div>
-          </div>
+        <div class="mat mat--film">
+          <video class="film" data-film muted loop playsinline preload="auto" width="600" height="782" poster="img/demo-poster.jpg" aria-label="The ani-plan planner in the rain: two items get checked, the cat jumps under its umbrella, and the streak turns to 1 with All done">
+            <source src="img/demo.mp4" type="video/mp4">
+          </video>
         </div>
         <figcaption class="loop-row">
-          <span>The real app, with its cat walking the planner’s bottom edge.</span>
+          <span>The real app on a rainy day: two checks, a jump, then all done.</span>
           <button class="btn-text" type="button" data-loop-toggle>Pause</button>
         </figcaption>
       </figure>
@@ -80,15 +77,11 @@
           <p>The last one of the day gets a bigger one.</p>
         </li>
         <li class="tile tile--file">
-          <pre class="code" aria-label="An example list file"><code>&lt;!-- daily:start --&gt;
-- [x] Write 300 words
-- [ ] 20 min walk
-&lt;!-- daily:end --&gt;
-&lt;!-- dated:start --&gt;
-- [ ] 2026-12-24 Wrap gifts
-&lt;!-- dated:end --&gt;</code></pre>
-          <h3>Type it in</h3>
-          <p>Your list is plain Markdown. Sync it with any editor if you like.</p>
+          <div class="tile__shot">
+            <img src="img/routines.png" alt="The Plans window's Routines tab: Write 300 words and 20 min walk every day, Spanish flashcards on Mon, Wed and Fri, Water the plants on Saturdays" width="800" height="680" loading="lazy">
+          </div>
+          <h3>Routines on the days you pick</h3>
+          <p>Every day, or just Mon, Wed and Fri. Bigger plans get a window of their own.</p>
         </li>
         <li class="tile tile--drowsy">
           <div class="tile__stage">
@@ -105,6 +98,31 @@
           </div>
           <h3>Or a dog, red panda or rabbit</h3>
           <p>Pixel or soft art, and a backdrop made for each.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="dress" aria-labelledby="dress-head">
+    <div class="container">
+      <h2 id="dress-head">Dressed for the day</h2>
+      <p class="lead">It reads the weather and the calendar, then picks something to wear.</p>
+      <ul class="dress__row" role="list">
+        <li class="dress__item">
+          <div class="dress__stage"><img src="img/dress-umbrella.png" alt="The cat under a blue umbrella" width="120" height="186" loading="lazy"></div>
+          <p><strong>Rain</strong>An umbrella</p>
+        </li>
+        <li class="dress__item">
+          <div class="dress__stage"><img src="img/dress-knit.png" alt="The dog in a knit hat" width="120" height="186" loading="lazy"></div>
+          <p><strong>Snow or a cold day</strong>A knit hat</p>
+        </li>
+        <li class="dress__item">
+          <div class="dress__stage"><img src="img/dress-santa.png" alt="The red panda in a Santa hat" width="120" height="186" loading="lazy"></div>
+          <p><strong>Christmas</strong>A Santa hat</p>
+        </li>
+        <li class="dress__item">
+          <div class="dress__stage"><img src="img/dress-party.png" alt="The rabbit in a party hat" width="120" height="186" loading="lazy"></div>
+          <p><strong>New Year</strong>A party hat</p>
         </li>
       </ul>
     </div>
@@ -176,8 +194,8 @@
         <a class="btn" href="https://github.com/IanHwang0/ani-plan/releases/latest">Download for Mac</a>
         <p class="note">Not notarized yet. On first launch, choose Open Anyway in System Settings, Privacy &amp; Security.</p>
       </div>
-      <figure class="close__shot" data-slot="welcome" data-kind="product" data-alt="The ani-plan welcome screen: the white cat in a circle and a Let's begin button">
-        <img src="img/welcome.png" alt="The ani-plan welcome screen: the white cat in a circle and a Let's begin button" width="960" height="1224" loading="lazy">
+      <figure class="close__shot" data-slot="welcome" data-kind="product" data-alt="The ani-plan welcome screen: Meet your desk buddy">
+        <img src="img/welcome.png" alt="The ani-plan welcome screen: the white cat says I'll keep you company while you work, over Meet your desk buddy and a Let's begin button" width="960" height="1224" loading="lazy">
       </figure>
     </div>
   </section>
