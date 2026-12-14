@@ -17,7 +17,7 @@ A day counts toward your streak only if **every** routine due that day is checke
 - **Cheers when you check something off:** Check an item (in the widget or in the list file) and the pet jumps with a heart. Check the last one and it gets a bigger burst of hearts and sparkles before it settles down to rest. If the planner is closed, it pops out of the screen edge to jump.
 - **Gets drowsy before the deadline:** In the last hour before the daily reset, if items are still unchecked, the pet gets drowsy with floating `zZz` and nods off.
 - **Rests when you finish:** Once every daily item is checked, the pet walks to the middle and rests its chin on the planner's bottom edge, eyes closed, until the next daily reset. With the planner closed it sleeps at the screen edge.
-- **Dresses for the day:** a Santa hat on Christmas Eve and Christmas, a party hat on New Year's Eve and New Year's Day, a heart on Valentine's Day and a witch hat on Halloween. With live weather on, it holds an umbrella when it rains and wears a knit hat in snow or below 5 °C.
+- **Dresses for the day:** a Santa hat on Christmas Eve and Christmas, a party hat on New Year's Eve and New Year's Day, a heart on Valentine's Day and a witch hat on Halloween. With live weather on, it wears a yellow raincoat when it rains and wears a knit hat in snow or below 5 °C.
 
 ### Choosing your pet
 

@@ -124,6 +124,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                            weather: self.weather.kind,
                                                            temperature: self.weather.temperature)
                     if pet.state.prop != prop { pet.state.prop = prop }
+                    let coat = PetDress.coat(weather: self.weather.kind)
+                    if pet.state.coat != coat { pet.state.coat = coat }
                 }
             }
         if options.showHistory { history.show() }

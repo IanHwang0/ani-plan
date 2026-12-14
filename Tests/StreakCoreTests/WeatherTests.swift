@@ -125,7 +125,9 @@ private func at(_ iso: String) -> Date { ISO8601DateFormatter().date(from: iso)!
     @Test func holidayPropComesFirstThenWeatherThenCold() {
         let christmas = Holidays.holiday(on: Day(year: 2026, month: 12, day: 25))
         #expect(PetDress.prop(holiday: christmas, weather: .rain, temperature: 2) == .santaHat)
-        #expect(PetDress.prop(holiday: nil, weather: .rain, temperature: 2) == .umbrella)
+        #expect(PetDress.prop(holiday: nil, weather: .rain, temperature: 2) == nil)
+        #expect(PetDress.coat(weather: .rain))
+        #expect(!PetDress.coat(weather: .snow) && !PetDress.coat(weather: .clear) && !PetDress.coat(weather: nil))
         #expect(PetDress.prop(holiday: nil, weather: .snow, temperature: nil) == .knitHat)
         #expect(PetDress.prop(holiday: nil, weather: .clear, temperature: 1) == .knitHat)
         #expect(PetDress.prop(holiday: nil, weather: .clear, temperature: 12) == nil)

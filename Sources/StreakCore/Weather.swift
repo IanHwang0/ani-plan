@@ -185,13 +185,16 @@ public enum WeatherMode: String, CaseIterable, Sendable {
     case off
 }
 
-/// Which prop the pet wears: a holiday's first, else the weather's (umbrella in rain, knit hat
-/// in snow or cold).
+/// What the pet wears: a holiday's prop first, else the weather's (knit hat in snow or cold).
+/// In rain it wears a yellow raincoat with the hood up instead (`coat`).
 public enum PetDress {
+    /// True in rain: the pet is drawn from its raincoat strips (`<action>-coat.png`).
+    public static func coat(weather: WeatherKind?) -> Bool { weather == .rain }
+
     public static func prop(holiday: Holiday?, weather: WeatherKind?, temperature: Double?) -> PetProp? {
         if let prop = holiday?.prop { return prop }
         switch weather {
-        case .rain: return .umbrella
+        case .rain: return nil
         case .snow: return .knitHat
         case .clear, nil:
             if let t = temperature, t < MetNorway.coldBelow { return .knitHat }

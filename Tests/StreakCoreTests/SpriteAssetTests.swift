@@ -40,6 +40,33 @@ struct SpriteAssetTests {
         }
     }
 
+    /// The rain-day raincoat strips: one per action, the same frame count as the plain strip, in
+    /// both art styles, and their grids paint (Y and R are the coat).
+    @Test(arguments: ["cat", "dog", "redpanda", "rabbit"])
+    func everyStripHasARaincoat(kind: String) throws {
+        let soft = Self.root.deletingLastPathComponent().appendingPathComponent("SpritesSoft")
+        for action in Self.actions {
+            let plain = try Self.frames(kind, action), coat = try Self.frames(kind, "\(action)-coat")
+            #expect(coat.count == plain.count, "\(kind)/\(action)-coat frames")
+            for f in coat {
+                #expect(f.count == 48 && f.allSatisfy { $0.count == 48 }, "\(kind)/\(action)-coat size")
+                #expect(Set(f.joined()).isSubset(of: Set(".KWODCPBYR")), "\(kind)/\(action)-coat letters")
+                #expect(f.joined().contains("Y"), "\(kind)/\(action)-coat has a coat")
+            }
+            for folder in [Self.root, soft] {
+                let png = folder.appendingPathComponent("\(kind)/\(action)-coat.png").path
+                #expect(FileManager.default.fileExists(atPath: png), "\(png)")
+            }
+        }
+    }
+
+    @Test func coatLettersPaintYellow() {
+        let grid: [[Character]] = [Array("YR")]
+        let bytes = SpritePainter.paint(grid, look: FurLook(pattern: .solid, main: RGB(hex: 0x333333)), dog: false)
+        #expect(Array(bytes[0..<3]) == [SpritePainter.coatYellow.r, SpritePainter.coatYellow.g, SpritePainter.coatYellow.b])
+        #expect(Array(bytes[4..<7]) == [SpritePainter.coatShade.r, SpritePainter.coatShade.g, SpritePainter.coatShade.b])
+    }
+
     @Test func photoPetsOnlyWearCatOrDogSprites() {
         #expect(PetKind.allCases.filter(\.takesPhotoFur) == [.cat, .dog])
     }

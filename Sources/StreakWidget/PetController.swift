@@ -13,8 +13,10 @@ final class PetState: ObservableObject {
     @Published var cheer: Cheer?
     /// A few words over the pet's head while it cheers ("2 of 3", "Day 5").
     @Published var bubble: String?
-    /// What the pet wears: a holiday hat, or an umbrella or knit hat for the weather.
+    /// What the pet wears: a holiday hat, or a knit hat for the weather.
     @Published var prop: PetProp?
+    /// In the raincoat (rain): frames come from the `-coat` strips.
+    @Published var coat = false
 }
 
 /// Sprite strips loaded from the app bundle: Resources/<style folder>/<kind>/<action>.png,
@@ -24,7 +26,11 @@ enum SpriteSheets {
     private static var cache: [String: [CGImage]] = [:]
 
     /// Frames for `action`, or the idle frames while that sprite hasn't been drawn yet.
-    static func frames(kind: PetKind, style: PetArtStyle = .pixel, action: PetAction) -> [CGImage] {
+    static func frames(kind: PetKind, style: PetArtStyle = .pixel, action: PetAction, coat: Bool = false) -> [CGImage] {
+        if coat {
+            let dressed = load(kind: kind, style: style, action: action, coat: true)
+            if !dressed.isEmpty { return dressed }
+        }
         let own = load(kind: kind, style: style, action: action)
         if !own.isEmpty { return own }
         if action != .idle {
@@ -39,13 +45,17 @@ enum SpriteSheets {
 
     /// Frames for `action` painted in a photo pet's colours, from the palette-letter copy of
     /// each strip (Sprites/<kind>/<action>.txt). Falls back like `frames`.
-    static func frames(look: PhotoPetLook, action: PetAction) -> [CGImage] {
+    static func frames(look: PhotoPetLook, action: PetAction, coat: Bool = false) -> [CGImage] {
+        if coat {
+            let dressed = paint(look: look, action: action, coat: true)
+            if !dressed.isEmpty { return dressed }
+        }
         let own = paint(look: look, action: action)
         return own.isEmpty && action != .idle ? paint(look: look, action: .idle) : own
     }
 
-    private static func paint(look: PhotoPetLook, action: PetAction) -> [CGImage] {
-        let key = "\(look.kind.rawValue)/\(action.rawValue)"
+    private static func paint(look: PhotoPetLook, action: PetAction, coat: Bool = false) -> [CGImage] {
+        let key = "\(look.kind.rawValue)/\(action.rawValue)\(coat ? "-coat" : "")"
         let cacheKey = "\(key) \(look.fur) \(look.build)"
         if let hit = painted[cacheKey] { return hit }
         var frames: [CGImage] = []
@@ -72,8 +82,8 @@ enum SpriteSheets {
                        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 
-    private static func load(kind: PetKind, style: PetArtStyle, action: PetAction) -> [CGImage] {
-        let key = "\(style.spriteFolder)/\(kind.rawValue)/\(action.rawValue)"
+    private static func load(kind: PetKind, style: PetArtStyle, action: PetAction, coat: Bool = false) -> [CGImage] {
+        let key = "\(style.spriteFolder)/\(kind.rawValue)/\(action.rawValue)\(coat ? "-coat" : "")"
         if let hit = cache[key] { return hit }
         var frames: [CGImage] = []
         if let url = Bundle.main.resourceURL?.appendingPathComponent("\(key).png"),
@@ -147,18 +157,18 @@ struct PetView: View {
     private var currentFrame: CGImage? {
         let frames: [CGImage]
         if photoOn, let look = PetPhoto.look(version: photoVersion) {
-            frames = SpriteSheets.frames(look: look, action: state.pose.action)
+            frames = SpriteSheets.frames(look: look, action: state.pose.action, coat: state.coat)
         } else if photoOn, PetPhoto.image(version: photoVersion) != nil {
             return nil
         } else {
-            frames = SpriteSheets.frames(kind: kind, style: style, action: state.pose.action)
+            frames = SpriteSheets.frames(kind: kind, style: style, action: state.pose.action, coat: state.coat)
         }
         return frames.isEmpty ? nil : frames[state.frame % frames.count]
     }
 
     @ViewBuilder private var sprite: some View {
         if photoOn, let look = PetPhoto.look(version: photoVersion) {
-            spriteFrames(SpriteSheets.frames(look: look, action: state.pose.action))
+            spriteFrames(SpriteSheets.frames(look: look, action: state.pose.action, coat: state.coat))
         } else if photoOn, let photo = PetPhoto.image(version: photoVersion) {
             photoSprite(photo)
         } else {
@@ -189,7 +199,7 @@ struct PetView: View {
     }
 
     private var pixelSprite: some View {
-        spriteFrames(SpriteSheets.frames(kind: kind, style: style, action: state.pose.action))
+        spriteFrames(SpriteSheets.frames(kind: kind, style: style, action: state.pose.action, coat: state.coat))
     }
 
     @ViewBuilder private func spriteFrames(_ frames: [CGImage]) -> some View {

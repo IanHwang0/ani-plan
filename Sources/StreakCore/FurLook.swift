@@ -246,7 +246,8 @@ public struct FurLook: Codable, Equatable, Sendable {
 /// Paints the pixel pet's frames (palette letters) in a photo pet's colours.
 public enum SpritePainter {
     /// Pixel art palette letters: K outline and eyes, W eye shine, O fur, D fur shading,
-    /// C chest/muzzle/paws, P pink (nose, ears, tongue), B blush, "." empty.
+    /// C chest/muzzle/paws, P pink (nose, ears, tongue), B blush, Y raincoat, R raincoat shade,
+    /// "." empty.
     /// Returns RGBA bytes, `grid[0].count` wide, top row first; empty cells are transparent.
     public static func paint(_ grid: [[Character]], look: FurLook, dog: Bool) -> [UInt8] {
         let h = grid.count, w = grid.first?.count ?? 0
@@ -290,6 +291,8 @@ public enum SpritePainter {
                 case "C": c = chest
                 case "P": c = RGB(hex: dog ? 0xF2849B : 0xF7A4B8)
                 case "B": c = (dark ? look.main.lighter(0.25) : RGB(hex: 0xFBC6D0))
+                case "Y": c = coatYellow
+                case "R": c = coatShade
                 default: c = look.main
                 }
                 let i = (y * w + x) * 4
@@ -298,6 +301,10 @@ public enum SpritePainter {
         }
         return out
     }
+
+    /// The rain-day raincoat (the `-coat` strips), the same yellow whatever the fur.
+    public static let coatYellow = RGB(hex: 0xF6CE4E)
+    public static let coatShade = RGB(hex: 0xD49A26)
 
     /// Main fur, with the pattern laid over it. Patterns are fixed to the frame, so they
     /// stay put on the body as the legs move.

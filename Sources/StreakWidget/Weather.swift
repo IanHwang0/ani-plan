@@ -308,19 +308,19 @@ extension WeatherController: CLLocationManagerDelegate {
 
 // MARK: - Drawing
 
-/// Pixel rain or snow on the planner's 1.5pt art grid, behind the list. About 12 frames a second,
-/// and none at all while the panel is hidden, covered, in Low Power Mode or with Reduce Motion on
-/// (then it holds one still frame).
+/// Rain or snow behind the list, drawn smooth: off the pixel grid, in three depths, about 30
+/// frames a second. None at all while the panel is hidden, covered, in Low Power Mode or with
+/// Reduce Motion on (then it holds one still frame).
 struct WeatherEffectView: View {
     var kind: WeatherKind
     var paused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
-    static let grid: CGFloat = 1.5
+    static let fps: Double = 30
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 12, paused: paused || reduceMotion || lowPower)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / Self.fps, paused: paused || reduceMotion || lowPower)) { context in
             Canvas(rendersAsynchronously: true) { ctx, size in
                 let t = context.date.timeIntervalSinceReferenceDate
                 switch kind {
@@ -340,8 +340,6 @@ struct WeatherEffectView: View {
     private static let rainColor = Hum.dynamic(light: 0x6F92B4, dark: 0x8DB2D6)
     private static let snowColor = Hum.dynamic(light: 0x9DB4CB, dark: 0xF1F5FA)
 
-    private static func snap(_ v: CGFloat) -> CGFloat { (v / grid).rounded(.down) * grid }
-
     /// A fixed pseudo-random number in 0..<1 for particle `i`, so every frame agrees.
     private static func random(_ i: Int, _ salt: UInt64) -> Double {
         var x = UInt64(truncatingIfNeeded: i) &* 0x9E37_79B9_7F4A_7C15 &+ salt
@@ -351,41 +349,76 @@ struct WeatherEffectView: View {
         return Double(x >> 11) / Double(1 << 53)
     }
 
-    private static func drawRain(_ ctx: inout GraphicsContext, size: CGSize, t: TimeInterval) {
-        let count = max(12, Int(size.width * size.height / 1700))
-        let span = size.height + 24
-        var near = Path()
-        var far = Path()
-        for i in 0..<count {
-            let depth = random(i, 3) < 0.4
-            let speed = (depth ? 120 : 190) + random(i, 2) * 70
-            let y = (random(i, 1) * span + t * speed).truncatingRemainder(dividingBy: span) - 12
-            // A slight lean: the drop drifts left as it falls.
-            let x = (random(i, 4) * (size.width + 20) - y * 0.12).truncatingRemainder(dividingBy: size.width + 20)
-            let length: CGFloat = depth ? grid * 2 : grid * 3
-            let rect = CGRect(x: snap(x < 0 ? x + size.width + 20 : x), y: snap(y), width: grid, height: length)
-            if depth { far.addRect(rect) } else { near.addRect(rect) }
-        }
-        ctx.fill(far, with: .color(rainColor.opacity(0.28)))
-        ctx.fill(near, with: .color(rainColor.opacity(0.5)))
+    /// `v` wrapped into 0..<span.
+    private static func wrap(_ v: Double, _ span: Double) -> Double {
+        let r = v.truncatingRemainder(dividingBy: span)
+        return r < 0 ? r + span : r
     }
 
-    private static func drawSnow(_ ctx: inout GraphicsContext, size: CGSize, t: TimeInterval) {
-        let count = max(10, Int(size.width * size.height / 2600))
-        let span = size.height + 12
-        var small = Path()
-        var big = Path()
-        for i in 0..<count {
-            let large = random(i, 3) < 0.35
-            let speed = (large ? 26 : 16) + random(i, 2) * 14
-            let y = (random(i, 1) * span + t * speed).truncatingRemainder(dividingBy: span) - 6
-            let sway = sin(t * (0.6 + random(i, 5) * 0.6) + random(i, 6) * 6.28) * 5
-            let x = random(i, 4) * size.width + sway
-            let side: CGFloat = large ? grid * 2 : grid
-            let rect = CGRect(x: snap(x), y: snap(y), width: side, height: side)
-            if large { big.addRect(rect) } else { small.addRect(rect) }
+    /// Thin streaks that fade in from the top, leaning a little with the wind. Far drops are
+    /// shorter, slower, fainter and slightly blurred, so the rain has depth.
+    private static func drawRain(_ ctx: inout GraphicsContext, size: CGSize, t: TimeInterval) {
+        let count = max(16, Int(size.width * size.height / 1500))
+        let lean = 0.16 // dx per dy: the drops drift left as they fall
+        let layers: [(share: Double, speed: Double, length: Double, width: Double, alpha: Double, blur: Double)] = [
+            (0.35, 150, 7, 0.9, 0.22, 0.6), (0.4, 220, 11, 1.1, 0.36, 0), (0.25, 300, 15, 1.3, 0.5, 0),
+        ]
+        var start = 0
+        for layer in layers {
+            let n = Int(Double(count) * layer.share)
+            ctx.drawLayer { lc in
+                if layer.blur > 0 { lc.addFilter(.blur(radius: layer.blur)) }
+                for j in 0..<n {
+                    let i = start + j
+                    let speed = layer.speed * (0.85 + random(i, 2) * 0.3)
+                    let length = layer.length * (0.8 + random(i, 7) * 0.4)
+                    let span = size.height + length + 20
+                    let y = wrap(random(i, 1) * span + t * speed, span) - length - 10
+                    let xSpan = size.width + 40
+                    let x = wrap(random(i, 4) * xSpan - (y + length) * lean, xSpan) - 20
+                    let head = CGPoint(x: x, y: y + length)
+                    let tail = CGPoint(x: x + length * lean, y: y)
+                    var path = Path()
+                    path.move(to: tail)
+                    path.addLine(to: head)
+                    let alpha = layer.alpha * (0.75 + random(i, 9) * 0.5)
+                    lc.stroke(path, with: .linearGradient(Gradient(colors: [rainColor.opacity(0), rainColor.opacity(alpha)]),
+                                                          startPoint: tail, endPoint: head),
+                              style: StrokeStyle(lineWidth: layer.width, lineCap: .round))
+                }
+            }
+            start += n
         }
-        ctx.fill(small, with: .color(snowColor.opacity(0.7)))
-        ctx.fill(big, with: .color(snowColor.opacity(0.9)))
+    }
+
+    /// Round flakes with soft edges that drift down and sway, each at its own pace. Far flakes are
+    /// small and blurred, near ones bigger and brighter.
+    private static func drawSnow(_ ctx: inout GraphicsContext, size: CGSize, t: TimeInterval) {
+        let count = max(14, Int(size.width * size.height / 2200))
+        let layers: [(share: Double, speed: Double, radius: Double, alpha: Double, blur: Double)] = [
+            (0.4, 14, 1.0, 0.55, 0.8), (0.4, 22, 1.6, 0.75, 0.35), (0.2, 32, 2.3, 0.9, 0.5),
+        ]
+        var start = 0
+        for layer in layers {
+            let n = Int(Double(count) * layer.share)
+            ctx.drawLayer { lc in
+                lc.addFilter(.blur(radius: layer.blur))
+                for j in 0..<n {
+                    let i = start + j
+                    let r = layer.radius * (0.75 + random(i, 7) * 0.5)
+                    let speed = layer.speed * (0.8 + random(i, 2) * 0.4)
+                    let span = size.height + 4 * r + 10
+                    // A slow wobble in speed as well as a sway, so flakes float rather than slide.
+                    let phase = random(i, 6) * 6.283
+                    let y = wrap(random(i, 1) * span + t * speed + sin(t * 0.7 + phase) * 3, span) - 2 * r - 5
+                    let swayRate = 0.5 + random(i, 5) * 0.5
+                    let x = wrap(random(i, 4) * (size.width + 20) + sin(t * swayRate + phase) * (4 + r * 2)
+                                 + t * 3, size.width + 20) - 10
+                    let rect = CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
+                    lc.fill(Path(ellipseIn: rect), with: .color(snowColor.opacity(layer.alpha * (0.8 + random(i, 9) * 0.4))))
+                }
+            }
+            start += n
+        }
     }
 }

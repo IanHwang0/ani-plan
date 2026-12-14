@@ -5,7 +5,7 @@
 // 144px = the 72pt pet at 2x, so the app draws it with smooth interpolation and no scaling.
 const fs = require("fs");
 const M = require("../../docs/concepts/codixel48/pet.js"), { P, leg, SPECIES } = M;
-const { ACTIONS } = require("../codixel48/gen.js");
+const { ACTIONS, hoodFor } = require("../codixel48/gen.js");
 
 const R = 6, OUT = 144, BIG = OUT * 2;      // render at 6 units per art pixel, keep half
 const k4 = R / 4;                            // pose primitives come in 4x units
@@ -18,6 +18,8 @@ const SOFT = {
   rabbit:   { fur: [[208, 204, 224], [255, 255, 255]], ear: [252, 190, 206], eye: [76, 66, 92], nose: [244, 150, 172], blush: [252, 182, 198] },
 };
 
+// The raincoat (gen.js drawCoat): soft butter yellow.
+const COAT = [[232, 172, 56], [255, 230, 132]];
 const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const ramp = ([a, b], n = 48) => [...Array(n)].map((_, i) => lerp(a, b, i / (n - 1)));
 const scale = (q) => q.e ? { ...q, x: q.x * k4, y: q.y * k4, rx: q.rx * k4, ry: q.ry * k4 }
@@ -77,8 +79,8 @@ function face(buf, sp, f) {
   else stroke(buf, [[nose[0] - 1, nose[1] + 1.1], [nose[0], nose[1] + 0.7], [nose[0] + 1, nose[1] + 1.1]], 0.32, s.eye);
 }
 
-function renderSoft(sp, pose) {
-  if (pose.layers) return renderSoftLayers(sp, pose.layers);
+function renderSoft(sp, pose, coat = false) {
+  if (pose.layers) return renderSoftLayers(sp, pose.layers, coat);
   if (pose.extra) pose = { ...pose, armsFront: true, legs: [], _extra: pose.extra }; // raised arms, drawn over the head
   const s = SOFT[sp], k = SPECIES[sp], big = new P.Buf(BIG, BIG);
   const fur = ramp(s.fur), legs = s.dark ? ramp(s.dark) : fur, darkR = s.dark ? ramp(s.dark) : fur;
@@ -86,13 +88,15 @@ function renderSoft(sp, pose) {
   const tail = (list, d) => { if (!k.ringEvery) return shade(big, S(list), fur, d); list.forEach((c, i) => shade(big, S([c]), Math.floor(i / k.ringEvery) % 2 ? darkR : fur, d)); };
   for (const l of far) shade(big, S(leg(...l.args)), legs, 0.9);
   if (pose.tailBehind && pose.tail) tail(pose.tail, 0.95);
-  shade(big, S(pose.body), fur);
+  shade(big, S(pose.body), coat ? ramp(COAT) : fur);
   if (pose.limbs) shade(big, S(pose.limbs), legs);
   if (!pose.armsFront) for (const l of near) shade(big, S(leg(...l.args)), legs);
   if (!pose.tailBehind && pose.tail) tail(pose.tail);
-  if (pose.ears && pose.earsBehind) shade(big, S(pose.ears), fur);
+  if (pose.ears && pose.earsBehind && !coat) shade(big, S(pose.ears), fur);
   shade(big, S(pose.head), fur);
-  if (pose.ears && !pose.earsBehind) shade(big, S(pose.ears), fur, 0.92);
+  if (coat && pose.faceSpec) shade(big, S(hoodFor(sp, pose.faceSpec)), ramp(COAT));
+  if (pose.ears && coat) shade(big, S(pose.ears), fur, pose.earsBehind ? 1 : 0.92); // ears poke through the hood
+  else if (pose.ears && !pose.earsBehind) shade(big, S(pose.ears), fur, 0.92);
   if (pose.armsFront) for (const l of near) shade(big, S(leg(...l.args)), legs);
   if (pose.inner) shade(big, S(pose.inner), ramp([lerp(s.ear, [120, 80, 90], 0.15), s.ear], 6));
   if (pose._extra) shade(big, S(pose._extra), pose.extraDark ? legs : fur);
@@ -102,21 +106,23 @@ function renderSoft(sp, pose) {
 }
 // A back view comes in layers (gen.js hangPose): each one gets its own rim, so the arms,
 // head and tail still read against the body in the same fur colour.
-function renderSoftLayers(sp, layers) {
+function renderSoftLayers(sp, layers, coat = false) {
   const s = SOFT[sp], k = SPECIES[sp], fur = ramp(s.fur), legs = s.dark ? ramp(s.dark) : fur, all = new P.Buf(BIG, BIG);
-  for (const L of layers) {
+  layers.forEach((L, i) => {
     const big = new P.Buf(BIG, BIG);
     if (L.tail) { if (!k.ringEvery) shade(big, S(L.tail), fur); else L.tail.forEach((c, i) => shade(big, S([c]), Math.floor(i / k.ringEvery) % 2 ? legs : fur)); }
-    if (L.ears && L.earsBehind) shade(big, S(L.ears), fur);
-    if (L.fur) shade(big, S(L.fur), fur);
-    if (L.ears && !L.earsBehind) shade(big, S(L.ears), fur, 0.92);
+    const hood = coat && L.headAt;
+    if (L.ears && L.earsBehind && !hood) shade(big, S(L.ears), fur);
+    if (L.fur) shade(big, S(L.fur), coat && i === 0 ? ramp(COAT) : fur);
+    if (hood) { shade(big, S(hoodFor(sp, { view: "back", cx: L.headAt[0], cy: L.headAt[1] })), ramp(COAT)); shade(big, S(L.ears), fur, L.earsBehind ? 1 : 0.92); }
+    else if (L.ears && !L.earsBehind) shade(big, S(L.ears), fur, 0.92);
     if (L.leg) shade(big, S(L.leg), legs);
     if (L.pink) shade(big, S(L.pink), ramp([lerp(s.ear, [120, 80, 90], 0.15), s.ear], 6));
     rim(big, lerp(s.fur[0], s.rim || [90, 80, 100], 0.35));
     big.px.forEach((c, i) => { const a = (c >>> 24) / 255; if (!a) return; const o = all.px[i], oa = (o >>> 24) / 255, na = a + oa * (1 - a);
       const ch = (sh) => Math.round((((c >>> sh) & 255) * a + ((o >>> sh) & 255) * oa * (1 - a)) / na);
       all.px[i] = ((Math.round(na * 255) << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)) >>> 0; });
-  }
+  });
   return half(all);
 }
 // faint tinted rim: pixels within ~1 art px of the silhouette edge lean toward c,
@@ -157,6 +163,10 @@ if (require.main === module) {
       const strip = new P.Buf(OUT * frames.length, OUT);
       frames.forEach((f, i) => { for (let y = 0; y < OUT; y++) for (let x = 0; x < OUT; x++) strip.px[y * strip.w + i * OUT + x] = f.px[y * OUT + x]; });
       P.save(strip, `${out}/${sp}/${name}.png`);
+      const coats = make(sp).map((pose) => flip(renderSoft(sp, pose, true)));
+      const cs = new P.Buf(OUT * coats.length, OUT);
+      coats.forEach((f, i) => { for (let y = 0; y < OUT; y++) for (let x = 0; x < OUT; x++) cs.px[y * cs.w + i * OUT + x] = f.px[y * OUT + x]; });
+      P.save(cs, `${out}/${sp}/${name}-coat.png`);
     }
   }
 }

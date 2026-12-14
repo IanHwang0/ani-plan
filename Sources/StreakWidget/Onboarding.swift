@@ -106,15 +106,15 @@ final class OnboardingModel: ObservableObject {
     var pets: [SavedPet] { PetPhoto.library(version: libraryVersion).pets }
 
     /// Frames for the chosen pet doing `action`.
-    func frames(_ action: PetAction) -> [CGImage] {
+    func frames(_ action: PetAction, coat: Bool = false) -> [CGImage] {
         switch choice {
         case .kind(let kind):
-            return SpriteSheets.frames(kind: kind, style: style, action: action)
+            return SpriteSheets.frames(kind: kind, style: style, action: action, coat: coat)
         case .saved(let id):
             guard let look = pets.first(where: { $0.id == id })?.look else {
                 return SpriteSheets.frames(kind: .cat, action: action)
             }
-            return SpriteSheets.frames(look: look, action: action)
+            return SpriteSheets.frames(look: look, action: action, coat: coat)
         }
     }
 
@@ -421,7 +421,8 @@ struct OnboardingView: View {
                     .id(weatherPreview)
                     .transition(.opacity)
                 AnimatedPet(model: model, action: .idle, size: 84,
-                            prop: PetDress.prop(holiday: nil, weather: weatherPreview, temperature: nil))
+                            prop: PetDress.prop(holiday: nil, weather: weatherPreview, temperature: nil),
+                            coat: PetDress.coat(weather: weatherPreview))
                     .padding(.bottom, 4)
             }
             .frame(height: 140)
@@ -503,12 +504,13 @@ struct AnimatedPet: View {
     var action: PetAction
     var size: CGFloat
     var flipped = false
-    /// A hat or umbrella on the pet (the weather page).
+    /// A hat on the pet, or its raincoat (the weather page).
     var prop: PetProp?
+    var coat = false
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / FrameClock.fps)) { context in
-            let frames = model.frames(action)
+            let frames = model.frames(action, coat: coat)
             let n = Int(context.date.timeIntervalSinceReferenceDate * FrameClock.fps)
             if frames.isEmpty {
                 Image(systemName: "pawprint.fill").font(.system(size: size * 0.4)).foregroundStyle(Hum.ink3)

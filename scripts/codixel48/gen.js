@@ -3,7 +3,7 @@
 // Writes <out>/<kind>/<action>.png (frames left to right, facing left like the old set)
 // and <action>.txt (palette letters for photo pets: K W O D C P B .).
 const fs = require("fs");
-const M = require("../../docs/concepts/codixel48/pet.js"), { P, render, walkPose, sitPose, headParts, tailParts, paintMask, solidTail, ell, cap, SPECIES, GROUND } = M;
+const M = require("../../docs/concepts/codixel48/pet.js"), { P, render, walkPose, sitPose, headParts, tailParts, paintMask, solidTail, ell, cap, leg, SPECIES, GROUND } = M;
 const G = GROUND;
 
 // ---------- front view ----------
@@ -187,6 +187,7 @@ function letters(sp, buf, chest) {
   k.ramp.forEach((c, i) => { if (!map.has(P.col(c))) map.set(P.col(c), i === 0 ? "D" : "O"); });
   (k.dark || []).forEach((c) => { if (!map.has(P.col(c))) map.set(P.col(c), "D"); });
   if (k.mask && !map.has(P.col(k.mask))) map.set(P.col(k.mask), "W");
+  COAT.forEach((c, i) => { if (!map.has(P.col(c))) map.set(P.col(c), i < 2 ? "R" : "Y"); }); // raincoat: R shade, Y yellow
   const keys = [...map.keys()];
   const near = (c) => { const [r, g, b] = P.unpack(c); let best = keys[0], bd = 1e9; for (const q of keys) { const [r2, g2, b2] = P.unpack(q); const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2; if (d < bd) { bd = d; best = q; } } return map.get(best); };
   const inChest = (x, y) => chest.some(([cx, cy, rx, ry]) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1);
@@ -256,31 +257,73 @@ function hangPose(sp, t) {
     { leg: [-1, 1].flatMap((s) => [cap(x(36) + s * 4, 36, foot(s), 42.5, 2.2, 2), paw(foot(s), 43.6, 2.3)]),
       pink: [-1, 1].map((s) => ell(foot(s), 44, 1.1, 0.8)) },
     { tail },
-    { earsBehind: SPECIES[sp].ears !== "flop", ears: h.ears, fur: [ell(x(hy), hy, 9.6, 8.2)] },
+    { earsBehind: SPECIES[sp].ears !== "flop", ears: h.ears, fur: [ell(x(hy), hy, 9.6, 8.2)], headAt: [x(hy), hy] },
     { leg: [-1, 1].flatMap((s) => [cap(x(23) + s * 8.5, 23, cx + s * 12.5, bar, 2.6, 2.3), paw(cx + s * 12.5, bar - 1.3, 2.7)]) },
   ] };
 }
 // One outlined pixel layer: the same pipeline as renderX, for a few parts at a time.
+// coat and hood are drawn in the raincoat's yellow; ears go over the hood (they poke through).
 function renderLayer(sp, L) {
   const k = SPECIES[sp], Z = 4, F = 48, big = new P.Buf(F * Z, F * Z), pal = k.ramp, legPal = k.dark || pal;
   const solid = (list, p, o) => list && list.length && P.solid(big, list, p, o);
-  if (L.tail) solidTail(big, k, L.tail, pal);
-  if (L.earsBehind) solid(L.ears, pal);
-  solid(L.fur, pal);
-  if (L.ears && !L.earsBehind) solid(L.ears, pal, { dark: 0.82 });
-  solid(L.leg, legPal);
+  const o = L.dark ? { dark: L.dark } : undefined;
+  if (L.tail) solidTail(big, k, L.tail, pal, o);
+  if (L.earsBehind && !L.hood) solid(L.ears, pal);
+  solid(L.fur, pal, o);
+  solid(L.coat, COAT, o);
+  solid(L.hood, COAT);
+  if (L.ears && L.hood) solid(L.ears, pal, L.earsBehind ? undefined : { dark: 0.82 });
+  else if (L.ears && !L.earsBehind) solid(L.ears, pal, { dark: 0.82 });
+  solid(L.inner, [k.nose, k.ear, k.blush], { ambient: 0.6 });
+  solid(L.leg, legPal, o);
   solid(L.pink, [k.nose, k.ear, k.blush], { ambient: 0.6 });
+  const coat = L.coat || L.hood ? COAT : [];
   let small = P.resize(big, F, F);
-  small = P.quantize(small, 8 + (k.dark ? k.dark.length : 0), { palette: [...pal, ...(k.dark || []), P.col(k.ear), P.col(k.blush), P.col(k.nose)], dither: 0.2 }).buf;
+  small = P.quantize(small, 8 + (k.dark ? k.dark.length : 0) + coat.length, { palette: [...pal, ...(k.dark || []), ...coat, P.col(k.ear), P.col(k.blush), P.col(k.nose)], dither: 0.2 }).buf;
   small = P.smoothEdge(small); small = P.cleanup(small, { tol: 20 });
-  return P.crop(P.selout(P.rimLight(small, pal), k.lit, k.line), 1, 1, F, F);
+  small = P.rimLight(small, pal);
+  return P.crop(P.selout(coat.length ? P.rimLight(small, COAT) : small, k.lit, k.line), 1, 1, F, F);
 }
 function renderLayers(sp, layers) {
   const out = new P.Buf(48, 48);
   for (const L of layers) { const b = renderLayer(sp, L); b.px.forEach((c, i) => { if (c >>> 24) out.px[i] = c; }); }
   return out;
 }
-module.exports = { ACTIONS, draw, letters, lightChest, flip, flipRows };
+// ---------- raincoat ----------
+// A yellow raincoat with the hood up, worn in the rain instead of holding an umbrella. The coat
+// covers the body; the hood covers the top of the head and frames the face, ears poking through.
+const COAT = P.hueRamp(5, { hue: 46, sat: 0.9, shift: 12, light: [0.5, 0.88] });
+function hoodFor(sp, f) {
+  const { cx, cy } = f, k = SPECIES[sp], rx = (k.head && k.head.rx) || 10;
+  if (f.view === "back") return [ell(cx, cy - 0.6, 10.4, 9)];
+  if (f.view === "front") return [ell(cx, cy - 5.4, 11, 4.6), cap(cx - 9.4, cy - 4, cx - 8.8, cy + 4, 2.3, 1.9), cap(cx + 9.4, cy - 4, cx + 8.8, cy + 4, 2.3, 1.9)];
+  return [ell(cx - 0.8, cy - 5.4, rx + 1, 4.6), cap(cx - 8.6, cy - 4, cx - 8, cy + 4, 2.5, 2)]; // side: the flap hangs at the back of the head
+}
+// The same pose dressed in the coat, as outlined layers so the coat's edge reads against the fur.
+function coatLayers(sp, pose) {
+  if (pose.layers) return pose.layers.map((L, i) => i === 0 ? { coat: L.fur } : L.headAt ? { ...L, hood: hoodFor(sp, { view: "back", cx: L.headAt[0], cy: L.headAt[1] }) } : L);
+  const k = SPECIES[sp], legs = (list) => list.flatMap((l) => leg(...l.args));
+  const far = pose.legs.filter((l) => l.far), near = pose.legs.filter((l) => !l.far);
+  const extra = pose.extra || pose._extra;
+  const armsFront = pose.armsFront || !!extra;
+  const L = [];
+  if (far.length) L.push({ leg: legs(far), dark: 0.78 });
+  if (pose.tailBehind && pose.tail) L.push({ tail: pose.tail, dark: 0.9 });
+  L.push({ coat: pose.body });
+  if (pose.limbs) L.push({ leg: pose.limbs });
+  if (!armsFront && near.length) L.push({ leg: legs(near) });
+  if (!pose.tailBehind && pose.tail) L.push({ tail: pose.tail });
+  L.push({ fur: pose.head, ears: pose.ears, earsBehind: pose.earsBehind, inner: pose.inner, hood: pose.faceSpec ? hoodFor(sp, pose.faceSpec) : null });
+  if (armsFront && near.length) L.push({ leg: legs(near) });
+  if (extra) L.push(pose.extraDark ? { leg: extra } : { fur: extra });
+  return L;
+}
+function drawCoat(sp, pose) {
+  const buf = renderLayers(sp, coatLayers(sp, pose));
+  if (pose.face) pose.face(buf, SPECIES[sp]);
+  return { buf, chest: pose.layers ? [] : pose.chest || [] }; // chest light only lands on fur, not the coat
+}
+module.exports = { ACTIONS, draw, drawCoat, coatLayers, hoodFor, COAT, letters, lightChest, flip, flipRows };
 if (require.main === module) {
   const out = process.argv[2], only = process.argv[3], kinds = (process.argv[4] || "cat,dog,redpanda,rabbit").split(",");
   for (const sp of kinds) {
@@ -292,6 +335,11 @@ if (require.main === module) {
       frames.forEach((f, i) => { for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) strip.px[y * strip.w + i * 48 + x] = f.buf.px[y * 48 + x]; });
       P.save(strip, `${out}/${sp}/${name}.png`);
       fs.writeFileSync(`${out}/${sp}/${name}.txt`, frames.map((f) => f.rows.join("\n")).join("\n\n") + "\n");
+      const coats = make(sp).map((pose) => { const { buf, chest } = drawCoat(sp, pose); lightChest(sp, buf, chest); return { buf: flip(buf), rows: flipRows(letters(sp, buf, chest)) }; });
+      const cs = new P.Buf(48 * coats.length, 48);
+      coats.forEach((f, i) => { for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) cs.px[y * cs.w + i * 48 + x] = f.buf.px[y * 48 + x]; });
+      P.save(cs, `${out}/${sp}/${name}-coat.png`);
+      fs.writeFileSync(`${out}/${sp}/${name}-coat.txt`, coats.map((f) => f.rows.join("\n")).join("\n\n") + "\n");
     }
   }
 }
