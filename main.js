@@ -2,9 +2,12 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.querySelectorAll('[data-loop]').forEach((el) => {
   const btn = el.querySelector('[data-loop-toggle]');
+  const film = el.querySelector('[data-film]');
   const s = { seen: false, hover: false, focus: false, held: reduced };
   const sync = () => {
-    el.classList.toggle('is-running', s.seen && !s.hover && !s.focus && !s.held);
+    const running = s.seen && !s.hover && !s.focus && !s.held;
+    el.classList.toggle('is-running', running);
+    if (film) running ? film.play().catch(() => {}) : film.pause();
     if (btn) btn.textContent = s.held ? 'Play' : 'Pause';
   };
   btn?.addEventListener('click', () => { s.held = !s.held; sync(); });
