@@ -143,6 +143,7 @@ function onBack(sp, a, kick) {
 }
 // ---------- render, mark, export ----------
 function draw(sp, pose) {
+  if (pose.layers) return { buf: renderLayers(sp, pose.layers), chest: [] };
   const extra = pose.extra; // parts drawn on top of the head (raised arms)
   if (extra) { pose = { ...pose, armsFront: true, legs: [] }; }
   // render() draws near legs after the head when armsFront; push extra in as legs-free solids
@@ -165,6 +166,7 @@ function renderX(sp, pose) {
   if (pose.tailBehind && pose.tail) solidTail(big, k, pose.tail, pal, { dark: 0.9 });
   P.solid(big, pose.body, pal);
   if (pose.limbs) P.solid(big, pose.limbs, legPal);
+  if (!pose.tailBehind && pose.tail) solidTail(big, k, pose.tail, pal); // a back view shows the tail over the rump
   if (pose.ears && pose.earsBehind) P.solid(big, pose.ears, pal);
   P.solid(big, pose.head, pal);
   if (pose.ears && !pose.earsBehind) P.solid(big, pose.ears, pal, { dark: 0.82 });
@@ -236,12 +238,47 @@ const ACTIONS = {
   pounce: (sp) => [crouch(sp, 0), crouch(sp, 1, {}, 0.5), crouch(sp, 0, {}, -0.5), leapSide(sp, -0.15, 3), crouch(sp, 0, { happy: true }), sitPose(sp, 0)],
   roll: (sp) => [lie(sp, 0), onBack(sp, 0.4, 0.5), onBack(sp, 1, 1), onBack(sp, 1, -1), onBack(sp, 0.4, -0.5), lie(sp, 0.25)],
 };
+// Back view, hung by the front paws from the planner's top edge (bar): the back of the head
+// with the ears up, a round rump, hind legs and tail dangling, pink toe pads on the soles.
+// The whole body swings a little from the paws. With no face to tell the parts apart, the pose
+// comes in layers (body, hind legs, tail, head, arms), each outlined on its own and stacked in that order.
 function hangPose(sp, t) {
-  const sw = Math.sin(2 * Math.PI * t), bx = 24 + sw * 0.4, bar = 6.5;
-  const h = frontHead(sp, bx, 21.5, {});
-  return { legs: [], body: [ell(bx + sw * 0.3, 34, 7, 7.5, 0.05 * sw), cap(bx - 2.5 + sw * 0.5, 39, bx - 3 + sw * 1.4, 45, 1.8, 1.6), cap(bx + 2.5 + sw * 0.5, 39, bx + 3 + sw * 1.4, 45, 1.8, 1.6)],
-    extra: [cap(bx - 6, 28, bx - 13, bar, 1.9, 1.7), cap(bx + 6, 28, bx + 13, bar, 1.9, 1.7), paw(bx - 13, bar - 0.5), paw(bx + 13, bar - 0.5)],
-    tail: tailParts(sp, bx - 3, 40, t, 0.8), tailBehind: true, extraDark: true, ...h, chest: h.chest };
+  const sw = Math.sin(2 * Math.PI * t), bar = 6.5, cx = 24, hy = 16.5;
+  const x = (y) => cx + sw * 1.4 * (y - bar) / 38; // swing grows with distance from the paws
+  const h = frontHead(sp, x(hy), hy, {});
+  const foot = (s) => x(43) + s * 4.4 + sw * 0.4;
+  const tx = x(36), tail = tailOn(sp, // cat and dog: out past the leg, down, tip curled up
+    [cap(tx + 1, 34.5, tx + 6 + sw * 0.4, 37, 1.8, 1.7), cap(tx + 6 + sw * 0.4, 37, tx + 8.5 + sw * 0.8, 40.5, 1.7, 1.7),
+     cap(tx + 8.5 + sw * 0.8, 40.5, tx + 9.5 + sw, 44, 1.7, 1.6), cap(tx + 9.5 + sw, 44, tx + 11.5 + sw * 1.2, 42, 1.6, 1.4)],
+    [[tx, 34.5], [tx + sw, 38.5], [tx + 1.5 + sw * 1.6, 42]]);
+  return { layers: [
+    { fur: [ell(x(28), 28, 8, 8, 0.04 * sw), ell(x(34), 34, 9.2, 6.4, 0.04 * sw)] },
+    { leg: [-1, 1].flatMap((s) => [cap(x(36) + s * 4, 36, foot(s), 42.5, 2.2, 2), paw(foot(s), 43.6, 2.3)]),
+      pink: [-1, 1].map((s) => ell(foot(s), 44, 1.1, 0.8)) },
+    { tail },
+    { earsBehind: SPECIES[sp].ears !== "flop", ears: h.ears, fur: [ell(x(hy), hy, 9.6, 8.2)] },
+    { leg: [-1, 1].flatMap((s) => [cap(x(23) + s * 8.5, 23, cx + s * 12.5, bar, 2.6, 2.3), paw(cx + s * 12.5, bar - 1.3, 2.7)]) },
+  ] };
+}
+// One outlined pixel layer: the same pipeline as renderX, for a few parts at a time.
+function renderLayer(sp, L) {
+  const k = SPECIES[sp], Z = 4, F = 48, big = new P.Buf(F * Z, F * Z), pal = k.ramp, legPal = k.dark || pal;
+  const solid = (list, p, o) => list && list.length && P.solid(big, list, p, o);
+  if (L.tail) solidTail(big, k, L.tail, pal);
+  if (L.earsBehind) solid(L.ears, pal);
+  solid(L.fur, pal);
+  if (L.ears && !L.earsBehind) solid(L.ears, pal, { dark: 0.82 });
+  solid(L.leg, legPal);
+  solid(L.pink, [k.nose, k.ear, k.blush], { ambient: 0.6 });
+  let small = P.resize(big, F, F);
+  small = P.quantize(small, 8 + (k.dark ? k.dark.length : 0), { palette: [...pal, ...(k.dark || []), P.col(k.ear), P.col(k.blush), P.col(k.nose)], dither: 0.2 }).buf;
+  small = P.smoothEdge(small); small = P.cleanup(small, { tol: 20 });
+  return P.crop(P.selout(P.rimLight(small, pal), k.lit, k.line), 1, 1, F, F);
+}
+function renderLayers(sp, layers) {
+  const out = new P.Buf(48, 48);
+  for (const L of layers) { const b = renderLayer(sp, L); b.px.forEach((c, i) => { if (c >>> 24) out.px[i] = c; }); }
+  return out;
 }
 module.exports = { ACTIONS, draw, letters, lightChest, flip, flipRows };
 if (require.main === module) {

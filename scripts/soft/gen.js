@@ -78,6 +78,7 @@ function face(buf, sp, f) {
 }
 
 function renderSoft(sp, pose) {
+  if (pose.layers) return renderSoftLayers(sp, pose.layers);
   if (pose.extra) pose = { ...pose, armsFront: true, legs: [], _extra: pose.extra }; // raised arms, drawn over the head
   const s = SOFT[sp], k = SPECIES[sp], big = new P.Buf(BIG, BIG);
   const fur = ramp(s.fur), legs = s.dark ? ramp(s.dark) : fur, darkR = s.dark ? ramp(s.dark) : fur;
@@ -98,6 +99,25 @@ function renderSoft(sp, pose) {
   rim(big, lerp(s.fur[0], s.rim || [90, 80, 100], 0.35));
   if (pose.faceSpec) face(big, sp, pose.faceSpec);
   return half(big);
+}
+// A back view comes in layers (gen.js hangPose): each one gets its own rim, so the arms,
+// head and tail still read against the body in the same fur colour.
+function renderSoftLayers(sp, layers) {
+  const s = SOFT[sp], k = SPECIES[sp], fur = ramp(s.fur), legs = s.dark ? ramp(s.dark) : fur, all = new P.Buf(BIG, BIG);
+  for (const L of layers) {
+    const big = new P.Buf(BIG, BIG);
+    if (L.tail) { if (!k.ringEvery) shade(big, S(L.tail), fur); else L.tail.forEach((c, i) => shade(big, S([c]), Math.floor(i / k.ringEvery) % 2 ? legs : fur)); }
+    if (L.ears && L.earsBehind) shade(big, S(L.ears), fur);
+    if (L.fur) shade(big, S(L.fur), fur);
+    if (L.ears && !L.earsBehind) shade(big, S(L.ears), fur, 0.92);
+    if (L.leg) shade(big, S(L.leg), legs);
+    if (L.pink) shade(big, S(L.pink), ramp([lerp(s.ear, [120, 80, 90], 0.15), s.ear], 6));
+    rim(big, lerp(s.fur[0], s.rim || [90, 80, 100], 0.35));
+    big.px.forEach((c, i) => { const a = (c >>> 24) / 255; if (!a) return; const o = all.px[i], oa = (o >>> 24) / 255, na = a + oa * (1 - a);
+      const ch = (sh) => Math.round((((c >>> sh) & 255) * a + ((o >>> sh) & 255) * oa * (1 - a)) / na);
+      all.px[i] = ((Math.round(na * 255) << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)) >>> 0; });
+  }
+  return half(all);
 }
 // faint tinted rim: pixels within ~1 art px of the silhouette edge lean toward c,
 // so white fur still reads on a pale planner without a hard pixel outline

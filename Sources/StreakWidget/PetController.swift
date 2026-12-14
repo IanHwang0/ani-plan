@@ -267,6 +267,7 @@ final class PetController {
     private let store: WidgetStore
     private let edge: EdgePanelController
     private let forcedMood: PetMood?
+    private let forcedAction: PetAction?
     let state = PetState()
     private var brain = PetBrain()
     private var target: Double?
@@ -295,12 +296,13 @@ final class PetController {
     private var lastWeekly: (done: Int, total: Int)?
 
     init(planner: NSWindow, panelState: PanelState, store: WidgetStore, edge: EdgePanelController,
-         forcedMood: PetMood?) {
+         forcedMood: PetMood?, forcedAction: PetAction? = nil) {
         self.planner = planner
         self.panelState = panelState
         self.store = store
         self.edge = edge
         self.forcedMood = forcedMood
+        self.forcedAction = forcedAction
         window = PinnedPanel(contentRect: NSRect(origin: .zero, size: Self.windowSize),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         // One step above the planner, so the pet is drawn over it while inside it.
@@ -397,6 +399,10 @@ final class PetController {
                 var next: PetPose
                 (next, target) = brain.step(pose: pose, target: target, mood: mood, dt: dt,
                                             roll: Double.random(in: 0..<1), behaviorEnded: ended)
+                if let forced = forcedAction, ended || pose.action == .peek {
+                    next = PetPose(action: forced, position: pose.position, facingRight: pose.facingRight)
+                    target = nil
+                }
                 if now >= pointerCooldown,
                    let pounce = brain.reactToPointer(pose: next, offset: pointerOffset(), mood: mood) {
                     next = pounce

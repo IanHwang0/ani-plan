@@ -110,7 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showOnboarding(step: OnboardingModel.weatherStep, alone: true)
         }
         pet = PetController(planner: panel, panelState: panelState, store: store, edge: edge,
-                            forcedMood: options.petMood)
+                            forcedMood: options.petMood, forcedAction: options.petAction)
         edge.companionFrame = { [weak self] in self?.pet?.frame }
         pet.start()
         // Dress the pet for the day and the weather whenever either changes.
@@ -229,6 +229,8 @@ struct LaunchOptions {
     /// `--prop santa-hat|party-hat|witch-hat|heart|umbrella|knit-hat` puts that prop on the pet for this run.
     var prop: PetProp?
     var petMood: PetMood?
+    /// `--pet-action hang|groom|...` makes every new behaviour that action, for checking its sprite.
+    var petAction: PetAction?
     var petPhoto: URL?
     /// `--onboarding <page>` opens the welcome tour at that page (0-4), for checking it.
     var onboardingStep: Int?
@@ -256,6 +258,9 @@ struct LaunchOptions {
                 case "asleep": o.petMood = .asleep
                 default: break
                 }
+                i += 1
+            case "--pet-action" where i + 1 < args.count:
+                o.petAction = PetAction(rawValue: args[i + 1])
                 i += 1
             case "--pet-photo" where i + 1 < args.count:
                 // Reads the pet in this photo at launch, as if picked from the menu.

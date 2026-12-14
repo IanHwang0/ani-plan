@@ -112,7 +112,7 @@ Sprite format:
   | `groom.png` | 4 | Sitting and licking a raised paw |
   | `stretch.png` | 4 | A long front stretch |
   | `jump.png` | 4 | Leaping up to the planner's top edge |
-  | `hang.png` | 4 | Front paws hooked over the planner's top edge, body dangling; the top rows sit above the edge |
+  | `hang.png` | 4 | Seen from behind: front paws hooked over the planner's top edge, body, hind legs and tail dangling; the top rows sit above the edge |
   | `pounce.png` | 6 | Crouch, wiggle and spring forward |
   | `roll.png` | 6 | Flopping onto its back and rolling |
   | `cheer.png` | 4 | A short happy jump after an item is checked off |
@@ -194,6 +194,7 @@ open build/AniPlan.app --args --goals ~/tmp/plan.md --state-dir ~/tmp/aniplan-st
 | `--state-dir <folder>` | Keep config, history and caches here |
 | `--weather auto\|rain\|snow\|off` | Weather for this run only (not saved) |
 | `--prop santa-hat\|party-hat\|witch-hat\|heart\|umbrella\|knit-hat` | The pet wears this, whatever the day or weather |
+| `--pet-action hang\|groom\|stretch\|...` | The pet repeats this action, for checking its sprite |
 | `--keep-open` | The panel stays open, without changing the pin |
 | `--show-plans [month\|year\|upcoming\|routines]` | Open the Plans window |
 | `--show-history`, `--show-appearance` | Open those windows |
